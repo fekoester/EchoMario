@@ -502,7 +502,7 @@ class SMWEnv(gym.Env):
         t = self.track
         t.steps += 1
         reward = max(0, m['x'] - t.max_x) / 16.0
-        if m['x'] > t.max_x + 1:
+        if m['x'] > t.max_x:  # any new furthest x (was +1: swimming at 1 px per step counted as stuck, YoshiIsland4)
             t.since_progress = 0
         else:
             t.since_progress += 1
