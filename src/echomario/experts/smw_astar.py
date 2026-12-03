@@ -108,6 +108,8 @@ class AStarConfig:
     height_slack: float = 64.0  # optimistic extra height in the bound
     keep_plan: bool = True  # every decision, replay the remembered plan and keep it if the search found worse
     extend_plan: bool = True  # a remembered plan shorter than the horizon is played on to it (else judged at its end)
+    leaf_check: bool = True  # a plan that reaches the horizon alive must also survive on (_survives), else it counts as dead
+    survive_land: bool = True  # _survives: still in the air after settle_steps -> play on until Mario lands (up to 2x)
     follow_ties: bool = False  # among tied buttons, prefer the remembered plan's next one (else the button rank; on: CI1 worse, VD3 livelock fixed by extend_plan anyway)
     seed: int = 0
 
@@ -231,19 +233,29 @@ class SMWAStar:
         """Stall mode keeps the furthest node that is alive before the horizon. Alive is not enough (Mario
         may be running into a pit at full speed): some held button must survive ``settle_steps`` more steps.
         Leaves the emulator in an undefined state."""
+        c = self.cfg
+        n_max = 2 * c.settle_steps if c.survive_land else c.settle_steps
         base = env.get_sim_state()
         for cont in dict.fromkeys((last, A['idle'], A['left'], A['right_run_jump'], A['right_run'])):
             env.set_sim_state(base)
-            for _ in range(self.cfg.settle_steps):
+            for k in range(n_max):
                 env.emulate(cont)
                 _, _, terminated, _, info = env._after_step(compute_obs=False)
                 self.rollout_steps += 1
                 self._steps += 1
-                if terminated:
-                    break
+                if terminated or (k + 1 >= c.settle_steps and env.mario()['on_ground']):
+                    break  # alive after settle_steps is not enough while still falling (L50: into a pit after 47)
             if not terminated or not info['died']:
                 return True
         return False
+
+    def _trap(self, env: SMWEnv, node: _Node) -> bool:
+        """A plan that reaches the horizon alive, but every held button dies soon after (L13: on the ground,
+        dead 23 steps later whatever Mario does). Leaves the emulator in an undefined state."""
+        if not self.cfg.leaf_check or node.state is None:
+            return False
+        env.set_sim_state(node.state)
+        return not self._survives(env, node.a)
 
     def _land(self, env: SMWEnv, start_y: int, last: int) -> tuple[bool, int]:
         """Does a plan that ends here in mid-air die, and where does it land? Plays on with a few buttons (the
@@ -328,6 +340,9 @@ class SMWAStar:
             else:
                 v = self._leaf_value(node, status == 'goal', H)
                 if v > best_ok[b]:
+                    if status == 'leaf' and self._trap(env, node):  # checked only when it would be the best
+                        best_dead[b] = max(best_dead[b], node.gain - c.death_penalty)
+                        return
                     best_ok[b], best_node[b] = v, node
 
         def pop(h: list, b: int) -> None:
@@ -481,7 +496,7 @@ class SMWAStar:
         node = root
         for a in self._plan:
             node, status = self._simulate(env, node, a, root_x, start_y, H)
-            if status == 'dead':
+            if status == 'dead' or (status == 'leaf' and self._trap(env, node)):
                 return None
             if status in ('goal', 'leaf'):
                 return self._leaf_value(node, status == 'goal', H)
@@ -505,7 +520,7 @@ class SMWAStar:
                 n, status = self._simulate(env, n, A[cont], root_x, start_y, H)
                 if status != 'open':
                     break
-            if status == 'dead':
+            if status == 'dead' or (status == 'leaf' and self._trap(env, n)):
                 continue
             if status == 'open':  # survived to t_stop: value it as staying where it is until the horizon
                 n = _Node(n.state, H, n.gain, n.gsum + n.gain * ((H - n.t) // self.cfg.seg), n.pen, hy=n.hy)
