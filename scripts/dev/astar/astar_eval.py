@@ -58,10 +58,11 @@ def run(job):
         from PIL import Image
         Image.fromarray(np.asarray(env.render())).save(f'{FRAMES}/{level}_r{rep}_exit.png')
     return {'level': level, 'rep': rep, 'progress': round(float(info['progress']), 3), 'goal': bool(info['reached_goal']),
-            'exit': bool(info.get('exit', False)),
+            'exit': bool(info.get('exit', False)), 'left_level': bool(info.get('left_level', False)),
             'died': bool(info['died']), 'decisions': d, 'sec_per_decision': round((time.time() - t0) / d, 2),
             'stall_decisions': T.stall_decisions, 'rescued': T.rescued, 'final_x': env.mario()['x'],
-            'ahead_decisions': getattr(T, 'ahead_decisions', 0), 'actions': actions, 'scores': scores}
+            'ahead_decisions': getattr(T, 'ahead_decisions', 0), 'exit_decisions': getattr(T, 'exit_decisions', 0),
+            'actions': actions, 'scores': scores}
 
 
 def table(rows, n):
@@ -76,14 +77,14 @@ def table(rows, n):
         p = sum(r['progress'] for r in rs) / len(rs)
         v3 = rs[0]['v3'] if rs[0]['v3'] is not None else float('nan')
         mark = '+' if p > v3 + 0.02 else ('-' if p < v3 - 0.02 else '=')
-        ends = ' '.join(f"{r['progress']:.2f}{'g' if r['goal'] else ('x' if r.get('exit') else ('d' if r['died'] else 's'))}"
+        ends = ' '.join(f"{r['progress']:.2f}{'g' if r['goal'] else ('x' if r.get('exit') else ('l' if r.get('left_level') else ('d' if r['died'] else 's')))}"
                         for r in rs)
         sec = sum(r['sec_per_decision'] for r in rs) / len(rs)
         print(f' {mark} {lv:18s} {p:6.3f} {v3:6.3f}  {sec:5.1f}  {ends}', flush=True)
     levels = list(by)
     a = sum(sum(r['progress'] for r in by[lv]) / len(by[lv]) for lv in levels) / len(levels)
     b = sum(by[lv][0]['v3'] or 0 for lv in levels) / len(levels)
-    print(f'   mean A* {a:.3f}  v3 {b:.3f}  ({len(levels)} levels)   g goal, x exit (door/pipe), d died, s stopped',
+    print(f'   mean A* {a:.3f}  v3 {b:.3f}  ({len(levels)} levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped',
           flush=True)
 
 

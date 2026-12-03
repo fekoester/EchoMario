@@ -115,6 +115,7 @@ class AStarConfig:
     leaf_check: bool = True  # a plan that reaches the horizon alive must also survive on (_survives), else it counts as dead
     survive_land: bool = True
     updown: bool = True  # up and down buttons (8, 9): doors, pipes, vines; leaving through one counts as reaching a goal
+    stall_exits: bool = True  # up/down and exits only in stall mode (else everywhere, where bonus-room pipes ended the run)
     survive_hops: bool = True  # _survives also tries hopping (sinking platforms, Bridges1: no held button survives)  # _survives: still in the air after settle_steps -> play on until Mario lands (up to 2x)
     follow_ties: bool = False  # among tied buttons, prefer the remembered plan's next one (else the button rank; on: CI1 worse, VD3 livelock fixed by extend_plan anyway)
     seed: int = 0
@@ -158,9 +159,12 @@ class SMWAStar:
         self.sticky = STICKY_UPDOWN if self.cfg.updown else STICKY
         self._hops = [tuple(A[n] for n in h) for h in HOPS] if self.cfg.survive_hops else []
         self._probes = [(A[n],) for n in PROBES] + self._hops  # held buttons, then hop patterns (per segment)
-        self.first = [A[n] for n in prior]
-        self.children = [A[n] for n in (self.cfg.deep_children or prior)]
+        self._first_all = [A[n] for n in prior]
+        self._children_all = [A[n] for n in (self.cfg.deep_children or prior)]
+        self._first_base = [A[n] for n in PRIOR]
+        self._children_base = [A[n] for n in (self.cfg.deep_children or PRIOR)]
         self.rank = {A[n]: i for i, n in enumerate(prior)}
+        self._set_mode(False)
         self._pit = SMWPlanner(SMWPlannerConfig(ground_check='column'))  # for its pit-doom check
         self._rng = np.random.default_rng(self.cfg.seed)
         self.rollout_steps = 0
@@ -175,6 +179,20 @@ class SMWAStar:
         self._stall_n = 0
         self._stall_fails = 0
         self.stall_decisions = 0
+        self.exit_decisions = 0  # stall decisions where the guided search found a door / pipe
+
+    def _set_mode(self, stall: bool) -> None:
+        """Buttons and exits for the next search. With stall_exits, up/down are searched and a door or pipe
+        counts as a goal only in stall mode (no progress to the right): mid-level bonus-room pipes otherwise
+        ended the run (rerun N); elsewhere an exit counts as dead."""
+        on = stall or not self.cfg.stall_exits
+        self.first = self._first_all if on else self._first_base
+        self.children = self._children_all if on else self._children_base
+        self._exits_on = on and self.cfg.updown
+
+    def _bad_end(self, info: dict) -> bool:
+        """A terminal step that counts as dead: died, left the level otherwise, or an exit outside stall mode."""
+        return bool(info['died'] or info.get('left_level') or (info.get('exit') and not self._exits_on))
 
     def reseed(self, seed: int) -> None:
         self._rng = np.random.default_rng(seed)
@@ -225,7 +243,7 @@ class SMWAStar:
             if terminated:
                 gain = float(env.track.max_x - root_x)
                 return _Node(None, parent.t + c.seg, gain, parent.gsum + gain, pen, parent=parent, a=a), \
-                    ('dead' if info['died'] else 'goal')
+                    ('dead' if self._bad_end(info) else 'goal')
         gain = float(env.track.max_x - root_x)
         t = parent.t + c.seg
         w = env._wram()
@@ -259,7 +277,7 @@ class SMWAStar:
                 self._steps += 1
                 if terminated or (k + 1 >= c.settle_steps and env.mario()['on_ground']):
                     break  # alive after settle_steps is not enough while still falling (L50: into a pit after 47)
-            if not terminated or not info['died']:
+            if not terminated or not self._bad_end(info):
                 return True
         return False
 
@@ -289,7 +307,7 @@ class SMWAStar:
                 self.rollout_steps += 1
                 self._steps += 1
                 if terminated:
-                    if not info['died']:
+                    if not self._bad_end(info):
                         return False, y0
                     break
                 m = env.mario()
@@ -560,6 +578,7 @@ class SMWAStar:
         steps, ref = 0, root_x
         self._ahead_used: set[int] = set()
         if self._stall_x is None:
+            self._set_mode(False)
             env.track.max_x = root_x  # progress from Mario's x now: the scores depend on the game state only
             root = _Node(env.get_sim_state(), 0, 0.0, 0.0, 0.0, 0.0, vx, pm)
             out, paths, stats = self._search(env, root, root_x, start_y, c.horizon, c.budget_steps)
@@ -569,7 +588,23 @@ class SMWAStar:
             elif (c.ahead_budget and out.max() < c.goal_bonus / 2 and stats.get('best_gain', 0) >= c.stall_px
                   and stats.get('best_tg', c.horizon) <= c.horizon - c.blocked_margin):
                 steps += self._ahead(env, orig, out, paths, root_x, start_y, vx, pm, int(stats['best_gain']))
-        if self._stall_x is not None:  # progress beyond the stall x, breadth first, longer horizon
+        exit_found = False
+        if self._stall_x is not None and c.updown and c.stall_exits:
+            # stuck: first the normal (guided) search with up/down and exits on; the breadth-first stall
+            # search below is too shallow to walk to a door and press up (L14, L0F)
+            self._set_mode(True)
+            env.set_sim_state(orig)
+            env.track.max_x = root_x
+            xroot = _Node(env.get_sim_state(), 0, 0.0, 0.0, 0.0, 0.0, vx, pm)
+            xout, xpaths, xstats = self._search(env, xroot, root_x, start_y, c.horizon, c.budget_steps)
+            steps += xstats['steps']
+            if xout.max() < c.goal_bonus / 2:
+                steps += self._exit_probe(env, xroot, root_x, start_y, xout, xpaths)
+            if xout.max() >= c.goal_bonus / 2:
+                exit_found, out, paths, stats, root, ref = True, xout, xpaths, xstats, xroot, root_x
+                self.exit_decisions += 1
+        if self._stall_x is not None and not exit_found:  # progress beyond the stall x, breadth first, longer horizon
+            self._set_mode(True)
             ref = self._stall_x
             env.set_sim_state(orig)
             env.track.max_x = max(root_x, ref)
@@ -577,6 +612,7 @@ class SMWAStar:
             budget = c.long_budget if self._stall_fails < 2 else c.stall_retry_budget
             out, paths, stats = self._search(env, root, ref, start_y, c.long_horizon, budget, bfs=True)
             steps += stats['steps']
+        if self._stall_x is not None:
             self.stall_decisions += 1
             self._stall_fails = 0 if out.max() >= c.stall_px else self._stall_fails + 1
         stalled = self._stall_x is not None
@@ -592,11 +628,43 @@ class SMWAStar:
             # the search called every button deadly and only the remembered plan survives, without progress
             # (Forest5: pressed against a wall): look for a way past from the next decision on
             self._stall_x, self._stall_n, self._stall_fails = root_x, 0, 0
+        out[~np.isfinite(out)] = -c.death_penalty  # up/down outside stall mode: not searched
         self._paths = paths
         self.last_stats = {**stats, 'steps': steps}
         env.set_sim_state(orig)
         env.set_render(rendering)
         return out
+
+    def _exit_probe(self, env, root, root_x, start_y, out, paths) -> int:
+        """Stuck, and the guided search found no door or pipe (it prefers the right; L0F: the way on is a pipe
+        behind Mario). Walk left or right (no run) one segment at a time and press up or down for 3 segments
+        at every stop. Raises the walking button in ``out``/``paths`` in place; returns the emulator steps."""
+        c = self.cfg
+        self._steps = 0
+        H = c.long_horizon
+        for d in (A['left'], A['right']):
+            node, prefix = root, []
+            for _ in range(c.horizon // c.seg):
+                for btn in (A['up'], A['down']):
+                    n, status = node, 'open'
+                    for _ in range(3):
+                        n, status = self._simulate(env, n, btn, root_x, start_y, H)
+                        if status != 'open':
+                            break
+                    if status == 'goal':
+                        b = prefix[0] if prefix else btn
+                        v = self._leaf_value(n, True, c.horizon) - len(prefix)  # nearer exits first
+                        if v > out[b]:
+                            out[b], paths[b] = v, prefix + [btn] * 3
+                        break
+                else:
+                    node, status = self._simulate(env, node, d, root_x, start_y, H)
+                    prefix.append(d)
+                    if status != 'open':
+                        break
+                    continue
+                break
+        return self._steps
 
     def _ahead(self, env, orig, out, paths, root_x, start_y, vx, pm, gain) -> int:
         """Every good plan reaches its furthest point early and waits there: a wall ahead (e.g. the low route
