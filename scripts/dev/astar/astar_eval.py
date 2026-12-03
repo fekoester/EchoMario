@@ -33,6 +33,10 @@ def run(job):
     while not done:
         a = T.act(env)
         d += 1
+        if d % 25 == 0:
+            m = env.mario()
+            print(f'  .. {level:18s} decision {d:4d}  x {m["x"]:5d}  steps {env.track.steps:4d}/2400  '
+                  f'{(time.time() - t0) / d:5.1f} s/decision  stall {T.stall_decisions}', flush=True)
         for _ in range(4):
             _, _, te, tr, info = env.step(a)
             if te or tr:
@@ -41,6 +45,21 @@ def run(job):
     return {'level': level, 'progress': round(float(info['progress']), 3), 'goal': bool(info['reached_goal']),
             'died': bool(info['died']), 'decisions': d, 'sec_per_decision': round((time.time() - t0) / d, 2),
             'stall_decisions': T.stall_decisions, 'rescued': T.rescued, 'final_x': env.mario()['x']}
+
+
+def table(rows, n):
+    """Summary of the finished levels so far (A* vs teacher v3)."""
+    print(f'== {len(rows)}/{n} levels done ==', flush=True)
+    print(f'   {"level":18s} {"A*":>6s} {"v3":>6s}  {"s/dec":>5s}  end', flush=True)
+    for r in sorted(rows, key=lambda r: r['level']):
+        end = 'goal' if r['goal'] else ('died' if r['died'] else 'stuck')
+        v3 = r['v3'] if r['v3'] is not None else float('nan')
+        mark = '+' if r['progress'] > v3 + 0.02 else ('-' if r['progress'] < v3 - 0.02 else '=')
+        print(f' {mark} {r["level"]:18s} {r["progress"]:6.3f} {v3:6.3f}  {r["sec_per_decision"]:5.1f}  {end}',
+              flush=True)
+    a = sum(r['progress'] for r in rows) / len(rows)
+    b = sum(r['v3'] or 0 for r in rows) / len(rows)
+    print(f'   mean A* {a:.3f}  v3 {b:.3f}', flush=True)
 
 
 def main():
@@ -62,6 +81,7 @@ def main():
             rows.append(r)
             print(json.dumps(r), flush=True)
             json.dump({'config': extra, 'rows': rows}, open(args.out, 'w'), indent=1)
+            table(rows, len(levels))
     a = sum(r['progress'] for r in rows) / len(rows)
     b = sum(r['v3'] or 0 for r in rows) / len(rows)
     print(f'mean A* {a:.3f}  v3 {b:.3f}  ({len(rows)} levels)', flush=True)

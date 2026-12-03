@@ -102,6 +102,8 @@ class AStarConfig:
     runups: bool = True  # stall mode tries the run-up moves before the breadth-first search
     stall_rollouts: int = 3000  # then random sticky rollouts for up to this many steps
     stickiness: float = 0.75  # chance a rollout keeps its button for the next segment
+    blocked_margin: int = 16  # the best plan stopped gaining this many steps before the horizon: a wall ahead
+    ahead_budget: int = 4000  # then a stall-mode search for a way past that wall (0: off)
     height_w: float = 0.0  # value per px of height where the plan lands (prefer the high route)
     height_slack: float = 64.0  # optimistic extra height in the bound
     seed: int = 0
@@ -112,12 +114,13 @@ STICKY = [A[n] for n in ('right_run', 'right_run_jump', 'left', 'idle', 'right_j
 
 
 class _Node:
-    __slots__ = ('state', 't', 'gain', 'gsum', 'pen', 'x', 'v', 'pm', 'parent', 'a', 'hy')
+    __slots__ = ('state', 't', 'gain', 'gsum', 'pen', 'x', 'v', 'pm', 'parent', 'a', 'hy', 'tg')
 
     def __init__(self, state, t, gain, gsum, pen, x=0.0, v=0.0, pm=0, parent=None, a=-1, hy=0.0):
         self.state, self.t, self.gain, self.gsum, self.pen = state, t, gain, gsum, pen
         self.x, self.v, self.pm, self.parent, self.a = x, v, pm, parent, a
         self.hy = hy  # height above the start (px, + = higher); at a leaf: where Mario lands
+        self.tg = parent.tg if parent is not None and gain <= parent.gain else t  # when the progress was reached
 
     def actions(self) -> list[int]:
         out, n = [], self
@@ -149,6 +152,9 @@ class SMWAStar:
         self._plan: list[int] = []  # rest of the plan behind the executed button
         self.rescued = self.rescue_tried = self.followed = 0  # rescued: deadly verdicts overturned by memory
         self._stall_x: int | None = None
+        self._ahead_used: set[int] = set()  # buttons whose value came from the search past a wall ahead
+        self._plan_ahead = False
+        self.ahead_decisions = 0
         self._stall_n = 0
         self._stall_fails = 0
         self.stall_decisions = 0
@@ -271,7 +277,8 @@ class SMWAStar:
         return (b, -1 if bfs else t // self.cfg.time_bucket, m['x'] >> 3, m['y'] >> 3, m['vx'] // 6, m['vy'] // 12,
                 m['on_ground'], m['power'], int(w[0x13E4]) // self.cfg.pmeter_bucket)
 
-    def _search(self, env: SMWEnv, root: _Node, root_x: int, start_y: int, H: int, budget: int, bfs: bool = False):
+    def _search(self, env: SMWEnv, root: _Node, root_x: int, start_y: int, H: int, budget: int, bfs: bool = False,
+                approach: bool = False):
         c = self.cfg
         self._steps = 0
         best_ok = {b: -np.inf for b in self.first}  # best plan that survives
@@ -332,29 +339,58 @@ class SMWAStar:
             settle(b, child, status)
             if status == 'open':
                 first_node[b] = child
-        if bfs and c.runups:  # stall mode, first: run-up moves (back off, run, jump, run on)
-            memo: dict[tuple, tuple] = {}  # shared prefixes (the back-off part) are played once
+        memo: dict[tuple, tuple] = {}  # (first button, actions...) -> simulated child: shared prefixes play once
+
+        def found() -> bool:
+            return max((g for g, _ in best_open.values()), default=-np.inf) >= c.stall_px
+
+        def line(seq: list[int], start: _Node = root, prefix: tuple = ()) -> None:
+            """Plays a fixed line (after ``prefix``, already played to ``start``) until it passes the stall x
+            alive, dies or reaches the horizon."""
+            b = (prefix + tuple(seq))[0]
+            node = start
+            for i, a in enumerate(seq):
+                key = prefix + tuple(seq[:i + 1])
+                if key not in memo:
+                    memo[key] = self._simulate(env, node, a, root_x, start_y, H)
+                child, status = memo[key]
+                if status in ('goal', 'leaf'):
+                    settle(b, child, status)
+                    return
+                if status == 'dead':
+                    return
+                node = child
+                if child.gain >= c.stall_px:
+                    if child.gain > best_open.get(b, (-np.inf, None))[0] and self._survives(env, a):
+                        best_open[b] = (child.gain, child)
+                    return
+
+        rr, J = A['right_run'], A['right_run_jump']
+        if bfs and approach:  # wall ahead: run up to it, then try the jump at every segment around the stop
+            nodes, node = [root], root
+            for i in range(H // c.seg):
+                key = (rr,) * (i + 1)
+                if key not in memo:
+                    memo[key] = self._simulate(env, node, rr, root_x, start_y, H)
+                node, status = memo[key]
+                if status != 'open':
+                    break
+                nodes.append(node)
+            xs = [n.x for n in nodes]
+            r_w = next((i for i in range(len(xs) - 2) if xs[i + 2] <= xs[i] + 1), len(xs) - 1)
+            # around the stop and up to 14 segments after it (something at the wall may have to move first)
+            for r in range(max(0, r_w - 6), min(len(nodes) - 1, r_w + 14) + 1):
+                for j in (4, 6, 8):
+                    if found() or self._steps >= 0.6 * budget:
+                        break
+                    line([J] * j + [rr] * 8, nodes[r], (rr,) * r)
+        if bfs and c.runups:  # stall mode, first: run-up moves (wait, back off, run, jump, run on)
             for seq in RUNUPS:
-                if max((g for g, _ in best_open.values()), default=-np.inf) >= c.stall_px:
-                    break  # found a way past
+                if found():
+                    break
                 if len(seq) * c.seg > H or self._steps >= 0.6 * budget:
                     continue
-                b, node = seq[0], root
-                for i, a in enumerate(seq):
-                    key = tuple(seq[:i + 1])
-                    if key not in memo:
-                        memo[key] = self._simulate(env, node, a, root_x, start_y, H)
-                    child, status = memo[key]
-                    if status == 'goal' or status == 'leaf':
-                        settle(b, child, status)
-                        break
-                    if status == 'dead':
-                        break
-                    node = child
-                    if child.gain >= c.stall_px:
-                        if child.gain > best_open.get(b, (-np.inf, None))[0] and self._survives(env, a):
-                            best_open[b] = (child.gain, child)
-                        break
+                line(seq)
         if bfs and c.stall_rollouts and max((g for g, _ in best_open.values()), default=-np.inf) < c.stall_px:
             # stall mode, second: random sticky rollouts (what lets teacher v3 get past walls), seeded by the
             # game state so the same state gets the same labels
@@ -432,6 +468,9 @@ class SMWAStar:
             out[b] = best_ok[b] if best_ok[b] > -np.inf else (best_dead[b] if best_dead[b] > -np.inf else -c.death_penalty)
         paths = {b: n.actions() for b, n in best_node.items()}
         stats = {'steps': self._steps, 'verdict_steps': phase1, 'proved': proved, 'horizon': H}
+        if best_node:
+            top = max(best_node, key=lambda b_: best_ok[b_])
+            stats['best_gain'], stats['best_tg'] = best_node[top].gain, best_node[top].tg
         return out, paths, stats
 
     def _replay_plan(self, env: SMWEnv, root: _Node, root_x: int, start_y: int, H: int) -> float | None:
@@ -462,6 +501,7 @@ class SMWAStar:
             if root_x >= self._stall_x + c.stall_px or self._stall_n > c.stall_decisions:
                 self._stall_x = None
         steps, ref = 0, root_x
+        self._ahead_used: set[int] = set()
         if self._stall_x is None:
             env.track.max_x = root_x  # progress from Mario's x now: the scores depend on the game state only
             root = _Node(env.get_sim_state(), 0, 0.0, 0.0, 0.0, 0.0, vx, pm)
@@ -469,6 +509,9 @@ class SMWAStar:
             steps = stats['steps']
             if out.max() > -c.death_penalty / 2 and out.max() < c.stall_px:
                 self._stall_x, self._stall_n, self._stall_fails = root_x, 0, 0
+            elif (c.ahead_budget and out.max() < c.goal_bonus / 2 and stats.get('best_gain', 0) >= c.stall_px
+                  and stats.get('best_tg', c.horizon) <= c.horizon - c.blocked_margin):
+                steps += self._ahead(env, orig, out, paths, root_x, start_y, vx, pm, int(stats['best_gain']))
         if self._stall_x is not None:  # progress beyond the stall x, breadth first, longer horizon
             ref = self._stall_x
             env.set_sim_state(orig)
@@ -494,6 +537,31 @@ class SMWAStar:
         env.set_render(rendering)
         return out
 
+    def _ahead(self, env, orig, out, paths, root_x, start_y, vx, pm, gain) -> int:
+        """Every good plan reaches its furthest point early and waits there: a wall ahead (e.g. the low route
+        of ChocolateIsland1, where the high route needs a run-up and a precise jump). Search for a way past
+        that wall like stall mode (long horizon, run-ups, sticky rollouts, breadth first) and raise the
+        buttons that lead past it. Changes ``out`` and ``paths`` in place; returns the emulator steps used."""
+        c = self.cfg
+        wall = root_x + gain
+        env.set_sim_state(orig)
+        env.track.max_x = wall
+        root = _Node(env.get_sim_state(), 0, 0.0, 0.0, 0.0, float(root_x - wall), vx, pm)
+        aout, apaths, astats = self._search(env, root, wall, start_y, c.long_horizon, c.ahead_budget, bfs=True,
+                                            approach=True)
+        steps = astats['steps']
+        if self._plan and self._plan_ahead:  # the remembered way past the wall
+            v = self._replay_plan(env, root, wall, start_y, c.long_horizon)
+            if v is not None and v > aout[self._plan[0]]:
+                aout[self._plan[0]], apaths[self._plan[0]] = v, list(self._plan)
+        for b in range(len(out)):
+            if aout[b] >= c.stall_px and aout[b] + gain > out[b]:
+                out[b], paths[b] = aout[b] + gain, apaths[b]
+                self._ahead_used.add(b)
+        if self._ahead_used:
+            self.ahead_decisions += 1
+        return steps
+
     def choose(self, scores: np.ndarray) -> int:
         best = scores.max()
         tol = max(1e-6, self.cfg.drive_tolerance)
@@ -503,6 +571,7 @@ class SMWAStar:
         else:
             a = min(cands, key=lambda a_: self.rank.get(a_, 99))
         self._plan = self._paths.get(a, [a])[1:]
+        self._plan_ahead = a in self._ahead_used
         return a
 
     def act(self, env: SMWEnv) -> int:
