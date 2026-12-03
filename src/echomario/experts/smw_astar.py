@@ -108,7 +108,7 @@ class AStarConfig:
     height_slack: float = 64.0  # optimistic extra height in the bound
     keep_plan: bool = True  # every decision, replay the remembered plan and keep it if the search found worse
     extend_plan: bool = True  # a remembered plan shorter than the horizon is played on to it (else judged at its end)
-    follow_ties: bool = True  # among tied buttons, prefer the remembered plan's next one (else the button rank)
+    follow_ties: bool = False  # among tied buttons, prefer the remembered plan's next one (else the button rank; on: CI1 worse, VD3 livelock fixed by extend_plan anyway)
     seed: int = 0
 
 
@@ -495,17 +495,22 @@ class SMWAStar:
         # a plan shorter than the horizon: play it on to the horizon holding one button (stop, back off, hop,
         # run); judging it where it ends let a plan end on the ground at full speed in front of a pit
         # (VanillaDome3)
+        # At most one normal horizon past the plan's end: in stall mode (240 steps) holding one button that long
+        # dies almost always, while the stall search's own lines only have to survive settle_steps.
+        t_stop = min(H, node.t + self.cfg.horizon)
         best = None
         for cont in PROBES:
-            n = node
-            while True:
+            n, status = node, 'open'
+            while n.t < t_stop:
                 n, status = self._simulate(env, n, A[cont], root_x, start_y, H)
-                if status == 'dead':
+                if status != 'open':
                     break
-                if status in ('goal', 'leaf'):
-                    v = self._leaf_value(n, status == 'goal', H)
-                    best = v if best is None else max(best, v)
-                    break
+            if status == 'dead':
+                continue
+            if status == 'open':  # survived to t_stop: value it as staying where it is until the horizon
+                n = _Node(n.state, H, n.gain, n.gsum + n.gain * ((H - n.t) // self.cfg.seg), n.pen, hy=n.hy)
+            v = self._leaf_value(n, status == 'goal', H)
+            best = v if best is None else max(best, v)
         return best
 
     def scores(self, env: SMWEnv) -> np.ndarray:
