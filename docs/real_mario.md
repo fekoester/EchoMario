@@ -409,31 +409,41 @@ episode ended, `follow.py` lets a fresh teacher play on from a recorded step):
    Fix: every decision, replay the remembered plan and keep it when the search valued that button lower
    (`keep_plan`, before only when the button looked deadly).
 8. **A kept plan that ends in front of a pit at full speed** (VD3): a remembered plan shorter than the
-   horizon was judged where it ends (on the ground: safe). Now it is played on to the horizon with one held
-   button (stop, back off, hop, run). And ties follow the remembered plan: by button rank the teacher held
-   jump on the ground forever when "release, then jump" tied with it.
+   horizon was judged where it ends (on the ground: safe). Now it is played on with one held button (stop,
+   back off, hop, run), for at most one normal horizon (88 steps) past its end (`extend_plan`). Without the
+   cap, in stall mode (horizon 240) the extension ran into the next obstacle and rejected plans that were
+   fine: CI1 stuck at x 1858.
+9. **Ties: button rank, not the remembered plan** (`follow_ties`, off): following the plan on ties fixed a
+   held-jump livelock on VD3, but `extend_plan` fixes it too, and following ties cost CI1 0.85 -> 0.38.
 
-The 14 levels A* had lost or that are hard (one run each; progress, + / - = better / worse than v3 by >0.02):
+Single runs are chaotic (a few frames earlier and an enemy is elsewhere), so from G on every level is played
+3 times, the start delayed by 0, 3 and 6 idle steps (`--reps 0,1,2`). Mean progress of the 3 runs (E: one
+run; bold: better than v3 by >0.02):
 
-| level | v3 | E: fixes 1-4 | G: + 6, 7 | H: + 8 |
-|---|---:|---:|---:|---:|
-| Bridges1 | 0.229 | 0.318 | **0.703** | H_Bridges1 |
-| ChocolateIsland1 | 0.839 | 0.492 | **0.874** | H_ChocolateIsland1 |
-| ChocolateIsland2 | 1.000 | 0.265 | 1.000 | H_ChocolateIsland2 |
-| DonutPlains1 | 0.951 | 0.384 | 0.952 | H_DonutPlains1 |
-| DonutPlains4 | 0.477 | 0.213 | 0.489 | H_DonutPlains4 |
-| DonutPlains5 | 0.946 | 0.461 | 0.951 | H_DonutPlains5 |
-| Forest1 | 0.951 | 0.951 | 0.951 | H_Forest1 |
-| Forest3 | 0.329 | 0.329 | 0.329 | H_Forest3 |
-| Forest4 | 1.000 | 1.000 | 1.000 | H_Forest4 |
-| Forest5 | 0.952 | 0.278 | 0.951 | H_Forest5 |
-| VanillaDome3 | 1.000 | 1.000 | 0.734 | H_VanillaDome3 |
-| VanillaDome4 | 0.252 | 0.440 | **0.440** | H_VanillaDome4 |
-| VanillaDome5 | 0.951 | 0.951 | 0.951 | H_VanillaDome5 |
-| YoshiIsland2 | 0.951 | 0.952 | 0.952 | H_YoshiIsland2 |
-| **mean** | **0.773** | 0.574 | **0.805** | H_mean |
+| level | v3 | E: fixes 1-4 | G: + 6, 7 | H: + 8, 9 on, no cap | **K: + 8 capped, 9 off** |
+|---|---:|---:|---:|---:|---:|
+| Bridges1 | 0.229 | 0.318 | **0.515** | **0.723** | **0.723** |
+| ChocolateIsland1 | 0.839 | 0.492 | 0.849 | 0.379 | 0.852 |
+| ChocolateIsland2 | 1.000 | 0.265 | 1.000 | 1.000 | 1.000 |
+| DonutPlains1 | 0.951 | 0.384 | 0.952 | 0.952 | 0.951 |
+| DonutPlains4 | 0.477 | 0.213 | 0.496 | 0.479 | 0.456 |
+| DonutPlains5 | 0.946 | 0.461 | 0.951 | 0.952 | 0.951 |
+| Forest1 | 0.951 | 0.951 | 0.933 | 0.951 | 0.939 |
+| Forest3 | 0.329 | 0.329 | 0.329 | 0.329 | 0.329 |
+| Forest4 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| Forest5 | 0.952 | 0.278 | 0.951 | 0.951 | 0.951 |
+| VanillaDome3 | 1.000 | 1.000 | 0.867 | 1.000 | 1.000 |
+| VanillaDome4 | 0.252 | 0.440 | 0.195 | 0.141 | 0.126 |
+| VanillaDome5 | 0.951 | 0.951 | 0.951 | 0.951 | 0.951 |
+| YoshiIsland2 | 0.951 | 0.952 | 0.952 | 0.952 | 0.952 |
+| **mean** | **0.773** | 0.574 | 0.782 | 0.768 | **0.799** |
 
-Time per decision (4 workers next to other jobs): 1.4-5 s in G. Results: `runs/smw/astar_eval/*.json`
+Split of H on the 4 levels where G and H differ (3 runs each; Bridges1, CI1, VD3, VD4): G 0.634,
+I (extend only, no cap) 0.634, J (ties only) 0.577, H 0.554. K (the defaults since 2026-12-03) is the
+best so far and beats v3 on these 14 levels. Still weak: VD4 (0.08-0.69 between runs, v3 0.25; A* dies
+there), DP4 (= v3), Forest3 (= v3, both stuck at the same place).
+
+Time per decision: 1.8-6.6 s in K (8 workers). Results: `runs/smw/astar_eval/*.json`
 (G and later also hold every action and score, for `replay_eval.py`); harness:
 
 ```bash
