@@ -485,9 +485,21 @@ class SMWAStar:
                 return self._leaf_value(node, status == 'goal', H)
         if node.t <= 0:
             return None
-        node = _Node(node.state, H, node.gain, node.gsum + node.gain * ((H - node.t) // self.cfg.seg), node.pen, hy=node.hy)
-        env.set_sim_state(node.state)  # a plan shorter than the horizon: judge it where it ends
-        return None if self._doomed(env, start_y, self._plan[-1]) else self._leaf_value(node, False, H)
+        # a plan shorter than the horizon: play it on to the horizon holding one button (stop, back off, hop,
+        # run); judging it where it ends let a plan end on the ground at full speed in front of a pit
+        # (VanillaDome3)
+        best = None
+        for cont in PROBES:
+            n = node
+            while True:
+                n, status = self._simulate(env, n, A[cont], root_x, start_y, H)
+                if status == 'dead':
+                    break
+                if status in ('goal', 'leaf'):
+                    v = self._leaf_value(n, status == 'goal', H)
+                    best = v if best is None else max(best, v)
+                    break
+        return best
 
     def scores(self, env: SMWEnv) -> np.ndarray:
         c = self.cfg
@@ -573,6 +585,10 @@ class SMWAStar:
         cands = [a for a in range(len(scores)) if scores[a] >= best - tol]
         if self.cfg.drive_tolerance > 0 and len(cands) > 1:
             a = int(cands[self._rng.integers(len(cands))])
+        elif self._plan and self._plan[0] in cands:
+            # a tie with the remembered plan: follow it (the button rank would hold jump on the ground forever
+            # when releasing it first ties with jumping later)
+            a = self._plan[0]
         else:
             a = min(cands, key=lambda a_: self.rank.get(a_, 99))
         self._plan = self._paths.get(a, [a])[1:]
