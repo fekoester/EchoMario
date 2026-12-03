@@ -69,7 +69,13 @@ _ACTION_BUTTONS = (
     ('RIGHT', 'Y', 'B'),
     ('LEFT',),
     ('LEFT', 'B'),
+    ('UP',),  # extra buttons (A* teacher only): doors, vines, nets
+    ('DOWN',),  # pipes
 )
+# Teacher v3 and the reservoir student use the first 8; step() accepts all of ALL_ACTION_NAMES.
+EXTRA_ACTION_NAMES = ('up', 'down')
+ALL_ACTION_NAMES = ACTION_NAMES + EXTRA_ACTION_NAMES
+EXIT_ANIMS = frozenset({0x05, 0x06, 0x07, 0x0D})  # $71: horizontal / vertical / slanted pipe, door
 
 # Horizontal, non-water levels among the bundled save-states.
 TRAIN_LEVELS = ('YoshiIsland1', 'YoshiIsland3', 'YoshiIsland4', 'DonutPlains1', 'DonutPlains4', 'DonutPlains5',
@@ -512,9 +518,12 @@ class SMWEnv(gym.Env):
         hurt = m['power'] < self._power
         self._power = m['power']
         t.hurt += int(hurt)
-        died = m['anim'] == 9 or m['y'] > 27 * 16 + 32
+        # leaving the room through a door or pipe (Mario's pipe/door animation, or the game leaves level mode 0x14)
+        exit_ = not m['goal'] and m['anim'] != 9 and (m['anim'] in EXIT_ANIMS or int(w[0x100]) != 0x14)
+        died = not exit_ and (m['anim'] == 9 or m['y'] > 27 * 16 + 32)
         goal = m['goal']
-        terminated = bool(died or goal)
+        self._exit = exit_
+        terminated = bool(died or goal or exit_)
         end = getattr(self, 'end_fraction', None)
         truncated = bool(not terminated and (t.steps >= self.max_steps or t.since_progress >= self.stagnation_steps
                                              or (end and t.max_x / self.goal_x >= end)))
@@ -531,7 +540,7 @@ class SMWEnv(gym.Env):
         progress = min(1.0, max(0.0, (t.max_x - start) / max(1, self.goal_x - start)))
         return {
             'x': m['x'], 'max_x': t.max_x, 'progress': progress, 'level_progress': min(1.0, t.max_x / self.goal_x),
-            'reached_goal': m['goal'], 'reached_end': bool(getattr(self, 'end_fraction', None)
+            'reached_goal': m['goal'], 'exit': bool(getattr(self, '_exit', False)), 'reached_end': bool(getattr(self, 'end_fraction', None)
                                                            and t.max_x / self.goal_x >= self.end_fraction),
             'died': died, 'hurt': hurt, 'coins': m['coins'], 'power': m['power'], 'steps': t.steps,
             'stagnated': t.since_progress >= self.stagnation_steps, 'level': self.level,

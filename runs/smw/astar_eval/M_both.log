@@ -1,0 +1,116 @@
+  .. L4B                decision   25  x   100  steps   96/2400    3.6 s/decision  stall 0
+  .. L4B                decision   50  x   196  steps  196/2400    3.7 s/decision  stall 0
+  .. Bridges1           decision   25  x   134  steps   96/2400    9.0 s/decision  stall 11
+  .. ChocolateIsland1   decision   25  x   482  steps   96/2400    9.3 s/decision  stall 0
+  .. L4B                decision   75  x   282  steps  296/2400    4.1 s/decision  stall 0
+  .. L4B                decision  100  x   340  steps  396/2400    4.3 s/decision  stall 0
+  .. ChocolateIsland1   decision   50  x  1048  steps  196/2400    8.8 s/decision  stall 0
+  .. L51                decision   25  x   402  steps   96/2400   21.0 s/decision  stall 0
+  .. Bridges1           decision   50  x   258  steps  196/2400   10.9 s/decision  stall 29
+  .. ChocolateIsland1   decision   75  x  1597  steps  296/2400    8.1 s/decision  stall 0
+  .. L4B                decision  125  x   434  steps  496/2400    5.0 s/decision  stall 1
+  .. L51                decision   50  x   779  steps  196/2400   14.2 s/decision  stall 0
+  .. L4B                decision  150  x   531  steps  596/2400    5.3 s/decision  stall 9
+  .. Bridges1           decision   75  x   258  steps  296/2400   10.8 s/decision  stall 54
+  .. L51                decision   75  x  1168  steps  296/2400   11.6 s/decision  stall 0
+  .. L4B                decision  175  x   627  steps  696/2400    5.1 s/decision  stall 9
+  .. ChocolateIsland1   decision  100  x  1902  steps  396/2400    9.2 s/decision  stall 5
+  .. Bridges1           decision  100  x   255  steps  396/2400   10.6 s/decision  stall 79
+  .. L4B                decision  200  x   714  steps  796/2400    5.6 s/decision  stall 14
+  .. L51                decision  100  x  1605  steps  396/2400   12.2 s/decision  stall 0
+  .. ChocolateIsland1   decision  125  x  2389  steps  496/2400    9.7 s/decision  stall 6
+{"level": "Bridges1", "rep": 0, "progress": 0.049, "goal": false, "died": false, "decisions": 118, "sec_per_decision": 10.38, "stall_decisions": 97, "rescued": 42, "final_x": 245, "ahead_decisions": 15, "v3": 0.229}
+== 1/7 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229   10.4  0.05s
+   mean A* 0.049  v3 0.229  (1 levels)
+  .. L4B                decision  225  x   960  steps  896/2400    6.0 s/decision  stall 14
+  .. ChocolateIsland1   decision  150  x  2750  steps  596/2400    9.3 s/decision  stall 13
+  .. L1C                decision   25  x   601  steps   96/2400   10.6 s/decision  stall 0
+  .. L51                decision  125  x  1914  steps  496/2400   12.2 s/decision  stall 3
+  .. ChocolateIsland1   decision  175  x  3192  steps  696/2400    9.4 s/decision  stall 13
+  .. L4B                decision  250  x  1312  steps  996/2400    6.6 s/decision  stall 19
+{"level": "L4B", "rep": 0, "progress": 0.325, "goal": false, "died": true, "decisions": 252, "sec_per_decision": 6.53, "stall_decisions": 19, "rescued": 197, "final_x": 1314, "ahead_decisions": 52, "v3": 0.325}
+== 2/7 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229   10.4  0.05s
+ = L4B                 0.325  0.325    6.5  0.33d
+   mean A* 0.187  v3 0.277  (2 levels)
+  .. L51                decision  150  x  2336  steps  596/2400   11.3 s/decision  stall 3
+  .. L1C                decision   50  x   697  steps  196/2400   11.1 s/decision  stall 0
+  .. ChocolateIsland1   decision  200  x  3656  steps  796/2400    9.4 s/decision  stall 15
+  .. LE6                decision   25  x   379  steps   96/2400   12.9 s/decision  stall 0
+  .. ChocolateIsland1   decision  225  x  3876  steps  896/2400    9.0 s/decision  stall 26
+  .. L51                decision  175  x  2585  steps  696/2400   11.8 s/decision  stall 3
+  .. L1C                decision   75  x  1214  steps  296/2400   12.1 s/decision  stall 0
+  .. ChocolateIsland1   decision  250  x  4227  steps  996/2400    9.0 s/decision  stall 31
+  .. LE6                decision   50  x   765  steps  196/2400   14.2 s/decision  stall 2
+  .. L51                decision  200  x  2972  steps  796/2400   11.9 s/decision  stall 7
+  .. L1C                decision  100  x  1549  steps  396/2400   12.0 s/decision  stall 7
+{"level": "L51", "rep": 0, "progress": 0.615, "goal": false, "died": true, "decisions": 208, "sec_per_decision": 11.84, "stall_decisions": 7, "rescued": 73, "final_x": 3117, "ahead_decisions": 27, "v3": 0.616}
+== 3/7 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229   10.4  0.05s
+ = L4B                 0.325  0.325    6.5  0.33d
+ = L51                 0.615  0.616   11.8  0.61d
+   mean A* 0.330  v3 0.390  (3 levels)
+  .. ChocolateIsland1   decision  275  x  4279  steps 1096/2400    9.1 s/decision  stall 52
+  .. LE6                decision   75  x   994  steps  296/2400   12.5 s/decision  stall 16
+  .. ChocolateIsland1   decision  300  x  4283  steps 1196/2400    8.7 s/decision  stall 77
+  .. L1C                decision  125  x  1965  steps  496/2400   11.4 s/decision  stall 7
+  .. LE6                decision  100  x   994  steps  396/2400   10.8 s/decision  stall 41
+  .. YoshiIsland4       decision   25  x   391  steps   96/2400   12.1 s/decision  stall 0
+  .. L1C                decision  150  x  2370  steps  596/2400   10.3 s/decision  stall 7
+  .. ChocolateIsland1   decision  325  x  4234  steps 1296/2400    8.6 s/decision  stall 102
+  .. LE6                decision  125  x   928  steps  496/2400    9.8 s/decision  stall 63
+  .. ChocolateIsland1   decision  350  x  4290  steps 1396/2400    8.5 s/decision  stall 127
+  .. L1C                decision  175  x  2514  steps  696/2400   10.1 s/decision  stall 21
+  .. LE6                decision  150  x   983  steps  596/2400    9.2 s/decision  stall 83
+  .. YoshiIsland4       decision   50  x   742  steps  196/2400   12.3 s/decision  stall 3
+  .. ChocolateIsland1   decision  375  x  4292  steps 1496/2400    8.3 s/decision  stall 152
+  .. L1C                decision  200  x  2511  steps  796/2400    9.4 s/decision  stall 46
+  .. LE6                decision  175  x   994  steps  696/2400    8.5 s/decision  stall 108
+  .. ChocolateIsland1   decision  400  x  4288  steps 1596/2400    8.0 s/decision  stall 177
+  .. L1C                decision  225  x  2482  steps  896/2400    8.9 s/decision  stall 68
+{"level": "ChocolateIsland1", "rep": 0, "progress": 0.849, "goal": false, "died": false, "decisions": 405, "sec_per_decision": 7.97, "stall_decisions": 182, "rescued": 201, "final_x": 4277, "ahead_decisions": 101, "v3": 0.839}
+== 4/7 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229   10.4  0.05s
+ = ChocolateIsland1    0.849  0.839    8.0  0.85s
+ = L4B                 0.325  0.325    6.5  0.33d
+ = L51                 0.615  0.616   11.8  0.61d
+   mean A* 0.460  v3 0.502  (4 levels)
+  .. LE6                decision  200  x   988  steps  796/2400    8.1 s/decision  stall 133
+  .. YoshiIsland4       decision   75  x  1129  steps  296/2400   11.0 s/decision  stall 3
+{"level": "LE6", "rep": 0, "progress": 1.0, "goal": false, "died": false, "decisions": 206, "sec_per_decision": 8.01, "stall_decisions": 139, "rescued": 135, "final_x": 991, "ahead_decisions": 11, "v3": 1.0}
+== 5/7 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229   10.4  0.05s
+ = ChocolateIsland1    0.849  0.839    8.0  0.85s
+ = L4B                 0.325  0.325    6.5  0.33d
+ = L51                 0.615  0.616   11.8  0.61d
+ = LE6                 1.000  1.000    8.0  1.00s
+   mean A* 0.568  v3 0.602  (5 levels)
+{"level": "L1C", "rep": 0, "progress": 1.0, "goal": false, "died": false, "decisions": 237, "sec_per_decision": 8.74, "stall_decisions": 78, "rescued": 129, "final_x": 2514, "ahead_decisions": 82, "v3": 0.275}
+== 6/7 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229   10.4  0.05s
+ = ChocolateIsland1    0.849  0.839    8.0  0.85s
+ + L1C                 1.000  0.275    8.7  1.00s
+ = L4B                 0.325  0.325    6.5  0.33d
+ = L51                 0.615  0.616   11.8  0.61d
+ = LE6                 1.000  1.000    8.0  1.00s
+   mean A* 0.640  v3 0.547  (6 levels)
+  .. YoshiIsland4       decision  100  x  1125  steps  396/2400    9.3 s/decision  stall 3
+  .. YoshiIsland4       decision  125  x  1125  steps  496/2400    8.3 s/decision  stall 3
+{"level": "YoshiIsland4", "rep": 0, "progress": 0.41, "goal": false, "died": false, "decisions": 148, "sec_per_decision": 7.63, "stall_decisions": 3, "rescued": 28, "final_x": 1125, "ahead_decisions": 53, "v3": 1.0}
+== 7/7 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229   10.4  0.05s
+ = ChocolateIsland1    0.849  0.839    8.0  0.85s
+ + L1C                 1.000  0.275    8.7  1.00s
+ = L4B                 0.325  0.325    6.5  0.33d
+ = L51                 0.615  0.616   11.8  0.61d
+ = LE6                 1.000  1.000    8.0  1.00s
+ - YoshiIsland4        0.410  1.000    7.6  0.41s
+   mean A* 0.607  v3 0.612  (7 levels)

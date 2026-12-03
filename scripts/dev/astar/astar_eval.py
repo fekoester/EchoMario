@@ -20,6 +20,7 @@ from echomario.envs.smw_env import SMWEnv  # noqa: E402
 from echomario.experts.smw_astar import AStarConfig, SMWAStar  # noqa: E402
 
 CFG = json.load(open('runs/smw/v3_all/results.json'))['config']
+FRAMES = None  # --frames DIR: picture of where each exit leads
 
 
 def run(job):
@@ -50,7 +51,14 @@ def run(job):
             if te or tr:
                 done = True
                 break
+    if info.get('exit') and FRAMES:  # where the door / pipe leads: play idle with the picture on, save it
+        env.set_render(True)
+        for _ in range(150):
+            env.emulate(0)
+        from PIL import Image
+        Image.fromarray(np.asarray(env.render())).save(f'{FRAMES}/{level}_r{rep}_exit.png')
     return {'level': level, 'rep': rep, 'progress': round(float(info['progress']), 3), 'goal': bool(info['reached_goal']),
+            'exit': bool(info.get('exit', False)),
             'died': bool(info['died']), 'decisions': d, 'sec_per_decision': round((time.time() - t0) / d, 2),
             'stall_decisions': T.stall_decisions, 'rescued': T.rescued, 'final_x': env.mario()['x'],
             'ahead_decisions': getattr(T, 'ahead_decisions', 0), 'actions': actions, 'scores': scores}
@@ -68,13 +76,15 @@ def table(rows, n):
         p = sum(r['progress'] for r in rs) / len(rs)
         v3 = rs[0]['v3'] if rs[0]['v3'] is not None else float('nan')
         mark = '+' if p > v3 + 0.02 else ('-' if p < v3 - 0.02 else '=')
-        ends = ' '.join(f"{r['progress']:.2f}{'g' if r['goal'] else ('d' if r['died'] else 's')}" for r in rs)
+        ends = ' '.join(f"{r['progress']:.2f}{'g' if r['goal'] else ('x' if r.get('exit') else ('d' if r['died'] else 's'))}"
+                        for r in rs)
         sec = sum(r['sec_per_decision'] for r in rs) / len(rs)
         print(f' {mark} {lv:18s} {p:6.3f} {v3:6.3f}  {sec:5.1f}  {ends}', flush=True)
     levels = list(by)
     a = sum(sum(r['progress'] for r in by[lv]) / len(by[lv]) for lv in levels) / len(levels)
     b = sum(by[lv][0]['v3'] or 0 for lv in levels) / len(levels)
-    print(f'   mean A* {a:.3f}  v3 {b:.3f}  ({len(levels)} levels)', flush=True)
+    print(f'   mean A* {a:.3f}  v3 {b:.3f}  ({len(levels)} levels)   g goal, x exit (door/pipe), d died, s stopped',
+          flush=True)
 
 
 def main():
@@ -84,7 +94,12 @@ def main():
     p.add_argument('--workers', type=int, default=3)
     p.add_argument('--out', required=True)
     p.add_argument('--reps', default='0', help='runs per level, e.g. 0,1,2: run r starts 3r steps later')
+    p.add_argument('--frames', default=None, help='save a picture of where each door / pipe exit leads')
     args = p.parse_args()
+    global FRAMES
+    FRAMES = args.frames
+    if FRAMES:
+        os.makedirs(FRAMES, exist_ok=True)
     extra = json.loads(args.config)
     v3 = {}
     for e in json.load(open('runs/smw/v3_all/collect_summary.json')):

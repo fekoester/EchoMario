@@ -11,7 +11,7 @@ from smw_imitation import grid_kwargs
 
 from echomario.envs.smw_env import SMWEnv
 
-NAMES = ['idle', 'right', 'run', 'jump', 'R+jump', 'run+jump', 'left', 'L+jump']
+NAMES = ['idle', 'right', 'run', 'jump', 'R+jump', 'run+jump', 'left', 'L+jump', 'up', 'down']
 cfg = json.load(open('runs/smw/v3_all/results.json'))['config']
 src, level, out = sys.argv[1:4]
 rep = int(sys.argv[4]) if len(sys.argv) > 4 else 0
@@ -23,7 +23,7 @@ for _ in range(3 * rep):
 W, H, P = 512, 448, 150
 ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H + P}',
                        '-r', '30', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', out], stdin=subprocess.PIPE)
-end = 'goal' if r['goal'] else ('died' if r['died'] else 'stopped')
+end = 'goal' if r['goal'] else 'exit' if r.get('exit') else ('died' if r['died'] else 'stopped')
 for i, a in enumerate(r['actions']):
     d = i // 4
     sc = r['scores'][d] if d < len(r['scores']) else [0] * 8
@@ -37,11 +37,11 @@ for i, a in enumerate(r['actions']):
            fill=(230, 230, 230))
     best = max(sc)
     for k, s in enumerate(sc):
-        x0 = 8 + k * 63
+        x0 = 6 + k * (500 // len(sc))
         dead = s <= -1000
         h = 0 if dead else int(70 * max(0.0, s - min(0, best - 200)) / max(1.0, best - min(0, best - 200)))
         col = (240, 200, 40) if k == a else ((150, 60, 60) if dead else (90, 140, 220))
-        g.rectangle([x0, H + 110 - h, x0 + 54, H + 110], fill=col)
+        g.rectangle([x0, H + 110 - h, x0 + 500 // len(sc) - 8, H + 110], fill=col)
         g.text((x0, H + 114), NAMES[k], fill=(255, 255, 120) if k == a else (200, 200, 200))
         g.text((x0, H + 128), 'dead' if dead else f'{s:.0f}', fill=(220, 120, 120) if dead else (170, 170, 170))
     ff.stdin.write(img.tobytes())

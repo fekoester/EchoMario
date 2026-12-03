@@ -48,10 +48,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from echomario.envs.smw_env import ACTION_NAMES, SMWEnv
+from echomario.envs.smw_env import ACTION_NAMES, ALL_ACTION_NAMES, SMWEnv
 from echomario.experts.smw_planner import SMWPlanner, SMWPlannerConfig
 
-A = {n: i for i, n in enumerate(ACTION_NAMES)}
+A = {n: i for i, n in enumerate(ALL_ACTION_NAMES)}  # the first 8 = ACTION_NAMES (teacher v3, student)
 PROBES = ('idle', 'left', 'right_run_jump', 'right_run')  # verdict fallback: hold one button to the horizon
 
 
@@ -70,6 +70,7 @@ def _runups() -> list[list[int]]:
 
 
 PRIOR = ('right_run', 'right_run_jump', 'right_jump', 'right', 'idle', 'jump', 'left', 'left_jump')
+PRIOR_UPDOWN = PRIOR + ('up', 'down')  # doors, vines (up); pipes (down)
 
 
 @dataclass
@@ -109,13 +110,16 @@ class AStarConfig:
     keep_plan: bool = True  # every decision, replay the remembered plan and keep it if the search found worse
     extend_plan: bool = True  # a remembered plan shorter than the horizon is played on to it (else judged at its end)
     leaf_check: bool = True  # a plan that reaches the horizon alive must also survive on (_survives), else it counts as dead
-    survive_land: bool = True  # _survives: still in the air after settle_steps -> play on until Mario lands (up to 2x)
+    survive_land: bool = True
+    updown: bool = True  # up and down buttons (8, 9): doors, pipes, vines; leaving through one counts as reaching a goal
+    survive_hops: bool = True  # _survives also tries hopping (sinking platforms, Bridges1: no held button survives)  # _survives: still in the air after settle_steps -> play on until Mario lands (up to 2x)
     follow_ties: bool = False  # among tied buttons, prefer the remembered plan's next one (else the button rank; on: CI1 worse, VD3 livelock fixed by extend_plan anyway)
     seed: int = 0
 
 
 RUNUPS = _runups()
 STICKY = [A[n] for n in ('right_run', 'right_run_jump', 'left', 'idle', 'right_jump', 'jump', 'left_jump')]
+STICKY_UPDOWN = STICKY + [A['up'], A['down']]
 
 
 class _Node:
@@ -146,9 +150,12 @@ class _Entry:
 class SMWAStar:
     def __init__(self, cfg: AStarConfig | None = None):
         self.cfg = cfg or AStarConfig()
-        self.first = [A[n] for n in PRIOR]
-        self.children = [A[n] for n in (self.cfg.deep_children or PRIOR)]
-        self.rank = {A[n]: i for i, n in enumerate(PRIOR)}
+        prior = PRIOR_UPDOWN if self.cfg.updown else PRIOR
+        self.n_out = len(ALL_ACTION_NAMES) if self.cfg.updown else len(ACTION_NAMES)
+        self.sticky = STICKY_UPDOWN if self.cfg.updown else STICKY
+        self.first = [A[n] for n in prior]
+        self.children = [A[n] for n in (self.cfg.deep_children or prior)]
+        self.rank = {A[n]: i for i, n in enumerate(prior)}
         self._pit = SMWPlanner(SMWPlannerConfig(ground_check='column'))  # for its pit-doom check
         self._rng = np.random.default_rng(self.cfg.seed)
         self.rollout_steps = 0
@@ -236,10 +243,13 @@ class SMWAStar:
         c = self.cfg
         n_max = 2 * c.settle_steps if c.survive_land else c.settle_steps
         base = env.get_sim_state()
-        for cont in dict.fromkeys((last, A['idle'], A['left'], A['right_run_jump'], A['right_run'])):
+        conts = [(b,) for b in dict.fromkeys((last, A['idle'], A['left'], A['right_run_jump'], A['right_run']))]
+        if c.survive_hops:  # hop on: press jump 6 steps, release 2 (sinking platforms need hopping)
+            conts += [(A['right_run_jump'],) * 6 + (A['right_run'],) * 2, (A['jump'],) * 6 + (A['idle'],) * 2]
+        for cont in conts:
             env.set_sim_state(base)
             for k in range(n_max):
-                env.emulate(cont)
+                env.emulate(cont[k % len(cont)])
                 _, _, terminated, _, info = env._after_step(compute_obs=False)
                 self.rollout_steps += 1
                 self._steps += 1
@@ -430,7 +440,7 @@ class SMWAStar:
                             best_open[b] = (child.gain, child)
                         break
                     if rng.random() > c.stickiness:
-                        a = int(rng.choice(STICKY))
+                        a = int(rng.choice(self.sticky))
         if bfs:  # stall mode: breadth first; stop a while after the first way past the stall x
             found_at = None
             while wide and self._steps < budget and (found_at is None or self._steps < 1.5 * found_at):
@@ -439,7 +449,7 @@ class SMWAStar:
                 settle(b, child, status)
                 if found_at is None and max(max(best_ok.values()), max((g for g, _ in best_open.values()), default=0)) >= c.stall_px:
                     found_at = self._steps
-            out = np.full(len(ACTION_NAMES), -np.inf, np.float64)
+            out = np.full(self.n_out, -np.inf, np.float64)
             paths = {}
             for b in self.first:
                 if best_ok[b] > -np.inf:
@@ -481,7 +491,7 @@ class SMWAStar:
                 proved = True
                 break
             pop(heaps[cand[1]], cand[1])
-        out = np.full(len(ACTION_NAMES), -np.inf, np.float64)
+        out = np.full(self.n_out, -np.inf, np.float64)
         for b in self.first:
             out[b] = best_ok[b] if best_ok[b] > -np.inf else (best_dead[b] if best_dead[b] > -np.inf else -c.death_penalty)
         paths = {b: n.actions() for b, n in best_node.items()}
