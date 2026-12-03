@@ -107,6 +107,8 @@ class AStarConfig:
     height_w: float = 0.0  # value per px of height where the plan lands (prefer the high route)
     height_slack: float = 64.0  # optimistic extra height in the bound
     keep_plan: bool = True  # every decision, replay the remembered plan and keep it if the search found worse
+    extend_plan: bool = True  # a remembered plan shorter than the horizon is played on to it (else judged at its end)
+    follow_ties: bool = True  # among tied buttons, prefer the remembered plan's next one (else the button rank)
     seed: int = 0
 
 
@@ -485,6 +487,11 @@ class SMWAStar:
                 return self._leaf_value(node, status == 'goal', H)
         if node.t <= 0:
             return None
+        if not self.cfg.extend_plan:
+            node = _Node(node.state, H, node.gain, node.gsum + node.gain * ((H - node.t) // self.cfg.seg), node.pen,
+                         hy=node.hy)
+            env.set_sim_state(node.state)  # judge it where it ends
+            return None if self._doomed(env, start_y, self._plan[-1]) else self._leaf_value(node, False, H)
         # a plan shorter than the horizon: play it on to the horizon holding one button (stop, back off, hop,
         # run); judging it where it ends let a plan end on the ground at full speed in front of a pit
         # (VanillaDome3)
@@ -585,7 +592,7 @@ class SMWAStar:
         cands = [a for a in range(len(scores)) if scores[a] >= best - tol]
         if self.cfg.drive_tolerance > 0 and len(cands) > 1:
             a = int(cands[self._rng.integers(len(cands))])
-        elif self._plan and self._plan[0] in cands:
+        elif self.cfg.follow_ties and self._plan and self._plan[0] in cands:
             # a tie with the remembered plan: follow it (the button rank would hold jump on the ground forever
             # when releasing it first ties with jumping later)
             a = self._plan[0]

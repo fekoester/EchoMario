@@ -1,7 +1,7 @@
 """Play whole levels with the A* teacher under a given config and compare with teacher v3's run.
 
    PYTHONPATH=scripts .venv/bin/python scripts/dev/astar/astar_eval.py --levels Forest1,VanillaDome3 \
-       --config '{"deep_children": ["right_run", "right_run_jump", "idle", "left"]}' --workers 3 --out /tmp/a.json
+       --config '{"deep_children": ["right_run", "right_run_jump", "idle", "left"]}' --workers 3 --out /tmp/a.json --reps 0,1,2
 
 Same episode limits as the collection (2400 steps, 300 steps without progress). Plain level names only."""
 import argparse
@@ -23,12 +23,14 @@ CFG = json.load(open('runs/smw/v3_all/results.json'))['config']
 
 
 def run(job):
-    level, extra = job
+    level, extra, rep = job
     if 'deep_children' in extra and extra['deep_children'] is not None:
         extra = {**extra, 'deep_children': tuple(extra['deep_children'])}
     env = SMWEnv(level, max_steps=2400, **grid_kwargs(CFG))
     env.reset()
     env.set_render(False)
+    for _ in range(3 * rep):  # repeat r starts 3r steps later (idle): enemies are elsewhere, a new run
+        env.step(0)
     T = SMWAStar(AStarConfig(**extra))
     t0, d, info = time.time(), 0, {}
     done = False
@@ -48,25 +50,31 @@ def run(job):
             if te or tr:
                 done = True
                 break
-    return {'level': level, 'progress': round(float(info['progress']), 3), 'goal': bool(info['reached_goal']),
+    return {'level': level, 'rep': rep, 'progress': round(float(info['progress']), 3), 'goal': bool(info['reached_goal']),
             'died': bool(info['died']), 'decisions': d, 'sec_per_decision': round((time.time() - t0) / d, 2),
             'stall_decisions': T.stall_decisions, 'rescued': T.rescued, 'final_x': env.mario()['x'],
             'ahead_decisions': getattr(T, 'ahead_decisions', 0), 'actions': actions, 'scores': scores}
 
 
 def table(rows, n):
-    """Summary of the finished levels so far (A* vs teacher v3)."""
-    print(f'== {len(rows)}/{n} levels done ==', flush=True)
-    print(f'   {"level":18s} {"A*":>6s} {"v3":>6s}  {"s/dec":>5s}  end', flush=True)
-    for r in sorted(rows, key=lambda r: r['level']):
-        end = 'goal' if r['goal'] else ('died' if r['died'] else 'stuck')
-        v3 = r['v3'] if r['v3'] is not None else float('nan')
-        mark = '+' if r['progress'] > v3 + 0.02 else ('-' if r['progress'] < v3 - 0.02 else '=')
-        print(f' {mark} {r["level"]:18s} {r["progress"]:6.3f} {v3:6.3f}  {r["sec_per_decision"]:5.1f}  {end}',
-              flush=True)
-    a = sum(r['progress'] for r in rows) / len(rows)
-    b = sum(r['v3'] or 0 for r in rows) / len(rows)
-    print(f'   mean A* {a:.3f}  v3 {b:.3f}', flush=True)
+    """Summary of the finished runs so far (A* vs teacher v3), one line per level (mean over its repeats)."""
+    print(f'== {len(rows)}/{n} runs done ==', flush=True)
+    print(f'   {"level":18s} {"A*":>6s} {"v3":>6s}  {"s/dec":>5s}  runs', flush=True)
+    by = {}
+    for r in rows:
+        by.setdefault(r['level'], []).append(r)
+    for lv in sorted(by):
+        rs = sorted(by[lv], key=lambda r: r.get('rep', 0))
+        p = sum(r['progress'] for r in rs) / len(rs)
+        v3 = rs[0]['v3'] if rs[0]['v3'] is not None else float('nan')
+        mark = '+' if p > v3 + 0.02 else ('-' if p < v3 - 0.02 else '=')
+        ends = ' '.join(f"{r['progress']:.2f}{'g' if r['goal'] else ('d' if r['died'] else 's')}" for r in rs)
+        sec = sum(r['sec_per_decision'] for r in rs) / len(rs)
+        print(f' {mark} {lv:18s} {p:6.3f} {v3:6.3f}  {sec:5.1f}  {ends}', flush=True)
+    levels = list(by)
+    a = sum(sum(r['progress'] for r in by[lv]) / len(by[lv]) for lv in levels) / len(levels)
+    b = sum(by[lv][0]['v3'] or 0 for lv in levels) / len(levels)
+    print(f'   mean A* {a:.3f}  v3 {b:.3f}  ({len(levels)} levels)', flush=True)
 
 
 def main():
@@ -75,6 +83,7 @@ def main():
     p.add_argument('--config', default='{}')
     p.add_argument('--workers', type=int, default=3)
     p.add_argument('--out', required=True)
+    p.add_argument('--reps', default='0', help='runs per level, e.g. 0,1,2: run r starts 3r steps later')
     args = p.parse_args()
     extra = json.loads(args.config)
     v3 = {}
@@ -83,15 +92,13 @@ def main():
     levels = args.levels.split(',')
     rows = []
     with mp.get_context('fork').Pool(args.workers) as pool:
-        for r in pool.imap_unordered(run, [(lv, extra) for lv in levels]):
+        jobs = [(lv, extra, k) for k in map(int, args.reps.split(',')) for lv in levels]
+        for r in pool.imap_unordered(run, jobs):
             r['v3'] = v3.get(r['level'], {}).get('progress')
             rows.append(r)
             print(json.dumps({k: v for k, v in r.items() if k not in ('actions', 'scores')}), flush=True)
             json.dump({'config': extra, 'rows': rows}, open(args.out, 'w'), indent=1)
-            table(rows, len(levels))
-    a = sum(r['progress'] for r in rows) / len(rows)
-    b = sum(r['v3'] or 0 for r in rows) / len(rows)
-    print(f'mean A* {a:.3f}  v3 {b:.3f}  ({len(rows)} levels)', flush=True)
+            table(rows, len(jobs))
 
 
 if __name__ == '__main__':

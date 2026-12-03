@@ -360,7 +360,7 @@ until it is at least on par with v3. The collection resumes with `scripts/smw_as
 Diagnostic scripts used while building the teacher are in `scripts/dev/astar/` (budget check, per-level
 diagnosis, smoke test, profiler, emulator speed and Mario acceleration measurements).
 
-### Why A* lost, and fixes (2026-11-24, work in progress)
+### Why A* lost, and fixes (2026-11-24 to 2026-12-03)
 
 Replaying the lost episodes (`scripts/dev/astar/replay_end.py`, `probe_state.py`, `why_ground.py`):
 
@@ -396,8 +396,45 @@ Full-level results, one run per level (progress; v3 in brackets):
 | fixes 1-3 (default at 770626b) | | | 0.28 | 0.10 | |
 
 Single runs are noisy (a different choice early changes the whole run), so no config is clearly best yet.
-Fix 4 (waiting run-ups, plan kept in stall mode) is in the code but has not been tested on a full level:
-the runs were stopped for compute. Results: `runs/smw/astar_eval/*.json`; harness:
+
+**2026-12-03, more fixes** (found by replaying the recorded actions: `replay_eval.py` shows how an eval
+episode ended, `follow.py` lets a fresh teacher play on from a recorded step):
+
+6. **A wall ahead** (CI1 low route, Forest5): the best plan reaches its furthest x early and waits there.
+   When the best plan stops gaining 16+ steps before the horizon, a stall-mode search (long horizon,
+   run-ups, approach lines: run to the wall, then try the jump at every segment around the stop) looks for
+   a way past and raises the buttons that lead past it (`_ahead`, `ahead_budget`).
+7. **Receding horizon drops a working plan** (CI2 x 850): from x 561 the search found a way through, but
+   one decision later the re-search (1500 steps) missed it and took a slow line that bumps into the wall.
+   Fix: every decision, replay the remembered plan and keep it when the search valued that button lower
+   (`keep_plan`, before only when the button looked deadly).
+8. **A kept plan that ends in front of a pit at full speed** (VD3): a remembered plan shorter than the
+   horizon was judged where it ends (on the ground: safe). Now it is played on to the horizon with one held
+   button (stop, back off, hop, run). And ties follow the remembered plan: by button rank the teacher held
+   jump on the ground forever when "release, then jump" tied with it.
+
+The 14 levels A* had lost or that are hard (one run each; progress, + / - = better / worse than v3 by >0.02):
+
+| level | v3 | E: fixes 1-4 | G: + 6, 7 | H: + 8 |
+|---|---:|---:|---:|---:|
+| Bridges1 | 0.229 | 0.318 | **0.703** | H_Bridges1 |
+| ChocolateIsland1 | 0.839 | 0.492 | **0.874** | H_ChocolateIsland1 |
+| ChocolateIsland2 | 1.000 | 0.265 | 1.000 | H_ChocolateIsland2 |
+| DonutPlains1 | 0.951 | 0.384 | 0.952 | H_DonutPlains1 |
+| DonutPlains4 | 0.477 | 0.213 | 0.489 | H_DonutPlains4 |
+| DonutPlains5 | 0.946 | 0.461 | 0.951 | H_DonutPlains5 |
+| Forest1 | 0.951 | 0.951 | 0.951 | H_Forest1 |
+| Forest3 | 0.329 | 0.329 | 0.329 | H_Forest3 |
+| Forest4 | 1.000 | 1.000 | 1.000 | H_Forest4 |
+| Forest5 | 0.952 | 0.278 | 0.951 | H_Forest5 |
+| VanillaDome3 | 1.000 | 1.000 | 0.734 | H_VanillaDome3 |
+| VanillaDome4 | 0.252 | 0.440 | **0.440** | H_VanillaDome4 |
+| VanillaDome5 | 0.951 | 0.951 | 0.951 | H_VanillaDome5 |
+| YoshiIsland2 | 0.951 | 0.952 | 0.952 | H_YoshiIsland2 |
+| **mean** | **0.773** | 0.574 | **0.805** | H_mean |
+
+Time per decision (4 workers next to other jobs): 1.4-5 s in G. Results: `runs/smw/astar_eval/*.json`
+(G and later also hold every action and score, for `replay_eval.py`); harness:
 
 ```bash
 PYTHONPATH=scripts .venv/bin/python scripts/dev/astar/astar_eval.py --levels Forest1,Forest5,... \
