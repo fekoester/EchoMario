@@ -454,6 +454,44 @@ PYTHONPATH=scripts .venv/bin/python scripts/dev/astar/astar_eval.py --levels For
 Opt-in options under test: `deep_children` (buttons after the first segment), `height_w` (prefer landing
 higher), `pmeter_bucket` (P-meter in the duplicate key; no effect).
 
+### Wider check, horizon traps, doors and pipes (2026-12-03 to 12-04)
+
+**Wider check (W).** K on the other 50 levels (one run each): 0.654 vs v3 0.657, so the gain on the 14
+hard levels does not carry over. Of the 92 K/W runs only 42 finish (>= 0.95).
+
+10. **Horizon traps** (`leaf_check`, `survive_land`; L13, L50, L51): a plan reaches the horizon alive, but
+    every held button dies 23-49 steps later. A leaf that would become the best must now also survive on
+    (`_survives`: hold the last button, idle, left, run+jump or run until Mario stands, up to 2x48
+    steps). L: hard 0.763 (K 0.799), wide 0.676 (W 0.654). Ablation on the levels that moved
+    (M_both / M_landonly / M_leafonly): no clear winner; kept on.
+11. **Sinking platforms** (Bridges1): no held button survives, so the trap check called everything
+    deadly. `_survives` also tries hop patterns, which must be whole segments (run+jump, run+jump, run;
+    jump, jump, idle), otherwise the search cannot play what the check accepted (`survive_hops`).
+12. **Stagnation counter** (env): reset on any new furthest x (was +1 px; swimming at 1 px per step counted
+    as stuck).
+13. **Doors and pipes** (`updown`, env `exit`): buttons 8 `up` and 9 `down` (teacher only; the first 8
+    are unchanged). The env ends the episode with `exit` when Mario's animation ($71) is a pipe (05, 06,
+    07) or door (0D), or the game leaves level mode ($0100 != 0x14) while up is pressed (a door switches
+    at once). Leaving level mode otherwise is `left_level` (L01 and LE2 drop to the map while Mario runs
+    on flat ground) and counts as dead for the search.
+
+    *Rerun N* valued an exit like the goal everywhere: hard 0.622 (K 0.799), wide 0.672. Doors at the
+    end of a room were taken (L1C 0.65 -> 1.00, L11, L4B), but the teacher dove into mid-level
+    bonus-room pipes (CI1 at 0.34, DP5 at 0.18, YI2, Forest5, VD5, L19), which end the run, and the 10
+    buttons thinned the search (DP1 died at 0.39 in all 3 runs, K: goal).
+
+    Fix (`stall_exits`): up/down and exits only when stuck (stall mode). Outside it an exit counts as
+    dead and up/down are not searched (score = -death_penalty). When stuck: (1) the normal guided search
+    with up/down and exits on (L14's door); (2) if it finds none, a walking probe: walk left or right one
+    segment at a time and press up or down for 3 segments at every stop (L0F, DP3: the pipe or door is
+    behind Mario, and the guided search prefers the right); (3) only then the breadth-first stall
+    search. Smoke tests O/P/Q: DP1, YI2, CI1, DP5 reach the goal again; exits taken in LF0, L14, L0F,
+    DP3, L1C, L01; L4A still stuck. Full rerun R: below.
+
+`eval_video.py` replays a recorded eval run as an mp4 with the score of every button
+(`scripts/dev/astar/eval_video.py runs/smw/astar_eval/K_capped.json DonutPlains1 out.mp4 [rep]`);
+`--frames DIR` in `astar_eval.py` saves a picture of where each exit leads (not committed: game images).
+
 ## Videos
 
 ```bash

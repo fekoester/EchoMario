@@ -1,0 +1,78 @@
+  .. LF0                decision   25  x   416  steps   96/2400    4.9 s/decision  stall 0
+  .. L0F                decision   25  x   413  steps   96/2400    7.2 s/decision  stall 0
+  .. L15                decision   25  x   427  steps   96/2400    7.6 s/decision  stall 0
+  .. L1C                decision   25  x   557  steps   96/2400    9.0 s/decision  stall 0
+  .. L14                decision   25  x   440  steps   96/2400    9.5 s/decision  stall 0
+  .. DonutPlains3       decision   25  x   471  steps   96/2400    9.6 s/decision  stall 0
+  .. LF0                decision   50  x   856  steps  196/2400    5.9 s/decision  stall 0
+  .. L15                decision   50  x   715  steps  196/2400    6.6 s/decision  stall 0
+  .. L0F                decision   50  x   757  steps  196/2400    8.0 s/decision  stall 0
+{"level": "LF0", "rep": 0, "progress": 1.0, "goal": false, "exit": true, "left_level": false, "died": false, "decisions": 62, "sec_per_decision": 6.93, "stall_decisions": 7, "rescued": 29, "final_x": 16, "ahead_decisions": 3, "exit_decisions": 4, "v3": 1.0}
+== 1/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ = LF0                 1.000  1.000    6.9  1.00x
+   mean A* 1.000  v3 1.000  (1 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+  .. L15                decision   75  x  1110  steps  296/2400    6.3 s/decision  stall 0
+  .. DonutPlains3       decision   50  x   915  steps  196/2400    9.7 s/decision  stall 0
+  .. L1C                decision   50  x   646  steps  196/2400    9.9 s/decision  stall 0
+  .. L14                decision   50  x   854  steps  196/2400   10.1 s/decision  stall 0
+  .. L0F                decision   75  x  1170  steps  296/2400    7.0 s/decision  stall 0
+{"level": "L14", "rep": 0, "progress": 0.808, "goal": false, "exit": true, "left_level": false, "died": false, "decisions": 58, "sec_per_decision": 9.62, "stall_decisions": 2, "rescued": 31, "final_x": 896, "ahead_decisions": 21, "exit_decisions": 1, "v3": 0.808}
+== 2/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ = L14                 0.808  0.808    9.6  0.81x
+ = LF0                 1.000  1.000    6.9  1.00x
+   mean A* 0.904  v3 0.904  (2 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+  .. L15                decision  100  x  1537  steps  396/2400    6.0 s/decision  stall 2
+  .. L1C                decision   75  x   932  steps  296/2400    8.2 s/decision  stall 0
+  .. DonutPlains3       decision   75  x  1253  steps  296/2400    9.1 s/decision  stall 7
+  .. L0F                decision  100  x  1507  steps  396/2400    6.9 s/decision  stall 6
+  .. L15                decision  125  x  1654  steps  496/2400    5.8 s/decision  stall 19
+  .. L1C                decision  100  x  1509  steps  396/2400    8.4 s/decision  stall 0
+  .. L0F                decision  125  x  1459  steps  496/2400    7.0 s/decision  stall 31
+  .. L15                decision  150  x  2018  steps  596/2400    5.9 s/decision  stall 23
+  .. DonutPlains3       decision  100  x  1266  steps  396/2400    9.3 s/decision  stall 32
+  .. L1C                decision  125  x  1924  steps  496/2400    8.1 s/decision  stall 2
+  .. L0F                decision  150  x  1538  steps  596/2400    7.0 s/decision  stall 56
+  .. L1C                decision  150  x  2338  steps  596/2400    7.2 s/decision  stall 2
+  .. L15                decision  175  x  2018  steps  696/2400    6.3 s/decision  stall 48
+{"level": "L0F", "rep": 0, "progress": 0.289, "goal": false, "exit": false, "left_level": false, "died": false, "decisions": 170, "sec_per_decision": 6.95, "stall_decisions": 76, "rescued": 129, "final_x": 1496, "ahead_decisions": 9, "exit_decisions": 0, "v3": 0.289}
+== 3/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ = L0F                 0.289  0.289    7.0  0.29s
+ = L14                 0.808  0.808    9.6  0.81x
+ = LF0                 1.000  1.000    6.9  1.00x
+   mean A* 0.699  v3 0.699  (3 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+  .. DonutPlains3       decision  125  x  1266  steps  496/2400    9.7 s/decision  stall 57
+  .. L1C                decision  175  x  2514  steps  696/2400    7.2 s/decision  stall 13
+  .. L15                decision  200  x  2018  steps  796/2400    6.6 s/decision  stall 73
+  .. DonutPlains3       decision  150  x  1266  steps  596/2400    9.7 s/decision  stall 82
+  .. L1C                decision  200  x  2504  steps  796/2400    7.3 s/decision  stall 38
+{"level": "L15", "rep": 0, "progress": 1.0, "goal": false, "exit": false, "left_level": false, "died": false, "decisions": 221, "sec_per_decision": 6.87, "stall_decisions": 94, "rescued": 123, "final_x": 2018, "ahead_decisions": 80, "exit_decisions": 0, "v3": 1.0}
+== 4/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ = L0F                 0.289  0.289    7.0  0.29s
+ = L14                 0.808  0.808    9.6  0.81x
+ = L15                 1.000  1.000    6.9  1.00s
+ = LF0                 1.000  1.000    6.9  1.00x
+   mean A* 0.774  v3 0.774  (4 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+{"level": "DonutPlains3", "rep": 0, "progress": 0.727, "goal": false, "exit": false, "left_level": false, "died": false, "decisions": 170, "sec_per_decision": 9.79, "stall_decisions": 102, "rescued": 83, "final_x": 1239, "ahead_decisions": 51, "exit_decisions": 0, "v3": 0.728}
+== 5/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ = DonutPlains3        0.727  0.728    9.8  0.73s
+ = L0F                 0.289  0.289    7.0  0.29s
+ = L14                 0.808  0.808    9.6  0.81x
+ = L15                 1.000  1.000    6.9  1.00s
+ = LF0                 1.000  1.000    6.9  1.00x
+   mean A* 0.765  v3 0.765  (5 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+  .. L1C                decision  225  x  2514  steps  896/2400    7.5 s/decision  stall 63
+{"level": "L1C", "rep": 0, "progress": 1.0, "goal": false, "exit": true, "left_level": false, "died": false, "decisions": 233, "sec_per_decision": 7.52, "stall_decisions": 71, "rescued": 113, "final_x": 16, "ahead_decisions": 69, "exit_decisions": 2, "v3": 0.275}
+== 6/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ = DonutPlains3        0.727  0.728    9.8  0.73s
+ = L0F                 0.289  0.289    7.0  0.29s
+ = L14                 0.808  0.808    9.6  0.81x
+ = L15                 1.000  1.000    6.9  1.00s
+ + L1C                 1.000  0.275    7.5  1.00x
+ = LF0                 1.000  1.000    6.9  1.00x
+   mean A* 0.804  v3 0.683  (6 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
