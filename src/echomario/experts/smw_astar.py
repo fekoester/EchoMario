@@ -53,6 +53,9 @@ from echomario.experts.smw_planner import SMWPlanner, SMWPlannerConfig
 
 A = {n: i for i, n in enumerate(ALL_ACTION_NAMES)}  # the first 8 = ACTION_NAMES (teacher v3, student)
 PROBES = ('idle', 'left', 'right_run_jump', 'right_run')  # verdict fallback: hold one button to the horizon
+# hop on (jump 2 segments, release 1): sinking platforms (Bridges1) need it, no held button survives there.
+# Whole segments, so the search can play what the survival test / plan replay assume.
+HOPS = (('right_run_jump', 'right_run_jump', 'right_run'), ('jump', 'jump', 'idle'))
 
 
 def _runups() -> list[list[int]]:
@@ -153,6 +156,8 @@ class SMWAStar:
         prior = PRIOR_UPDOWN if self.cfg.updown else PRIOR
         self.n_out = len(ALL_ACTION_NAMES) if self.cfg.updown else len(ACTION_NAMES)
         self.sticky = STICKY_UPDOWN if self.cfg.updown else STICKY
+        self._hops = [tuple(A[n] for n in h) for h in HOPS] if self.cfg.survive_hops else []
+        self._probes = [(A[n],) for n in PROBES] + self._hops  # held buttons, then hop patterns (per segment)
         self.first = [A[n] for n in prior]
         self.children = [A[n] for n in (self.cfg.deep_children or prior)]
         self.rank = {A[n]: i for i, n in enumerate(prior)}
@@ -244,12 +249,11 @@ class SMWAStar:
         n_max = 2 * c.settle_steps if c.survive_land else c.settle_steps
         base = env.get_sim_state()
         conts = [(b,) for b in dict.fromkeys((last, A['idle'], A['left'], A['right_run_jump'], A['right_run']))]
-        if c.survive_hops:  # hop on: press jump 6 steps, release 2 (sinking platforms need hopping)
-            conts += [(A['right_run_jump'],) * 6 + (A['right_run'],) * 2, (A['jump'],) * 6 + (A['idle'],) * 2]
+        conts += self._hops
         for cont in conts:
             env.set_sim_state(base)
             for k in range(n_max):
-                env.emulate(cont[k % len(cont)])
+                env.emulate(cont[(k // c.seg) % len(cont)])
                 _, _, terminated, _, info = env._after_step(compute_obs=False)
                 self.rollout_steps += 1
                 self._steps += 1
@@ -465,12 +469,14 @@ class SMWAStar:
                 pop(deep[b], b)
             # Depth first only varies the last segments of a doomed line. Before calling the button deadly,
             # hold one button after it to the horizon: brake, stop, bunny-hop, run.
-            for cont in PROBES:
+            for cont in self._probes:
                 if best_ok[b] > -np.inf or b not in first_node:
                     break
                 node = first_node[b]
+                i = 0
                 while True:
-                    child, status = self._simulate(env, node, A[cont], root_x, start_y, H)
+                    child, status = self._simulate(env, node, cont[i % len(cont)], root_x, start_y, H)
+                    i += 1
                     settle(b, child, status)
                     if status != 'open':
                         break
@@ -524,10 +530,11 @@ class SMWAStar:
         # dies almost always, while the stall search's own lines only have to survive settle_steps.
         t_stop = min(H, node.t + self.cfg.horizon)
         best = None
-        for cont in PROBES:
-            n, status = node, 'open'
+        for cont in self._probes:
+            n, status, i = node, 'open', 0
             while n.t < t_stop:
-                n, status = self._simulate(env, n, A[cont], root_x, start_y, H)
+                n, status = self._simulate(env, n, cont[i % len(cont)], root_x, start_y, H)
+                i += 1
                 if status != 'open':
                     break
             if status == 'dead' or (status == 'leaf' and self._trap(env, n)):

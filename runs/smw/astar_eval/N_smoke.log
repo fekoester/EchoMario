@@ -1,0 +1,68 @@
+  .. LF0                decision   25  x   422  steps   96/2400    4.1 s/decision  stall 0
+  .. L0F                decision   25  x   341  steps   96/2400    4.9 s/decision  stall 0
+  .. L15                decision   25  x   308  steps   96/2400    5.2 s/decision  stall 3
+  .. L15                decision   50  x   339  steps  196/2400    3.3 s/decision  stall 28
+  .. DonutPlains3       decision   25  x   491  steps   96/2400    6.7 s/decision  stall 0
+  .. L14                decision   25  x   400  steps   96/2400    6.7 s/decision  stall 0
+  .. Bridges1           decision   25  x   386  steps   96/2400    8.5 s/decision  stall 0
+  .. L0F                decision   50  x   731  steps  196/2400    4.3 s/decision  stall 0
+  .. L15                decision   75  x   670  steps  296/2400    3.4 s/decision  stall 31
+  .. LF0                decision   50  x   842  steps  196/2400    5.4 s/decision  stall 0
+{"level": "Bridges1", "rep": 0, "progress": 0.118, "goal": false, "exit": false, "died": true, "decisions": 39, "sec_per_decision": 8.43, "stall_decisions": 0, "rescued": 10, "final_x": 660, "ahead_decisions": 15, "v3": 0.229}
+== 1/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.118  0.229    8.4  0.12d
+   mean A* 0.118  v3 0.229  (1 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L0F                decision   75  x  1144  steps  296/2400    4.7 s/decision  stall 0
+  .. DonutPlains3       decision   50  x  1088  steps  196/2400    7.1 s/decision  stall 0
+  .. L14                decision   50  x   903  steps  196/2400    7.5 s/decision  stall 0
+{"level": "LF0", "rep": 0, "progress": 1.0, "goal": false, "exit": true, "died": false, "decisions": 65, "sec_per_decision": 5.92, "stall_decisions": 9, "rescued": 21, "final_x": 16, "ahead_decisions": 13, "v3": 1.0}
+== 2/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.118  0.229    8.4  0.12d
+ = LF0                 1.000  1.000    5.9  1.00x
+   mean A* 0.559  v3 0.615  (2 levels)   g goal, x exit (door/pipe), d died, s stopped
+{"level": "L0F", "rep": 0, "progress": 0.266, "goal": false, "exit": true, "died": false, "decisions": 90, "sec_per_decision": 4.44, "stall_decisions": 0, "rescued": 41, "final_x": 784, "ahead_decisions": 16, "v3": 0.289}
+== 3/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.118  0.229    8.4  0.12d
+ - L0F                 0.266  0.289    4.4  0.27x
+ = LF0                 1.000  1.000    5.9  1.00x
+   mean A* 0.461  v3 0.506  (3 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L15                decision  100  x   922  steps  396/2400    4.4 s/decision  stall 31
+  .. DonutPlains3       decision   75  x  1241  steps  296/2400    7.0 s/decision  stall 12
+  .. L15                decision  125  x  1074  steps  496/2400    4.2 s/decision  stall 34
+  .. L14                decision   75  x   994  steps  296/2400    7.2 s/decision  stall 9
+  .. L15                decision  150  x  1382  steps  596/2400    4.2 s/decision  stall 43
+  .. DonutPlains3       decision  100  x  1266  steps  396/2400    7.0 s/decision  stall 37
+  .. L14                decision  100  x   994  steps  396/2400    7.2 s/decision  stall 34
+  .. L15                decision  175  x  1813  steps  696/2400    4.1 s/decision  stall 43
+{"level": "L15", "rep": 0, "progress": 0.994, "goal": false, "exit": true, "died": false, "decisions": 184, "sec_per_decision": 3.93, "stall_decisions": 43, "rescued": 95, "final_x": 144, "ahead_decisions": 79, "v3": 1.0}
+== 4/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.118  0.229    8.4  0.12d
+ - L0F                 0.266  0.289    4.4  0.27x
+ = L15                 0.994  1.000    3.9  0.99x
+ = LF0                 1.000  1.000    5.9  1.00x
+   mean A* 0.595  v3 0.629  (4 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. DonutPlains3       decision  125  x  1237  steps  496/2400    6.7 s/decision  stall 61
+{"level": "DonutPlains3", "rep": 0, "progress": 0.726, "goal": false, "exit": true, "died": false, "decisions": 126, "sec_per_decision": 6.67, "stall_decisions": 61, "rescued": 79, "final_x": 16, "ahead_decisions": 56, "v3": 0.728}
+== 5/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.118  0.229    8.4  0.12d
+ = DonutPlains3        0.726  0.728    6.7  0.73x
+ - L0F                 0.266  0.289    4.4  0.27x
+ = L15                 0.994  1.000    3.9  0.99x
+ = LF0                 1.000  1.000    5.9  1.00x
+   mean A* 0.621  v3 0.649  (5 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L14                decision  125  x   994  steps  496/2400    7.2 s/decision  stall 59
+{"level": "L14", "rep": 0, "progress": 0.808, "goal": false, "exit": true, "died": false, "decisions": 128, "sec_per_decision": 7.12, "stall_decisions": 61, "rescued": 52, "final_x": 896, "ahead_decisions": 48, "v3": 0.808}
+== 6/6 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.118  0.229    8.4  0.12d
+ = DonutPlains3        0.726  0.728    6.7  0.73x
+ - L0F                 0.266  0.289    4.4  0.27x
+ = L14                 0.808  0.808    7.1  0.81x
+ = L15                 0.994  1.000    3.9  0.99x
+ = LF0                 1.000  1.000    5.9  1.00x
+   mean A* 0.652  v3 0.676  (6 levels)   g goal, x exit (door/pipe), d died, s stopped
