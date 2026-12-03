@@ -10,6 +10,8 @@ import multiprocessing as mp
 import os
 import time
 
+import numpy as np
+
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 
 from smw_imitation import grid_kwargs  # noqa: E402
@@ -30,21 +32,26 @@ def run(job):
     T = SMWAStar(AStarConfig(**extra))
     t0, d, info = time.time(), 0, {}
     done = False
+    actions, scores = [], []
     while not done:
-        a = T.act(env)
+        sc = T.scores(env)
+        a = T.choose(sc)
+        scores.append(np.round(sc, 1).tolist())
         d += 1
         if d % 25 == 0:
             m = env.mario()
             print(f'  .. {level:18s} decision {d:4d}  x {m["x"]:5d}  steps {env.track.steps:4d}/2400  '
                   f'{(time.time() - t0) / d:5.1f} s/decision  stall {T.stall_decisions}', flush=True)
         for _ in range(4):
+            actions.append(int(a))
             _, _, te, tr, info = env.step(a)
             if te or tr:
                 done = True
                 break
     return {'level': level, 'progress': round(float(info['progress']), 3), 'goal': bool(info['reached_goal']),
             'died': bool(info['died']), 'decisions': d, 'sec_per_decision': round((time.time() - t0) / d, 2),
-            'stall_decisions': T.stall_decisions, 'rescued': T.rescued, 'final_x': env.mario()['x']}
+            'stall_decisions': T.stall_decisions, 'rescued': T.rescued, 'final_x': env.mario()['x'],
+            'ahead_decisions': getattr(T, 'ahead_decisions', 0), 'actions': actions, 'scores': scores}
 
 
 def table(rows, n):
@@ -79,7 +86,7 @@ def main():
         for r in pool.imap_unordered(run, [(lv, extra) for lv in levels]):
             r['v3'] = v3.get(r['level'], {}).get('progress')
             rows.append(r)
-            print(json.dumps(r), flush=True)
+            print(json.dumps({k: v for k, v in r.items() if k not in ('actions', 'scores')}), flush=True)
             json.dump({'config': extra, 'rows': rows}, open(args.out, 'w'), indent=1)
             table(rows, len(levels))
     a = sum(r['progress'] for r in rows) / len(rows)

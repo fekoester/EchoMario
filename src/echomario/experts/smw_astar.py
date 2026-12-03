@@ -106,6 +106,7 @@ class AStarConfig:
     ahead_budget: int = 4000  # then a stall-mode search for a way past that wall (0: off)
     height_w: float = 0.0  # value per px of height where the plan lands (prefer the high route)
     height_slack: float = 64.0  # optimistic extra height in the bound
+    keep_plan: bool = True  # every decision, replay the remembered plan and keep it if the search found worse
     seed: int = 0
 
 
@@ -523,7 +524,7 @@ class SMWAStar:
             self.stall_decisions += 1
             self._stall_fails = 0 if out.max() >= c.stall_px else self._stall_fails + 1
         stalled = self._stall_x is not None
-        if self._plan and (out[self._plan[0]] <= -c.death_penalty / 2 or stalled):
+        if self._plan and (out[self._plan[0]] <= -c.death_penalty / 2 or stalled or c.keep_plan):
             # the remembered plan: a rescue when the search calls its button deadly; in stall mode (incomplete
             # search) also whenever it is better than what the search found this time
             v = self._replay_plan(env, root, ref, start_y, stats['horizon'])
@@ -531,6 +532,10 @@ class SMWAStar:
                 out[self._plan[0]] = v
                 paths[self._plan[0]] = list(self._plan)
                 self.rescued += 1
+        if not stalled and -c.death_penalty / 2 < out.max() < c.stall_px:
+            # the search called every button deadly and only the remembered plan survives, without progress
+            # (Forest5: pressed against a wall): look for a way past from the next decision on
+            self._stall_x, self._stall_n, self._stall_fails = root_x, 0, 0
         self._paths = paths
         self.last_stats = {**stats, 'steps': steps}
         env.set_sim_state(orig)
