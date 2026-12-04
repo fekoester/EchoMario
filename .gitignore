@@ -46,3 +46,6 @@ outputs/
 # Temporary configs / notebooks
 configs/*_smoke.yaml
 .ipynb_checkpoints/
+
+# game screenshots (ROM-derived), never commit
+runs/smw/astar_eval/*_exits/
