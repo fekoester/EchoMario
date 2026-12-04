@@ -37,6 +37,8 @@ def main() -> None:
     p.add_argument('--dropout', type=float, default=0.2)
     p.add_argument('--folds', default='0,1,2,3')
     p.add_argument('--tag', default='cnn')
+    p.add_argument('--last', action='store_true',
+                   help='fit the fold: keep the last epoch, validate on 3%% random decisions of the training levels')
     p.add_argument('--student', default='', help='folder with X.npy + meta.npz (default: <data>/../student)')
     p.add_argument('--all', action='store_true',
                    help='capacity test: train on every decision (fold -1), keep the last epoch; can it copy the teacher?')
@@ -54,7 +56,7 @@ def main() -> None:
         rng = np.random.default_rng(k if k >= 0 else 99)
         train_lv = sorted(set(levels[fold != k].tolist()))
         val_lv = set(rng.choice(train_lv, size=max(2, len(train_lv) // 8), replace=False).tolist())
-        is_val = np.isin(levels, list(val_lv)) if not a.all else (rng.random(len(levels)) < 0.03)
+        is_val = np.isin(levels, list(val_lv)) if not (a.all or a.last) else (rng.random(len(levels)) < 0.03)
         tr = np.nonzero((fold != k) & ~is_val)[0]
         va = np.nonzero(is_val)[0]
         te = np.nonzero(fold == k)[0] if not a.all else va
@@ -87,7 +89,7 @@ def main() -> None:
                 tot += float(loss.detach()) * len(b)
             v = quality(predict(va), Y[va], deadly[va], labels[va])
             curve.append({'epoch': ep + 1, 'loss': round(tot / len(tr), 5), **{f'val_{n}': x for n, x in v.items()}})
-            if best is None or v['quality'] > best[0] or a.all:
+            if best is None or v['quality'] > best[0] or a.all or a.last:
                 best = (v['quality'], ep + 1, {n: t.detach().float().cpu().numpy() for n, t in model.state_dict().items()})
             print(f"fold {k} epoch {ep + 1:3d}  loss {tot / len(tr):.4f}  val {v}", flush=True)
         model.load_state_dict({n: torch.from_numpy(t) for n, t in best[2].items()})

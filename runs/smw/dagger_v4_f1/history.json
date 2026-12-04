@@ -33,5 +33,74 @@
    }
   },
   "minutes": 0
+ },
+ {
+  "round": 1,
+  "labels_dagger": 9684,
+  "ridge_offline": {
+   "test_teacher_data": {
+    "quality": 0.7119,
+    "deadly": 0.1061,
+    "agree": 0.5393
+   },
+   "dagger_data_fit": {
+    "quality": 0.7418,
+    "deadly": 0.1323,
+    "agree": 0.4809
+   }
+  },
+  "cnn_offline": {
+   "test_teacher_data": {
+    "quality": 0.6986,
+    "deadly": 0.1087,
+    "agree": 0.5308
+   },
+   "best_epoch": 3
+  },
+  "collect": {
+   "ridge": {
+    "episodes": 24,
+    "progress": 0.373,
+    "furthest": 0.378,
+    "agreement": 0.432
+   },
+   "cnn": {
+    "episodes": 24,
+    "progress": 0.483,
+    "furthest": 0.485,
+    "agreement": 0.396
+   }
+  },
+  "closed": {
+   "test": {
+    "ridge": {
+     "progress": 0.344,
+     "goal": 0.0,
+     "died": 0.656,
+     "n": 32
+    },
+    "cnn": {
+     "progress": 0.317,
+     "goal": 0.0,
+     "died": 0.594,
+     "n": 32
+    }
+   },
+   "train": {
+    "ridge": {
+     "progress": 0.154,
+     "goal": 0.0,
+     "died": 0.896,
+     "n": 48
+    },
+    "cnn": {
+     "progress": 0.144,
+     "goal": 0.0,
+     "died": 0.792,
+     "n": 48
+    }
+   }
+  },
+  "minutes": 228
  }
 ]

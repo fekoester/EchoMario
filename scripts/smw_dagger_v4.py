@@ -86,6 +86,8 @@ def main() -> None:
     p.add_argument('--delay-max', type=int, default=40)
     p.add_argument('--starts', default='0,20')
     p.add_argument('--cnn-epochs', type=int, default=30)
+    p.add_argument('--cnn-args', default='', help="extra smw_cnn_train.py options, e.g. '--dropout 0 --wd 0 --last'")
+    p.add_argument('--drivers', default='ridge,cnn', help='students that drive in the collection, alternating by level')
     args = p.parse_args()
     base, out, k = Path(args.base), Path(args.out), args.fold
     (out / 'data').mkdir(parents=True, exist_ok=True)
@@ -149,8 +151,9 @@ def main() -> None:
         W, cnn = models(r - 1)
         jobs = []
         for i, (lv, n) in enumerate(zip(train_lv, noops)):
-            name = ('ridge', 'cnn')[(i + r) % 2]
-            if (out / 'data' / f'iter{r}_{lv}~{name}.npz').exists():
+            drivers = args.drivers.split(',')
+            name = drivers[(i + r) % len(drivers)]
+            if any((out / 'data').glob(f'iter{r}_{lv}~*.npz')):  # done (by any driver)
                 continue
             mode, w = ('reservoir', W) if name == 'ridge' else ('input', cnn)
             jobs.append((name, job(lv, cfg, mode, w, label=True, teacher='astar', rescue=args.rescues, record=True,
@@ -202,7 +205,7 @@ def main() -> None:
         env = {kk: v for kk, v in os.environ.items() if kk != 'HSA_OVERRIDE_GFX_VERSION'}
         with open(sdir / 'cnn.log', 'w') as fh:
             subprocess.run([ROCM_PY, 'scripts/smw_cnn_train.py', '--student', str(sdir), '--folds', str(k),
-                            '--epochs', str(args.cnn_epochs)], check=True, env=env, stdout=fh, stderr=subprocess.STDOUT)
+                            '--epochs', str(args.cnn_epochs), *args.cnn_args.split()], check=True, env=env, stdout=fh, stderr=subprocess.STDOUT)
         (sdir / 'X.npy').unlink()  # 1-2 GB, rebuilt from the replay logs when needed
         cnn_res = json.loads((sdir / 'cnn.json').read_text())['folds'][str(k)]
         print(f"  CNN round {r}: best epoch {cnn_res['best_epoch']} test {cnn_res['test']}", flush=True)
@@ -214,7 +217,7 @@ def main() -> None:
                                'progress': round(float(np.mean([c['progress'] for c in coll if c['driver'] == d])), 3),
                                'furthest': round(float(np.mean([c['furthest'] for c in coll if c['driver'] == d])), 3),
                                'agreement': round(float(np.mean([c['agreement'] for c in coll if c['driver'] == d])), 3)}
-                           for d in ('ridge', 'cnn')},
+                           for d in sorted({c['driver'] for c in coll})},
                'closed': evaluate(r), 'minutes': round((time.time() - t_start) / 60)}
         history.append(rec)
         hist_path.write_text(json.dumps(history, indent=1))
