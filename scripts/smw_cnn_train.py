@@ -15,7 +15,6 @@ from pathlib import Path
 
 import numpy as np
 import torch
-
 from smw_cnn import CNN
 
 
@@ -62,7 +61,7 @@ def main() -> None:
         steps = a.epochs * (len(tr) // a.batch + 1)
         sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps)
 
-        def predict(idx):
+        def predict(idx, model=model):
             model.eval()
             outp = []
             with torch.no_grad():

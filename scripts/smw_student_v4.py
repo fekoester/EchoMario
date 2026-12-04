@@ -25,11 +25,11 @@ import multiprocessing as mp  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
+from smw_imitation import job, play  # noqa: E402
+from smw_readout_lab import attach_streams, load_episodes, replay_features  # noqa: E402
 
 from echomario.envs.smw_env import ALL_ACTION_NAMES, SMWEnv  # noqa: E402
 from echomario.imitation import make_targets  # noqa: E402
-from smw_imitation import job, play  # noqa: E402
-from smw_readout_lab import attach_streams, load_episodes, replay_features  # noqa: E402
 
 N_ACT = len(ALL_ACTION_NAMES)
 Q_CLIP = 32.0
