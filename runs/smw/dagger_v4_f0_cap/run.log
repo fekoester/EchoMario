@@ -16,3 +16,12 @@ round 3: collecting 0 episodes on 8 workers (A* labels every decision) ...
   round 3 train: cnn prog 0.349 goal 0.02 died 0.83 (n 48) | ridge prog 0.213 goal 0.00 died 0.83 (n 48)
 round 3 done: {"test": {"ridge": {"progress": 0.117, "goal": 0.0, "died": 1.0, "n": 32}, "cnn": {"progress": 0.121, "goal": 0.0, "died": 0.938, "n": 32}}, "train": {"ridge": {"progress": 0.213, "goal": 0.0, "died": 0.833, "n": 48}, "cnn": {"progress": 0.349, "goal": 0.021, "died": 0.833, "n": 48}}} | 6 min
 round 4: collecting 48 episodes on 8 workers (A* labels every decision) ...
+  round 4 collect 1/48 DonutPlains1       cnn   prog 0.39 furthest 0.39 rescues 3 labels 138 agree 0.62 goal 0 rooms 0 14.9 min | 20 min
+  round 4 collect 2/48 DonutPlains2       cnn   prog 0.24 furthest 0.24 rescues 3 labels 210 agree 0.20 goal 0 rooms 0 17.3 min | 23 min
+  round 4 collect 3/48 Forest1            cnn   prog 0.27 furthest 0.27 rescues 3 labels 138 agree 0.37 goal 0 rooms 0 21.9 min | 27 min
+  round 4 collect 4/48 Forest4            cnn   prog 0.93 furthest 0.93 rescues 3 labels 228 agree 0.48 goal 0 rooms 0 22.9 min | 43 min
+  round 4 collect 5/48 DonutPlains4       cnn   prog 0.42 furthest 0.42 rescues 3 labels 197 agree 0.53 goal 0 rooms 0 39.4 min | 45 min
+  round 4 collect 6/48 L01                cnn   prog 0.77 furthest 0.77 rescues 3 labels 167 agree 0.44 goal 0 rooms 0 25.1 min | 53 min
+  round 4 collect 7/48 Forest2            cnn   prog 0.34 furthest 0.34 rescues 3 labels 358 agree 0.33 goal 0 rooms 0 49.4 min | 55 min
+  round 4 collect 8/48 DonutPlains5       cnn   prog 0.18 furthest 0.18 rescues 3 labels 315 agree 0.26 goal 0 rooms 1 54.0 min | 60 min
+  round 4 collect 9/48 ChocolateIsland1   cnn   prog 0.10 furthest 0.10 rescues 3 labels 341 agree 0.21 goal 0 rooms 0 64.9 min | 70 min
