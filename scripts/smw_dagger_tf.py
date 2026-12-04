@@ -57,7 +57,9 @@ def main() -> None:
     p.add_argument('--per-level', type=int, default=2, help='collection episodes per training level and round')
     p.add_argument('--rescues', type=int, default=3)
     p.add_argument('--delay-max', type=int, default=40)
-    p.add_argument('--budget', type=int, default=1_000_000, help='training samples per model (smw_transformer_train)')
+    p.add_argument('--epochs', type=int, default=18, help='training epochs per model (fixed, so the fit does not drop '
+                   'as the data grows; the GPU is idle during collection anyway)')
+    p.add_argument('--budget', type=int, default=0, help='training samples per model instead of --epochs (0: off)')
     args = p.parse_args()
     base, out, k = Path(args.base), Path(args.out), args.fold
     for sub in ('data', 'models', f'streams/{KEY}'):
@@ -103,7 +105,7 @@ def main() -> None:
                 with open(out / 'models' / f'r{r}.log', 'w') as fh:
                     subprocess.run([ROCM_PY, 'scripts/smw_transformer_train.py', '--data', str(base / 'data'),
                                     str(out / 'data'), '--iters', 'all', '--fold', str(k), '--out', str(out / 'models'),
-                                    '--tag', f'r{r}', '--budget', str(args.budget)],
+                                    '--tag', f'r{r}', '--epochs', str(args.epochs), '--budget', str(args.budget)],
                                    check=True, env=env, stdout=fh, stderr=subprocess.STDOUT)
             tr = json.loads((out / 'models' / f'r{r}.json').read_text())
             log(f"model {r}: {tr['decisions']['train']} training decisions, val {tr['curve'][-1]['val']['quality']}, "

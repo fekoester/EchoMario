@@ -138,3 +138,38 @@ Traceback (most recent call last):
   File "/usr/lib/python3.10/subprocess.py", line 526, in run
     raise CalledProcessError(retcode, process.args,
 subprocess.CalledProcessError: Command '['/home/felix/venvs/rocm/bin/python', 'scripts/smw_transformer_train.py', '--data', 'runs/smw/astar_v4_dev/data', 'runs/smw/dagger_tf_f0/data', '--iters', 'all', '--fold', '0', '--out', 'runs/smw/dagger_tf_f0/models', '--tag', 'r1', '--budget', '1000000']' returned non-zero exit status 1.
+Sat 06:07  model 1: observation streams for 306 DAgger episodes ...
+Sat 06:07  model 1: training on the GPU (log runs/smw/dagger_tf_f0/models/r1.log) ...
+Sat 06:25  model 1: 77872 training decisions, val 0.8062, held-out teacher runs 0.595; playing alone ...
+Sat 06:25  MODEL 1: held-out levels prog 0.157 goal 0.0 died 0.938 | training levels prog 0.313 goal 0.0 died 0.833
+  model | DAgger decisions | val q | held-out q | PLAY held-out prog goal died | training levels prog goal died
+      0 |            54424 | 0.827 |      0.625 |                0.136 0.00 1.00 |                0.336 0.02 0.85
+      1 |            77872 | 0.806 |      0.595 |                0.157 0.00 0.94 |                0.313 0.00 0.83
+Sat 06:25  round 2: collecting 96 episodes with model 1 driving, 15 workers ...
+Sat 06:44    round 2 collect 1/96 ChocolateIsland1   prog 0.38 rescues 3 labels 156 agree 0.42 goal 0 18.3 min | total 0.6 h
+Sat 06:44    round 2 collect 2/96 Forest2            prog 0.20 rescues 3 labels 172 agree 0.31 goal 0 18.8 min | total 0.6 h
+Sat 06:45    round 2 collect 3/96 Forest2            prog 0.16 rescues 3 labels 217 agree 0.35 goal 0 19.5 min | total 0.6 h
+Sat 06:48    round 2 collect 4/96 Forest1            prog 0.34 rescues 3 labels 151 agree 0.38 goal 0 22.6 min | total 0.7 h
+Sat 06:49    round 2 collect 5/96 DonutPlains4       prog 0.40 rescues 3 labels 153 agree 0.35 goal 0 24.0 min | total 0.7 h
+Sat 06:50    round 2 collect 6/96 DonutPlains4       prog 0.42 rescues 3 labels 166 agree 0.38 goal 0 25.0 min | total 0.7 h
+Sat 06:51    round 2 collect 7/96 DonutPlains1       prog 0.75 rescues 3 labels 259 agree 0.56 goal 0 25.2 min | total 0.7 h
+Sat 06:51    round 2 collect 8/96 DonutPlains1       prog 0.75 rescues 3 labels 259 agree 0.56 goal 0 25.4 min | total 0.7 h
+Sat 06:51    round 2 collect 9/96 DonutPlains2       prog 0.17 rescues 3 labels 191 agree 0.16 goal 0 25.4 min | total 0.7 h
+Sat 06:59    round 2 collect 10/96 ChocolateIsland1   prog 0.39 rescues 3 labels 239 agree 0.40 goal 0 33.4 min | total 0.9 h
+Sat 07:03    round 2 collect 11/96 DonutPlains5       prog 0.46 rescues 3 labels 321 agree 0.29 goal 0 37.9 min | total 0.9 h
+Sat 07:04    round 2 collect 12/96 Forest1            prog 0.78 rescues 3 labels 269 agree 0.44 goal 0 38.5 min | total 0.9 h
+Sat 07:05    round 2 collect 13/96 DonutPlains2       prog 0.60 rescues 3 labels 590 agree 0.31 goal 0 39.2 min | total 1.0 h
+Sat 07:12    round 2 collect 14/96 DonutPlains5       prog 0.46 rescues 3 labels 321 agree 0.29 goal 0 46.4 min | total 1.1 h
+Sat 07:14    round 2 collect 15/96 Forest3            prog 0.33 rescues 3 labels 273 agree 0.24 goal 0 48.6 min | total 1.1 h
+Sat 07:20    round 2 collect 16/96 L01                prog 0.56 rescues 3 labels 170 agree 0.37 goal 0 30.0 min | total 1.2 h
+Sat 07:21    round 2 collect 17/96 Forest5            prog 0.32 rescues 3 labels 162 agree 0.64 goal 0 32.6 min | total 1.2 h
+Sat 07:22    round 2 collect 18/96 Forest5            prog 0.28 rescues 3 labels 155 agree 0.37 goal 0 32.2 min | total 1.2 h
+Sat 07:26    round 2 collect 19/96 L01                prog 0.78 rescues 3 labels 179 agree 0.39 goal 0 35.1 min | total 1.3 h
+Sat 07:28    round 2 collect 20/96 L0B                prog 0.42 rescues 3 labels 206 agree 0.28 goal 0 37.3 min | total 1.3 h
+Sat 07:30    round 2 collect 21/96 L11                prog 0.24 rescues 3 labels 124 agree 0.28 goal 0 9.6 min | total 1.4 h
+Sat 07:31    round 2 collect 22/96 Forest4            prog 1.00 rescues 3 labels 384 agree 0.43 goal 0 45.7 min | total 1.4 h
+Sat 07:31    round 2 collect 23/96 Forest4            prog 1.00 rescues 3 labels 384 agree 0.43 goal 0 46.7 min | total 1.4 h
+Sat 07:35    round 2 collect 24/96 Forest3            prog 0.33 rescues 3 labels 286 agree 0.29 goal 0 51.1 min | total 1.5 h
+Sat 07:42    round 2 collect 25/96 L0E                prog 1.00 rescues 3 labels 309 agree 0.35 goal 0 37.7 min | total 1.6 h
+Sat 07:45    round 2 collect 26/96 L10                prog 0.33 rescues 3 labels 175 agree 0.43 goal 0 33.2 min | total 1.6 h
+Sat 07:48    round 2 collect 27/96 
