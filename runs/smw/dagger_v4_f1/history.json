@@ -1,0 +1,37 @@
+[
+ {
+  "round": 0,
+  "labels_dagger": 0,
+  "closed": {
+   "test": {
+    "ridge": {
+     "progress": 0.317,
+     "goal": 0.0,
+     "died": 0.531,
+     "n": 32
+    },
+    "cnn": {
+     "progress": 0.321,
+     "goal": 0.0,
+     "died": 0.656,
+     "n": 32
+    }
+   },
+   "train": {
+    "ridge": {
+     "progress": 0.15,
+     "goal": 0.0,
+     "died": 0.875,
+     "n": 48
+    },
+    "cnn": {
+     "progress": 0.223,
+     "goal": 0.0,
+     "died": 0.875,
+     "n": 48
+    }
+   }
+  },
+  "minutes": 0
+ }
+]
