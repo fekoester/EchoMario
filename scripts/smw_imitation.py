@@ -190,7 +190,7 @@ def play(j: dict) -> dict:
                          'end_fraction': float(start.get('end_fraction') or 0.0), 'mutate': int(start.get('mutate', -1)),
                          'steps': np.asarray(log_steps, np.int32),
                          'actions': np.asarray(log_actions, np.int8), 'sample_pos': np.asarray(sample_pos, np.int64),
-                         'scores': np.asarray(raw_scores, np.float32).reshape(len(labels), -1),
+                         'scores': np.asarray(raw_scores, np.float32).reshape(len(labels), -1 if labels else N_ACT),
                          'labels': np.asarray(labels, np.int64)}
     return out
 

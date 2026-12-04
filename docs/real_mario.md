@@ -486,7 +486,61 @@ hard levels does not carry over. Of the 92 K/W runs only 42 finish (>= 0.95).
     segment at a time and press up or down for 3 segments at every stop (L0F, DP3: the pipe or door is
     behind Mario, and the guided search prefers the right); (3) only then the breadth-first stall
     search. Smoke tests O/P/Q: DP1, YI2, CI1, DP5 reach the goal again; exits taken in LF0, L14, L0F,
-    DP3, L1C, L01; L4A still stuck. Full rerun R: below.
+    DP3, L1C, L01; L4A still stuck.
+
+14. *Rerun R* (stall_exits, 14 hard levels x 3 runs + 50 others): progress hard 0.731 (v3 0.773),
+    others 0.725 (v3 0.657). Finished (goal reached): hard 12 of 42 runs (v3 15), others 7 of 50 (v3 4;
+    A* only: L22, L4C, L51, LE8; v3 only: L19). DonutPlains5 now leaves at 0.18 through a pipe in all runs.
+
+15. *Through doors and pipes* (`env.through_exits`, `astar_eval.py --through-exits`): `step()` plays the
+    room change and the episode goes on in the next room (`info['room']`), 3600 steps; the teacher starts a
+    fresh plan there (`new_room()`); the score is finished (goal) or not. Smoke test S: DonutPlains5 now
+    finishes through 2 rooms, but most runs get stuck in the next room: ghost houses (Forest4, CI2: the way
+    on is not to the right), the Bowser fight (LF0), x-only progress and the 300-step stagnation rule.
+    Full rerun T (all 64 levels) running.
+
+## Students on A* data (2026-12-04)
+
+`scripts/smw_astar_dataset.py` turns recorded A* runs (actions + the scores of all 10 buttons at every
+decision) into training logs: the emulator replay rebuilds every observation and finds the decision steps
+(a room change ends a decision early); 92 runs of R / S replay exactly (0 mismatches): 20,909 decisions on
+64 levels (`runs/smw/astar_v4_dev`, not committed; rebuild with the converter). The student now has 10
+buttons (up, down) and plays through doors (`job(..., through_exits=True)`).
+
+`scripts/smw_student_v4.py` (prep / ridge / closed): 4 level folds; ridge readout on the 3000-neuron
+reservoir (alpha by inner folds); a small CNN (`smw_cnn.py`: tile grids of the decision step and 4 and 8
+steps before, 3 conv layers, Mario's state values; trained on the GPU by `smw_cnn_train.py`, fp32 because
+bf16 convolutions are 3x slower on the RX 7800 XT). Offline on held-out levels (quality = mean q target of
+the chosen button, 1 = as good as the teacher's best; deadly = share of choices the teacher found deadly):
+
+| student | quality | deadly |
+|---|---|---|
+| best constant button (right+run) | 0.59 | 0.19 |
+| reservoir 3000 + ridge | 0.71 | 0.11 |
+| CNN (4 sizes / regularisations tried, all 0.68-0.69) | 0.69 | 0.12 |
+
+Closed loop (each student alone on its held-out levels, start delays 0 and 20, through doors):
+
+| policy | progress | goal | died |
+|---|---|---|---|
+| bunny-hop | 0.239 | 0.02 | 0.86 |
+| CNN | 0.186 | 0 | 0.75 |
+| reservoir + ridge | 0.184 | 0 | 0.77 |
+| constant right+run | 0.183 | 0 | 0.72 |
+
+The same as with v3 data: the offline gain does not carry into play. Ridge plays exactly like the
+constant button on 124 of 128 (level, start) pairs; on the training levels too (0.204 vs 0.203). Checked:
+the live observations and features equal the replayed ones to 1e-7, so it is not a pipeline bug; the
+students press right+run on every step because at the first critical moment (YoshiIsland2 step 48: the
+teacher jumps) the readout still prefers running, and then Mario dies.
+
+Capacity test: a CNN trained on all decisions without regularisation (training quality 0.993) playing
+its own training levels from the teacher's start leaves the teacher's path after 0-200 steps (ties
+between equally scored buttons, or a near-equal button) and dies: mean progress 0.28 vs the teacher's
+0.74, 0 goals vs 12. A student that copies the teacher's choices at the teacher's states is not enough:
+one slightly different button leads to states the teacher never visited, and the student cannot recover
+there. More teacher runs of the same kind will not fix this; the student needs labels on the states it
+reaches itself (DAgger with the A* teacher, or noise injected while the teacher drives).
 
 `eval_video.py` replays a recorded eval run as an mp4 with the score of every button
 (`scripts/dev/astar/eval_video.py runs/smw/astar_eval/K_capped.json DonutPlains1 out.mp4 [rep]`);

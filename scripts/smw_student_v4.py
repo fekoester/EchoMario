@@ -147,15 +147,17 @@ def _hop(a):
     return {'policy': 'bunny_hop', 'fold': fold, **bunny_hop(arg)}
 
 
-def closed(data: Path, workers: int, starts: list[int], max_steps: int, policies: list[str]) -> None:
+def closed(data: Path, workers: int, starts: list[int], max_steps: int, policies: list[str], folds: list[int],
+           on_train: bool = False) -> None:
+    """on_train: play the fold's training levels instead (can the student play what it has seen?)."""
     out = data.parent / 'student'
     cfg = json.loads((data.parent / 'results.json').read_text())['config']
     m = np.load(out / 'meta.npz')
     levels, fold, Y = m['levels'], m['fold'], m['Y']
     fold_of = {str(lv): int(f) for lv, f in zip(levels, fold)}
     jobs, hops = [], []
-    for k in range(4):
-        test = sorted(lv for lv, f in fold_of.items() if f == k)
+    for k in folds:
+        test = sorted(lv for lv, f in fold_of.items() if (f == k) != on_train)
         pols = {}
         if 'ridge' in policies:
             pols['ridge'] = ('reservoir', np.load(out / f'ridge_res3000_fold{k}.npy'))
@@ -176,7 +178,7 @@ def closed(data: Path, workers: int, starts: list[int], max_steps: int, policies
                     hops.append((k, (lv, n, max_steps)))
     print(f'{len(jobs)} student episodes + {len(hops)} bunny-hop episodes on {workers} workers', flush=True)
     rows = []
-    path = out / f"closed_{'_'.join(policies)}.json"
+    path = out / f"closed_{'train_' if on_train else ''}{'_'.join(policies)}_f{''.join(map(str, folds))}.json"
     with mp.get_context('fork').Pool(workers, maxtasksperchild=2) as pool:
         for r in pool.imap_unordered(_hop, hops):
             rows.append(r)
@@ -206,6 +208,8 @@ def main() -> None:
     p.add_argument('--starts', default='0,20')
     p.add_argument('--max-steps', type=int, default=3600)
     p.add_argument('--policies', default='ridge,cnn,constant,bunny_hop')
+    p.add_argument('--folds', default='0,1,2,3')
+    p.add_argument('--on-train', action='store_true', help="play each fold's training levels (seen in training)")
     a = p.parse_args()
     data = Path(a.data)
     if a.cmd == 'prep':
@@ -213,7 +217,8 @@ def main() -> None:
     elif a.cmd == 'ridge':
         fit_ridge(data)
     else:
-        closed(data, a.workers, [int(s) for s in a.starts.split(',')], a.max_steps, a.policies.split(','))
+        closed(data, a.workers, [int(s) for s in a.starts.split(',')], a.max_steps, a.policies.split(','),
+               [int(f) for f in a.folds.split(',')], a.on_train)
 
 
 if __name__ == '__main__':
