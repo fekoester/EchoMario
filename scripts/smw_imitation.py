@@ -131,7 +131,7 @@ def play(j: dict) -> dict:
     t0 = time.perf_counter()
     while True:
         if rescue and step % plan_every == 0:
-            snaps.append((step, env.get_sim_state(), fm.reservoir.x.copy(), obs.copy()))
+            snaps.append((step, env.get_sim_state(), None if fm.reservoir is None else fm.reservoir.x.copy(), obs.copy()))
         f = fm.step(obs)
         if hasattr(weights, 'observe'):
             weights.observe(f)
@@ -155,8 +155,13 @@ def play(j: dict) -> dict:
         action = teacher_a if use_teacher and teacher_a is not None else student_a
         log_steps.append(step)
         log_actions.append(action)
+        room = env.room
         obs, _r, terminated, truncated, info = env.step(action)
         step += 1
+        if env.room != room:  # through a door / pipe: the A* plan is about the old room; no rewinds across rooms
+            if hasattr(planner, 'new_room'):
+                planner.new_room()
+            snaps.clear()
         furthest = max(furthest, float(info['progress']))
         if terminated and info['died'] and label and weights is not None and rescues < rescue and snaps:
             # DAgger rescue: rewind ~2 s, let the teacher steer past the danger, then hand back.
@@ -165,9 +170,12 @@ def play(j: dict) -> dict:
             snap = min(snaps, key=lambda s_: abs(s_[0] - (step - rewind)))
             step = snap[0]
             env.set_sim_state(snap[1])
-            fm.reservoir.x = snap[2].copy()
+            if fm.reservoir is not None:
+                fm.reservoir.x = snap[2].copy()
             obs = snap[3].copy()
             forced_until = step + rewind + 20
+            if hasattr(weights, 'reset'):  # a policy with its own frame history (CNN) starts it again here
+                weights.reset()
             rescues += 1
             snaps.clear()
             continue

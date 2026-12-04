@@ -37,11 +37,12 @@ def main() -> None:
     p.add_argument('--dropout', type=float, default=0.2)
     p.add_argument('--folds', default='0,1,2,3')
     p.add_argument('--tag', default='cnn')
+    p.add_argument('--student', default='', help='folder with X.npy + meta.npz (default: <data>/../student)')
     p.add_argument('--all', action='store_true',
                    help='capacity test: train on every decision (fold -1), keep the last epoch; can it copy the teacher?')
     a = p.parse_args()
     dev = 'cuda'
-    out = Path(a.data).parent / 'student'
+    out = Path(a.student) if a.student else Path(a.data).parent / 'student'
     m = np.load(out / 'meta.npz')
     Y, fold, deadly, labels, levels = m['Y'], m['fold'], m['deadly'], m['labels'], m['levels']
     X = torch.from_numpy(np.load(out / 'X.npy')).to(dev)  # float16 on the GPU (~1 GB per 20k decisions)
