@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from scipy import sparse
-from smw_transformer import TemporalTransformer
+from smw_transformer import GRID, TemporalTransformer
 
 Q_CLIP = 32.0
 STREAM_KEY = 'v2_22x28_12_6'
@@ -66,51 +66,66 @@ def main() -> None:
     p.add_argument('--stride', type=int, default=4)
     p.add_argument('--width', type=int, default=32)
     p.add_argument('--dropout', type=float, default=0.0)
+    p.add_argument('--budget', type=int, default=0,
+                   help='training samples in total (epochs = budget / training decisions, at least 3); 0: use --epochs')
     p.add_argument('--fp32', action='store_true', help='no fp16 autocast (fp16 is 30%% faster on the 7800 XT, bf16 slower)')
     a = p.parse_args()
     dev = 'cuda'
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    iters = {int(i) for i in a.iters.split(',')}
+    iters = None if a.iters == 'all' else {int(i) for i in a.iters.split(',')}
     m = np.load(a.fold_meta)
     fold_of = {str(lv): int(f) for lv, f in zip(m['levels'], m['fold'])}
 
     t0 = time.time()
-    frames, gpos, start, Ys, deadly, labels, levels, teacher = [], [], [], [], [], [], [], []
-    n = 0
+    files = []
     for d in map(Path, a.data):
         for f in sorted(d.glob('iter*_*.npz')):
             it = int(re.match(r'iter(\d+)_', f.name).group(1))
-            if it not in iters:
-                continue
-            z = np.load(f)
-            S = z['scores'].astype(np.float64)
-            if len(S) == 0:
-                continue
-            st = sparse.load_npz(d.parent / 'streams' / STREAM_KEY / f'{f.stem}.npz')
-            frames.append(torch.from_numpy(st.toarray().astype(np.float16)).to(dev))
-            gpos.append(n + z['sample_pos'])
-            start.append(np.full(len(S), n))
-            Ys.append(q_targets(S))
-            deadly.append(S <= -1000)
-            labels.append(z['labels'])
-            levels += [str(z['level'])] * len(S)
-            teacher += [it == 0] * len(S)
-            n += st.shape[0]
-    X = torch.cat(frames)
-    del frames
+            if iters is None or it in iters:
+                files.append((f, it, d.parent / 'streams' / STREAM_KEY / f'{f.stem}.npz'))
+    # the grid takes only a few hundred distinct values (multiples of 1/64 and 1/24): one byte per cell through a
+    # codebook, half of fp16, so several times more steps fit on the GPU
+    book = {0.0}
+    for _, _, sp in files:
+        book.update(np.unique(sparse.load_npz(sp).tocsr()[:, :GRID].data).tolist())
+    book = np.array(sorted(book), np.float32)
+    assert len(book) <= 256, f'{len(book)} distinct grid values: too many for the uint8 codebook'
+    grids, scals, gpos, start, Ys, deadly, labels, levels, teacher = [], [], [], [], [], [], [], [], []
+    n = 0
+    for f, it, sp in files:
+        z = np.load(f)
+        S = z['scores'].astype(np.float64)
+        if len(S) == 0:
+            continue
+        obs = sparse.load_npz(sp).toarray().astype(np.float32)
+        code = np.searchsorted(book, obs[:, :GRID])
+        assert np.array_equal(book[code], obs[:, :GRID]), f'{f}: grid value outside the codebook'
+        grids.append(torch.from_numpy(code.astype(np.uint8)).to(dev))
+        scals.append(torch.from_numpy(obs[:, GRID:].astype(np.float16)).to(dev))
+        gpos.append(n + z['sample_pos'])
+        start.append(np.full(len(S), n))
+        Ys.append(q_targets(S))
+        deadly.append(S <= -1000)
+        labels.append(z['labels'])
+        levels += [str(z['level'])] * len(S)
+        teacher += [it == 0] * len(S)
+        n += len(obs)
+    XG, XS = torch.cat(grids), torch.cat(scals)
+    BOOK = torch.from_numpy(book).to(dev)
+    del grids, scals
     gpos, start = np.concatenate(gpos), np.concatenate(start)
     Y, deadly, labels = np.concatenate(Ys), np.concatenate(deadly), np.concatenate(labels)
     levels, teacher = np.array(levels), np.array(teacher)
     fold = np.array([fold_of[lv] for lv in levels])
     print(f'{len(Y)} decisions ({teacher.sum()} teacher, {(~teacher).sum()} DAgger), {n} steps on the GPU '
-          f'({X.numel() * 2 / 1e9:.1f} GB), loaded in {time.time() - t0:.0f} s', flush=True)
+          f'({(XG.numel() + 2 * XS.numel()) / 1e9:.1f} GB), loaded in {time.time() - t0:.0f} s', flush=True)
     offs = torch.arange(a.ctx - 1, -1, -1, device=dev) * a.stride  # oldest first
     G, S0, Yg = (torch.from_numpy(v).to(dev) for v in (gpos, start, Y))
 
     def batch_x(idx: torch.Tensor) -> torch.Tensor:
         pos = torch.maximum(G[idx, None] - offs[None], S0[idx, None])
-        return X[pos].float()
+        return torch.cat([BOOK[XG[pos].long()], XS[pos].float()], -1)
 
     rng = np.random.default_rng(a.fold)
     k = a.fold
@@ -125,6 +140,8 @@ def main() -> None:
     print(f'model: {sum(p.numel() for p in model.parameters()) / 1e6:.2f} M parameters, context {a.ctx} frames x '
           f'{a.stride} steps = {a.ctx * a.stride / 30:.1f} s', flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
+    if a.budget:
+        a.epochs = max(3, round(a.budget / len(tr)))
     steps = a.epochs * (len(tr) // a.batch + 1)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=0.1)
 
