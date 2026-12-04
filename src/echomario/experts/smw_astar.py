@@ -194,6 +194,11 @@ class SMWAStar:
         """A terminal step that counts as dead: died, left the level otherwise, or an exit outside stall mode."""
         return bool(info['died'] or info.get('left_level') or (info.get('exit') and not self._exits_on))
 
+    def new_room(self) -> None:
+        """Mario went through a door or pipe (env.through_exits): forget the plan and the stall state."""
+        self._plan, self._paths, self._plan_ahead = [], {}, False
+        self._stall_x, self._stall_n, self._stall_fails = None, 0, 0
+
     def reseed(self, seed: int) -> None:
         self._rng = np.random.default_rng(seed)
 

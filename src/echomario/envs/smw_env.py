@@ -195,6 +195,11 @@ class SMWEnv(gym.Env):
         self.level = level
         self.max_steps = int(max_steps)
         self.stagnation_steps = int(stagnation_steps)
+        # through_exits: a door or pipe does not end the episode; step() plays the room change and the episode
+        # goes on in the next room (self.room counts them). Off: the episode ends with info['exit'].
+        self.through_exits = False
+        self.room = 0
+        self._progress0 = 0.0
         self.render_mode = render_mode
         self.rows, self.cols, self.rows_above, self.cols_behind = int(rows), int(cols), int(rows_above), int(cols_behind)
         if obs not in ('v1', 'v2'):
@@ -457,6 +462,7 @@ class SMWEnv(gym.Env):
         self.start_x = 0
         self.track = _Track(max_x=m['x'], coins=m['coins'])
         self._exit = self._left = False
+        self.room, self._progress0 = 0, 0.0
         self._power = m['power']
         self._spawns, self._spawn_next = [], 0
         if options.get('mutate') is not None and int(options['mutate']) >= 0:
@@ -504,7 +510,37 @@ class SMWEnv(gym.Env):
 
     def step(self, action: int):
         self.emulate(action)
-        return self._after_step(compute_obs=True)
+        out = self._after_step(compute_obs=True)
+        if out[2] and out[4]['exit'] and self.through_exits:
+            if self._pass_exit():
+                w = self._wram()
+                return self._obs(w), out[1], False, False, self._info(self.mario(w), False, False)
+            info = self._info(self.mario(), False, False)  # never came back to level mode: left_level
+            return out[0], out[1], True, False, info
+        return out
+
+    def _pass_exit(self, max_frames: int = 1500) -> bool:
+        """Plays the room change after a door or pipe (idle) until Mario stands in the next room: level mode
+        0x14 and a normal animation for 8 frames in a row. Progress tracking starts again there. False (and
+        left_level) when the game does not come back to level mode."""
+        idle = self._masks[0]
+        if self.room == 0:
+            self._progress0 = self._info(self.mario(), False, False)['progress']
+        ok = 0
+        for _ in range(max_frames):
+            self.em.set_button_mask(idle, 0)
+            self.em.step()
+            w = self._wram()
+            ok = ok + 1 if int(w[0x100]) == 0x14 and int(w[0x71]) == 0 else 0
+            if ok >= 8:
+                m = self.mario(w)
+                self.room += 1
+                self.track.max_x, self.track.since_progress = m['x'], 0
+                self._exit = self._left = False
+                self._power = m['power']
+                return True
+        self._exit, self._left = False, True
+        return False
 
     def _after_step(self, compute_obs: bool):
         w = self._wram()
@@ -528,7 +564,8 @@ class SMWEnv(gym.Env):
         left_mode = int(w[0x100]) != 0x14
         exit_ = not m['goal'] and m['anim'] != 9 and (
             m['anim'] in EXIT_ANIMS or (left_mode and getattr(self, '_last_action', 0) == UP_ACTION))
-        died = not exit_ and (m['anim'] == 9 or m['y'] > 27 * 16 + 32)
+        vertical = bool(w[0x5B] & 1)  # vertical room (after a pipe): y grows with the room, no fall-out check
+        died = not exit_ and (m['anim'] == 9 or (not vertical and m['y'] > 27 * 16 + 32))
         goal = m['goal']
         left = left_mode and not (exit_ or died or goal)
         self._exit, self._left = exit_, left
@@ -547,10 +584,12 @@ class SMWEnv(gym.Env):
         t = self.track
         start = getattr(self, 'start_x', 0)
         progress = min(1.0, max(0.0, (t.max_x - start) / max(1, self.goal_x - start)))
+        if getattr(self, 'room', 0) > 0:  # x in a later room is not comparable: keep the first room's progress
+            progress = 1.0 if m['goal'] else self._progress0
         return {
             'x': m['x'], 'max_x': t.max_x, 'progress': progress, 'level_progress': min(1.0, t.max_x / self.goal_x),
             'reached_goal': m['goal'], 'exit': bool(getattr(self, '_exit', False)),
-            'left_level': bool(getattr(self, '_left', False)),
+            'left_level': bool(getattr(self, '_left', False)), 'room': getattr(self, 'room', 0),
             'reached_end': bool(getattr(self, 'end_fraction', None)
                                                            and t.max_x / self.goal_x >= self.end_fraction),
             'died': died, 'hurt': hurt, 'coins': m['coins'], 'power': m['power'], 'steps': t.steps,
