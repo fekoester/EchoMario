@@ -1,0 +1,60 @@
+Sat 01:30  seeded 210 earlier DAgger episodes
+Sat 01:30  model 0: observation streams for 210 DAgger episodes ...
+Sat 01:30  model 0: training on the GPU (log runs/smw/dagger_tf_f0/models/r0.log) ...
+Traceback (most recent call last):
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 170, in <module>
+    main()
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 136, in main
+    pol = ensure_model(r - 1)
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 104, in ensure_model
+    subprocess.run([ROCM_PY, 'scripts/smw_transformer_train.py', '--data', str(base / 'data'),
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/felix/venvs/rocm/bin/python', 'scripts/smw_transformer_train.py', '--data', 'runs/smw/astar_v4_dev/data', 'runs/smw/dagger_tf_f0/data', '--iters', 'all', '--fold', '0', '--out', 'runs/smw/dagger_tf_f0/models', '--tag', 'r0', '--budget', '1000000']' returned non-zero exit status 1.
+Sat 01:30  model 0: observation streams for 210 DAgger episodes ...
+Sat 01:30  model 0: training on the GPU (log runs/smw/dagger_tf_f0/models/r0.log) ...
+Traceback (most recent call last):
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 170, in <module>
+    main()
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 136, in main
+    pol = ensure_model(r - 1)
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 104, in ensure_model
+    subprocess.run([ROCM_PY, 'scripts/smw_transformer_train.py', '--data', str(base / 'data'),
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/felix/venvs/rocm/bin/python', 'scripts/smw_transformer_train.py', '--data', 'runs/smw/astar_v4_dev/data', 'runs/smw/dagger_tf_f0/data', '--iters', 'all', '--fold', '0', '--out', 'runs/smw/dagger_tf_f0/models', '--tag', 'r0', '--budget', '1000000']' returned non-zero exit status 1.
+Sat 01:31  model 0: observation streams for 210 DAgger episodes ...
+Sat 01:31  model 0: training on the GPU (log runs/smw/dagger_tf_f0/models/r0.log) ...
+Sat 01:48  model 0: 54424 training decisions, val 0.8269, held-out teacher runs 0.6247; playing alone ...
+Sat 01:48  MODEL 0: held-out levels prog 0.136 goal 0.0 died 1.0 | training levels prog 0.336 goal 0.021 died 0.854
+  model | DAgger decisions | val q | held-out q | PLAY held-out prog goal died | training levels prog goal died
+      0 |            54424 | 0.827 |      0.625 |                0.136 0.00 1.00 |                0.336 0.02 0.85
+Sat 01:48  round 1: collecting 96 episodes with model 0 driving, 15 workers ...
+Sat 02:03    round 1 collect 1/96 DonutPlains1       prog 0.39 rescues 3 labels 139 agree 0.52 goal 0 14.9 min | total 0.5 h
+Sat 02:06    round 1 collect 2/96 ChocolateIsland1   prog 0.22 rescues 3 labels 132 agree 0.42 goal 0 17.5 min | total 0.6 h
+Sat 02:09    round 1 collect 3/96 DonutPlains2       prog 0.19 rescues 3 labels 194 agree 0.12 goal 0 21.0 min | total 0.6 h
+Sat 02:13    round 1 collect 4/96 DonutPlains4       prog 0.33 rescues 3 labels 155 agree 0.35 goal 0 24.7 min | total 0.7 h
+Sat 02:15    round 1 collect 5/96 DonutPlains2       prog 0.29 rescues 3 labels 330 agree 0.14 goal 0 26.8 min | total 0.7 h
+Sat 02:15    round 1 collect 6/96 Forest1            prog 0.44 rescues 3 labels 176 agree 0.41 goal 0 26.9 min | total 0.7 h
+Sat 02:16    round 1 collect 7/96 DonutPlains1       prog 0.75 rescues 3 labels 270 agree 0.48 goal 0 27.6 min | total 0.7 h
+Sat 02:18    round 1 collect 8/96 Forest1            prog 0.52 rescues 3 labels 191 agree 0.45 goal 0 29.3 min | total 0.8 h
+Sat 02:19    round 1 collect 9/96 Forest2            prog 0.26 rescues 3 labels 266 agree 0.29 goal 0 30.5 min | total 0.8 h
+Sat 02:21    round 1 collect 10/96 Forest2            prog 0.19 rescues 3 labels 252 agree 0.26 goal 0 32.3 min | total 0.8 h
+Sat 02:23    round 1 collect 11/96 ChocolateIsland1   prog 0.53 rescues 3 labels 257 agree 0.34 goal 0 34.4 min | total 0.9 h
+Sat 02:26    round 1 collect 12/96 Forest4            prog 0.93 rescues 3 labels 211 agree 0.46 goal 0 20.0 min | total 0.9 h
+Sat 02:28    round 1 collect 13/96 DonutPlains4       prog 0.41 rescues 3 labels 224 agree 0.37 goal 0 39.8 min | total 1.0 h
+Sat 02:34    round 1 collect 14/96 L0B                prog 0.54 rescues 3 labels 138 agree 0.47 goal 0 15.5 min | total 1.1 h
+Sat 02:38    round 1 collect 15/96 DonutPlains5       prog 0.46 rescues 3 labels 383 agree 0.33 goal 0 49.9 min | total 1.1 h
+Sat 02:40    round 1 collect 16/96 DonutPlains5       prog 0.46 rescues 3 labels 383 agree 0.33 goal 0 51.7 min | total 1.2 h
+Sat 02:41    round 1 collect 17/96 Forest4            prog 1.00 rescues 3 labels 305 agree 0.45 goal 0 31.8 min | total 1.2 h
+Sat 02:47    round 1 collect 18/96 Forest5            prog 0.28 rescues 3 labels 146 agree 0.42 goal 0 31.9 min | total 1.3 h
+Sat 02:49    round 1 collect 19/96 Forest3            prog 0.33 rescues 3 labels 262 agree 0.25 goal 0 46.3 min | total 1.3 h
+Sat 02:51    round 1 collect 20/96 Forest5            prog 0.69 rescues 3 labels 271 agree 0.46 goal 0 38.4 min | total 1.3 h
+Sat 03:07    round 1 collect 21/96 L11                prog 0.28 rescues 3 labels 195 agree 0.18 goal 0 27.1 min | total 1.6 h
+Sat 03:08    round 1 collect 22/96 L10                prog 0.36 rescues 3 labels 171 agree 0.47 goal 0 33.3 min | total 1.6 h
+Sat 03:08    round 1 collect 23/96 L11                prog 0.28 rescues 3 labels 195 agree 0.18 goal 0 27.1 min | total 1.6 h
+Sat 03:11    round 1 collect 24/96 L10                prog 0.26 rescues 3 labels 163 agree 0.52 goal 0 32.5 min | total 1.7 h
+Sat 03:12    round 1 collect 25/96 L0D                prog 0.96 rescues 3 labels 360 agree 0.28 goal 0 51.9 min | total 1.7 h
+Sat 03:14    round 1 collect 26/96 L01                prog 0.99 rescues 3 labels 419 agree 0.25 goal 0 58.8 min | total 1.7 h
+Sat 03:14    round 1 collect 27/96 L13                prog 0.28 rescues 3 labels 139 agree 0.34 goal 0 24.8 min | total 1.7 h
+Sat 03:15    round 1 

@@ -1,0 +1,42 @@
+[
+ {
+  "round": 0,
+  "time": "2026-12-05 01:48",
+  "decisions": {
+   "train": 54424,
+   "val": 1682,
+   "heldout": 5923
+  },
+  "val": {
+   "quality": 0.8269,
+   "deadly": 0.0963,
+   "deadly_avoidable": 0.038,
+   "agree": 0.5357
+  },
+  "heldout_offline": {
+   "quality": 0.6247,
+   "deadly": 0.1248,
+   "deadly_avoidable": 0.1154,
+   "agree": 0.3795
+  },
+  "train_fit": {
+   "quality": 0.9098,
+   "deadly": 0.0697,
+   "deadly_avoidable": 0.0145,
+   "agree": 0.6042
+  },
+  "epochs": 18,
+  "test": {
+   "progress": 0.136,
+   "goal": 0.0,
+   "died": 1.0,
+   "n": 32
+  },
+  "train": {
+   "progress": 0.336,
+   "goal": 0.021,
+   "died": 0.854,
+   "n": 48
+  }
+ }
+]
