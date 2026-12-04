@@ -38,7 +38,7 @@ from echomario.experts.smw_astar import SMWAStar, astar_config
 from echomario.experts.smw_planner import SMWPlanner, teacher_config
 from echomario.imitation import FeatureMap, RidgeAccumulator, make_targets
 
-N_ACT = len(ACTION_NAMES)
+N_ACT = len(ACTION_NAMES)  # teacher v3 / v1 / v2 buttons; A* teachers and their students use all 10 (+ up, down)
 
 
 def reservoir_config(size: int, seed: int, grid: dict | None = None) -> dict:
@@ -77,11 +77,15 @@ def job(level: str, config: dict, mode: str, weights: np.ndarray | None, **kw) -
     """An episode for play() (level: a spec, see parse_spec). Defaults: the student plays alone, nothing labelled."""
     return {'level': level, 'config': config, 'mode': mode, 'weights': weights, 'beta': 0.0, 'label': False,
             'plan_every': 4, 'q_clip': 32.0, 'seed': 0, 'max_steps': 2400, 'rescue': 0, 'record': False,
-            'teacher': 'v1', 'noop': 0, **kw}
+            'teacher': 'v1', 'noop': 0, 'through_exits': False, **kw}
 
 
 def student_values(f: np.ndarray, weights) -> np.ndarray:
-    """The student's action values: a linear readout (array) or a small MLP (dict W1, b1, W2, b2, numpy)."""
+    """The student's action values: a linear readout (array), a small MLP (dict W1, b1, W2, b2, numpy) or a policy
+    object with values(f) (e.g. the CNN in smw_student_v4.py, which also sees every step through observe(f)).
+    The number of buttons is the readout's width: 8 (v3 data) or 10 (A* data, with up / down)."""
+    if hasattr(weights, 'values'):
+        return weights.values(f)
     if isinstance(weights, dict):
         return np.maximum(f @ weights['W1'] + weights['b1'], 0.0) @ weights['W2'] + weights['b2']
     return f @ weights
@@ -106,6 +110,7 @@ def play(j: dict) -> dict:
     rewind = 60  # steps (2 s) to rewind before the death; the teacher then drives for rewind + 20
     rng = np.random.default_rng(j['seed'])
     env = SMWEnv(level, max_steps=j['max_steps'], **grid_kwargs(config))
+    env.through_exits = bool(j.get('through_exits', False))  # doors / pipes lead into the next room
     obs, info = env.reset(options=start)
     env.set_render(False)  # training never looks at the picture
     for _ in range(j['noop']):
@@ -113,6 +118,8 @@ def play(j: dict) -> dict:
     env.track.steps = env.track.since_progress = 0
     fm = FeatureMap(config, env.obs_dim, mode)
     fm.reset()
+    if hasattr(weights, 'reset'):
+        weights.reset()
     planner = make_teacher(j['teacher'], j['seed']) if (label or beta > 0) else None
     feats, targets, labels, tried, raw_scores, sample_pos = [], [], [], [], [], []
     # replay log: the game step and action of every executed step, in order. A rewind shows up as the step
@@ -126,6 +133,8 @@ def play(j: dict) -> dict:
         if rescue and step % plan_every == 0:
             snaps.append((step, env.get_sim_state(), fm.reservoir.x.copy(), obs.copy()))
         f = fm.step(obs)
+        if hasattr(weights, 'observe'):
+            weights.observe(f)
         if step % plan_every == 0:
             # the student decides at the teacher's cadence and holds its choice, like the teacher
             student_a = int(np.argmax(student_values(f, weights))) if weights is not None else 0
@@ -169,19 +178,19 @@ def play(j: dict) -> dict:
         'level': spec, 'reached_goal': bool(info['reached_goal'] or info['reached_end']), 'died': bool(info['died']),
         'progress': float(info['progress']), 'steps': step, 'coins': int(info['coins']),
         'agreement': agree / max(1, n_lab), 'seconds': round(time.perf_counter() - t0, 1),
-        'rescues': rescues, 'furthest': furthest, 'noop': j['noop'],
+        'rescues': rescues, 'furthest': furthest, 'noop': j['noop'], 'rooms': env.room,
     }
     if label:
         out['feats'] = np.asarray(feats, np.float32)
         out['targets'] = np.asarray(targets, np.float32)
         out['labels'] = np.asarray(labels, np.int64)
-        out['tried'] = np.asarray(tried, bool).reshape(len(labels), N_ACT)
+        out['tried'] = np.asarray(tried, bool).reshape(len(labels), -1)
     if record:
         out['record'] = {'level': level, 'spec': spec, 'noop': j['noop'], 'prefix': np.asarray(start.get('prefix', []), np.int8),
                          'end_fraction': float(start.get('end_fraction') or 0.0), 'mutate': int(start.get('mutate', -1)),
                          'steps': np.asarray(log_steps, np.int32),
                          'actions': np.asarray(log_actions, np.int8), 'sample_pos': np.asarray(sample_pos, np.int64),
-                         'scores': np.asarray(raw_scores, np.float32).reshape(-1, N_ACT),
+                         'scores': np.asarray(raw_scores, np.float32).reshape(len(labels), -1),
                          'labels': np.asarray(labels, np.int64)}
     return out
 

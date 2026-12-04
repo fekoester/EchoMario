@@ -743,6 +743,7 @@ def replay_observations(log: dict, **env_kwargs) -> np.ndarray:
     steps, actions = np.asarray(log['steps']), np.asarray(log['actions'])
     jumps = {int(steps[p]) for p in range(1, len(steps)) if steps[p] != steps[p - 1] + 1}
     env = SMWEnv(str(log['level']), max_steps=10 ** 9, stagnation_steps=10 ** 9, **env_kwargs)
+    env.through_exits = bool(log.get('through_exits', False))  # recorded across doors / pipes (A* runs)
     try:
         start = {}
         if len(log.get('prefix', ())):
