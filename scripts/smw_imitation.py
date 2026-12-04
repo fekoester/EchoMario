@@ -179,6 +179,15 @@ def play(j: dict) -> dict:
             rescues += 1
             snaps.clear()
             continue
+        if (truncated and info.get('stagnated') and label and weights is not None and rescues < rescue
+                and env.track.steps < env.max_steps):
+            # stuck (300 steps without progress, e.g. pressing into a wall): no rewind, the teacher drives on
+            # from here for a while, so the labels also come from past the obstacle
+            env.track.since_progress = 0
+            forced_until = step + 120
+            rescues += 1
+            snaps.clear()
+            continue
         if terminated or truncated:
             break
     env.close()
