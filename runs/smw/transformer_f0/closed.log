@@ -1,0 +1,8 @@
+80 episodes on 15 workers
+  16/80
+  32/80
+  48/80
+  64/80
+  80/80
+test: transformer prog 0.173 goal 0.00 died 0.94 (n 32)
+train: transformer prog 0.298 goal 0.02 died 0.88 (n 48)

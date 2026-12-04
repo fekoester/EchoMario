@@ -20,7 +20,12 @@ NAMES = ['idle', 'right', 'run', 'jump', 'R+jump', 'run+jump', 'left', 'L+jump',
 cfg = json.load(open('runs/smw/v3_all/results.json'))['config']
 wpath, level, out = sys.argv[1:4]
 noop = int(sys.argv[4]) if len(sys.argv) > 4 else 0
-if wpath.endswith('.npz'):
+if wpath.endswith('.npz') and 'ctx' in json.loads(str(np.load(wpath, allow_pickle=True)['kw'])):
+    from smw_transformer import TransformerPolicy
+    z = np.load(wpath, allow_pickle=True)
+    w = TransformerPolicy({n[2:]: z[n] for n in z.files if n.startswith('w:')}, json.loads(str(z['kw'])))
+    mode, kind = 'input', 'transformer (last 4 s)'
+elif wpath.endswith('.npz'):
     from smw_dagger_v4 import load_cnn
     w, mode, kind = load_cnn(Path(wpath)), 'input', 'CNN'
 else:
