@@ -1,0 +1,106 @@
+[
+ {
+  "round": 0,
+  "labels_dagger": 0,
+  "closed": {
+   "test": {
+    "ridge": {
+     "progress": 0.125,
+     "goal": 0.0,
+     "died": 0.969,
+     "n": 32
+    },
+    "cnn": {
+     "progress": 0.125,
+     "goal": 0.0,
+     "died": 0.906,
+     "n": 32
+    }
+   },
+   "train": {
+    "ridge": {
+     "progress": 0.204,
+     "goal": 0.0,
+     "died": 0.729,
+     "n": 48
+    },
+    "cnn": {
+     "progress": 0.204,
+     "goal": 0.0,
+     "died": 0.667,
+     "n": 48
+    }
+   }
+  },
+  "minutes": 0
+ },
+ {
+  "round": 1,
+  "labels_dagger": 9687,
+  "ridge_offline": {
+   "test_teacher_data": {
+    "quality": 0.7131,
+    "deadly": 0.0893,
+    "agree": 0.5161
+   },
+   "dagger_data_fit": {
+    "quality": 0.7726,
+    "deadly": 0.119,
+    "agree": 0.4987
+   }
+  },
+  "cnn_offline": {
+   "test_teacher_data": {
+    "quality": 0.6538,
+    "deadly": 0.106,
+    "agree": 0.4537
+   },
+   "best_epoch": 7
+  },
+  "collect": {
+   "ridge": {
+    "episodes": 24,
+    "progress": 0.474,
+    "furthest": 0.474,
+    "agreement": 0.402
+   },
+   "cnn": {
+    "episodes": 24,
+    "progress": 0.479,
+    "furthest": 0.481,
+    "agreement": 0.409
+   }
+  },
+  "closed": {
+   "test": {
+    "ridge": {
+     "progress": 0.102,
+     "goal": 0.0,
+     "died": 0.969,
+     "n": 32
+    },
+    "cnn": {
+     "progress": 0.131,
+     "goal": 0.0,
+     "died": 0.906,
+     "n": 32
+    }
+   },
+   "train": {
+    "ridge": {
+     "progress": 0.215,
+     "goal": 0.0,
+     "died": 0.854,
+     "n": 48
+    },
+    "cnn": {
+     "progress": 0.236,
+     "goal": 0.0,
+     "died": 0.854,
+     "n": 48
+    }
+   }
+  },
+  "minutes": 228
+ }
+]

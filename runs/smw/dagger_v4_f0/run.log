@@ -1,0 +1,65 @@
+fold 0: 48 training levels, test ['Bridges1', 'Bridges2', 'ChocolateIsland2', 'ChocolateIsland3', 'DonutPlains3', 'L0F', 'L16', 'L49', 'L4B', 'L54', 'L5A', 'LE7', 'LE8', 'LEC', 'VanillaDome5', 'YoshiIsland1']; ridge alpha 1.0
+round 0 (offline students): closed-loop test ...
+  round 0 test: cnn prog 0.125 goal 0.00 died 0.91 (n 32) | ridge prog 0.125 goal 0.00 died 0.97 (n 32)
+  round 0 train: cnn prog 0.204 goal 0.00 died 0.67 (n 48) | ridge prog 0.204 goal 0.00 died 0.73 (n 48)
+round 1: collecting 48 episodes on 8 workers (A* labels every decision) ...
+  round 1 collect 1/48 Forest2            cnn   prog 0.05 furthest 0.05 rescues 0 labels 111 agree 0.14 goal 0 rooms 0 8.5 min | 9 min
+  round 1 collect 2/48 DonutPlains1       ridge prog 0.28 furthest 0.28 rescues 3 labels 109 agree 0.84 goal 0 rooms 0 9.8 min | 10 min
+  round 1 collect 3/48 DonutPlains5       cnn   prog 0.06 furthest 0.06 rescues 0 labels 92 agree 0.12 goal 0 rooms 0 13.1 min | 14 min
+fold 0: 48 training levels, test ['Bridges1', 'Bridges2', 'ChocolateIsland2', 'ChocolateIsland3', 'DonutPlains3', 'L0F', 'L16', 'L49', 'L4B', 'L54', 'L5A', 'LE7', 'LE8', 'LEC', 'VanillaDome5', 'YoshiIsland1']; ridge alpha 1.0
+round 1: collecting 47 episodes on 8 workers (A* labels every decision) ...
+  round 1 collect 1/47 DonutPlains4       ridge prog 0.22 furthest 0.22 rescues 3 labels 102 agree 0.56 goal 0 rooms 0 20.3 min | 20 min
+  round 1 collect 2/47 ChocolateIsland1   cnn   prog 0.20 furthest 0.20 rescues 3 labels 119 agree 0.57 goal 0 rooms 0 20.7 min | 21 min
+  round 1 collect 3/47 Forest1            ridge prog 0.18 furthest 0.18 rescues 3 labels 102 agree 0.39 goal 0 rooms 0 21.6 min | 22 min
+  round 1 collect 4/47 DonutPlains2       cnn   prog 0.36 furthest 0.36 rescues 3 labels 325 agree 0.74 goal 0 rooms 0 23.6 min | 24 min
+  round 1 collect 5/47 Forest2            cnn   prog 0.20 furthest 0.20 rescues 3 labels 301 agree 0.28 goal 0 rooms 0 39.6 min | 40 min
+  round 1 collect 6/47 L01                cnn   prog 0.44 furthest 0.47 rescues 3 labels 107 agree 0.53 goal 0 rooms 0 20.9 min | 42 min
+  round 1 collect 7/47 Forest4            cnn   prog 0.52 furthest 0.52 rescues 3 labels 312 agree 0.37 goal 0 rooms 0 54.2 min | 54 min
+  round 1 collect 8/47 L0E                ridge prog 0.64 furthest 0.64 rescues 3 labels 184 agree 0.41 goal 0 rooms 0 16.4 min | 56 min
+  round 1 collect 9/47 Forest5            ridge prog 0.33 furthest 0.33 rescues 3 labels 186 agree 0.47 goal 0 rooms 0 43.7 min | 64 min
+  round 1 collect 10/47 L0B                ridge prog 0.25 furthest 0.25 rescues 3 labels 235 agree 0.24 goal 0 rooms 0 44.2 min | 66 min
+  round 1 collect 11/47 L0D                cnn   prog 0.96 furthest 0.96 rescues 3 labels 231 agree 0.44 goal 0 rooms 1 49.2 min | 73 min
+  round 1 collect 12/47 DonutPlains5       cnn   prog 0.18 furthest 0.18 rescues 3 labels 353 agree 0.14 goal 0 rooms 1 74.6 min | 75 min
+  round 1 collect 13/47 L17                ridge prog 0.41 furthest 0.41 rescues 3 labels 79 agree 0.62 goal 0 rooms 0 9.8 min | 83 min
+  round 1 collect 14/47 L10                cnn   prog 0.42 furthest 0.42 rescues 3 labels 129 agree 0.33 goal 0 rooms 0 43.9 min | 85 min
+  round 1 collect 15/47 L14                ridge prog 0.63 furthest 0.63 rescues 3 labels 97 agree 0.43 goal 0 rooms 0 24.8 min | 89 min
+  round 1 collect 16/47 L11                ridge prog 0.20 furthest 0.20 rescues 3 labels 201 agree 0.16 goal 0 rooms 0 39.8 min | 94 min
+  round 1 collect 17/47 Forest3            ridge prog 0.33 furthest 0.33 rescues 3 labels 373 agree 0.35 goal 0 rooms 0 97.6 min | 98 min
+  round 1 collect 18/47 L4C                cnn   prog 0.38 furthest 0.38 rescues 3 labels 126 agree 0.82 goal 0 rooms 0 12.0 min | 106 min
+  round 1 collect 19/47 L13                cnn   prog 0.23 furthest 0.23 rescues 3 labels 195 agree 0.30 goal 0 rooms 0 52.0 min | 108 min
+  round 1 collect 20/47 L19                cnn   prog 0.26 furthest 0.26 rescues 3 labels 193 agree 0.41 goal 0 rooms 0 35.1 min | 110 min
+  round 1 collect 21/47 L4A                ridge prog 0.18 furthest 0.18 rescues 3 labels 168 agree 0.40 goal 0 rooms 0 32.5 min | 121 min
+  round 1 collect 22/47 L15                cnn   prog 0.54 furthest 0.54 rescues 3 labels 291 agree 0.27 goal 0 rooms 0 56.5 min | 122 min
+  round 1 collect 23/47 LE1                ridge prog 0.64 furthest 0.64 rescues 3 labels 184 agree 0.41 goal 0 rooms 0 13.1 min | 134 min
+  round 1 collect 24/47 L59                cnn   prog 0.18 furthest 0.18 rescues 3 labels 111 agree 0.50 goal 0 rooms 0 26.5 min | 136 min
+  round 1 collect 25/47 LE2                cnn   prog 0.97 furthest 0.97 rescues 3 labels 167 agree 0.43 goal 0 rooms 0 25.0 min | 147 min
+  round 1 collect 26/47 L51                ridge prog 0.08 furthest 0.08 rescues 3 labels 105 agree 0.10 goal 0 rooms 0 41.2 min | 149 min
+  round 1 collect 27/47 L4F                ridge prog 0.31 furthest 0.31 rescues 3 labels 180 agree 0.28 goal 0 rooms 0 52.9 min | 151 min
+  round 1 collect 28/47 L1C                ridge prog 0.70 furthest 0.70 rescues 3 labels 319 agree 0.23 goal 0 rooms 0 72.4 min | 155 min
+  round 1 collect 29/47 L22                cnn   prog 0.61 furthest 0.61 rescues 3 labels 372 agree 0.65 goal 0 rooms 0 70.0 min | 155 min
+  round 1 collect 30/47 L50                cnn   prog 0.28 furthest 0.28 rescues 3 labels 282 agree 0.55 goal 0 rooms 0 57.2 min | 163 min
+  round 1 collect 31/47 LF0                ridge prog 1.00 furthest 1.00 rescues 3 labels 114 agree 0.44 goal 0 rooms 0 16.4 min | 167 min
+  round 1 collect 32/47 LF1                cnn   prog 1.00 furthest 1.00 rescues 3 labels 182 agree 0.32 goal 0 rooms 0 16.8 min | 172 min
+  round 1 collect 33/47 LE6                ridge prog 1.00 furthest 1.00 rescues 3 labels 129 agree 0.31 goal 0 rooms 0 32.6 min | 180 min
+  round 1 collect 34/47 LE3                ridge prog 0.89 furthest 0.89 rescues 3 labels 235 agree 0.39 goal 0 rooms 0 48.0 min | 182 min
+  round 1 collect 35/47 LEA                cnn   prog 1.00 furthest 1.00 rescues 3 labels 197 agree 0.23 goal 0 rooms 1 34.0 min | 183 min
+  round 1 collect 36/47 LF4                ridge prog 0.96 furthest 0.96 rescues 3 labels 286 agree 0.40 goal 0 rooms 1 32.9 min | 188 min
+  round 1 collect 37/47 LF6                ridge prog 0.50 furthest 0.50 rescues 3 labels 129 agree 0.45 goal 0 rooms 0 22.1 min | 189 min
+  round 1 collect 38/47 LE5                cnn   prog 0.92 furthest 0.92 rescues 3 labels 329 agree 0.04 goal 0 rooms 0 60.8 min | 197 min
+  round 1 collect 39/47 VanillaDome3       ridge prog 0.46 furthest 0.46 rescues 3 labels 131 agree 0.52 goal 0 rooms 0 15.4 min | 199 min
+  round 1 collect 40/47 VanillaDome2       cnn   prog 0.19 furthest 0.19 rescues 3 labels 172 agree 0.38 goal 0 rooms 0 21.2 min | 204 min
+  round 1 collect 41/47 VanillaDome4       cnn   prog 0.07 furthest 0.07 rescues 3 labels 109 agree 0.45 goal 0 rooms 0 16.0 min | 204 min
+  round 1 collect 42/47 VanillaDome1       ridge prog 0.14 furthest 0.14 rescues 3 labels 181 agree 0.41 goal 0 rooms 0 25.9 min | 206 min
+  round 1 collect 43/47 LF5                cnn   prog 0.68 furthest 0.68 rescues 3 labels 190 agree 0.49 goal 0 rooms 0 44.1 min | 207 min
+  round 1 collect 44/47 YoshiIsland2       ridge prog 0.76 furthest 0.76 rescues 3 labels 446 agree 0.39 goal 0 rooms 0 21.5 min | 210 min
+  round 1 collect 45/47 YoshiIsland3       cnn   prog 0.07 furthest 0.08 rescues 3 labels 109 agree 0.45 goal 0 rooms 0 15.0 min | 212 min
+  round 1 collect 46/47 LFF                cnn   prog 0.86 furthest 0.86 rescues 3 labels 322 agree 0.11 goal 0 rooms 0 48.3 min | 220 min
+  round 1 collect 47/47 YoshiIsland4       ridge prog 0.29 furthest 0.29 rescues 3 labels 188 agree 0.45 goal 0 rooms 0 27.6 min | 226 min
+  reservoir features of round 1 (48 episodes) ...
+  ridge round 1: {'test_teacher_data': {'quality': 0.7131, 'deadly': 0.0893, 'agree': 0.5161}, 'dagger_data_fit': {'quality': 0.7726, 'deadly': 0.119, 'agree': 0.4987}}
+  CNN round 1: training on the GPU (30596 decisions) ...
+  CNN round 1: best epoch 7 test {'quality': 0.6538, 'deadly': 0.106, 'agree': 0.4537}
+  round 1 test: cnn prog 0.131 goal 0.00 died 0.91 (n 32) | ridge prog 0.102 goal 0.00 died 0.97 (n 32)
+  round 1 train: cnn prog 0.236 goal 0.00 died 0.85 (n 48) | ridge prog 0.215 goal 0.00 died 0.85 (n 48)
+round 1 done: {"test": {"ridge": {"progress": 0.102, "goal": 0.0, "died": 0.969, "n": 32}, "cnn": {"progress": 0.131, "goal": 0.0, "died": 0.906, "n": 32}}, "train": {"ridge": {"progress": 0.215, "goal": 0.0, "died": 0.854, "n": 48}, "cnn": {"progress": 0.236, "goal": 0.0, "died": 0.854, "n": 48}}} | 228 min
+round 2: collecting 48 episodes on 8 workers (A* labels every decision) ...
