@@ -57,4 +57,84 @@ Sat 03:11    round 1 collect 24/96 L10                prog 0.26 rescues 3 labels
 Sat 03:12    round 1 collect 25/96 L0D                prog 0.96 rescues 3 labels 360 agree 0.28 goal 0 51.9 min | total 1.7 h
 Sat 03:14    round 1 collect 26/96 L01                prog 0.99 rescues 3 labels 419 agree 0.25 goal 0 58.8 min | total 1.7 h
 Sat 03:14    round 1 collect 27/96 L13                prog 0.28 rescues 3 labels 139 agree 0.34 goal 0 24.8 min | total 1.7 h
-Sat 03:15    round 1 
+Sat 03:15    round 1 collect 28/96 L13                prog 0.27 rescues 3 labels 150 agree 0.24 goal 0 28.4 min | total 1.7 h
+Sat 03:16    round 1 collect 29/96 Forest3            prog 0.33 rescues 3 labels 459 agree 0.20 goal 0 87.3 min | total 1.7 h
+Sat 03:16    round 1 collect 30/96 L01                prog 0.99 rescues 3 labels 419 agree 0.26 goal 0 60.6 min | total 1.8 h
+Sat 03:21    round 1 collect 31/96 L0B                prog 0.47 rescues 3 labels 316 agree 0.20 goal 0 63.1 min | total 1.8 h
+Sat 03:21    round 1 collect 32/96 L0E                prog 1.00 rescues 3 labels 433 agree 0.17 goal 0 52.7 min | total 1.8 h
+Sat 03:29    round 1 collect 33/96 L0E                prog 1.00 rescues 3 labels 427 agree 0.24 goal 0 63.7 min | total 2.0 h
+Sat 03:31    round 1 collect 34/96 L14                prog 0.81 rescues 3 labels 424 agree 0.34 goal 0 39.9 min | total 2.0 h
+Sat 03:33    round 1 collect 35/96 L19                prog 0.31 rescues 3 labels 161 agree 0.43 goal 0 19.0 min | total 2.0 h
+Sat 03:39    round 1 collect 36/96 L17                prog 0.66 rescues 3 labels 137 agree 0.40 goal 0 26.6 min | total 2.1 h
+Sat 03:40    round 1 collect 37/96 L0D                prog 0.96 rescues 3 labels 480 agree 0.24 goal 0 77.1 min | total 2.1 h
+Sat 03:42    round 1 collect 38/96 L17                prog 0.47 rescues 3 labels 141 agree 0.33 goal 0 31.5 min | total 2.2 h
+Sat 03:44    round 1 collect 39/96 L4A                prog 0.31 rescues 3 labels 171 agree 0.33 goal 0 23.0 min | total 2.2 h
+Sat 03:45    round 1 collect 40/96 L19                prog 0.30 rescues 3 labels 242 agree 0.23 goal 0 31.0 min | total 2.2 h
+Sat 03:48    round 1 collect 41/96 L4C                prog 0.61 rescues 3 labels 190 agree 0.56 goal 0 16.4 min | total 2.3 h
+Sat 03:55    round 1 collect 42/96 L22                prog 0.43 rescues 3 labels 279 agree 0.64 goal 0 38.7 min | total 2.4 h
+Sat 03:55    round 1 collect 43/96 L14                prog 0.81 rescues 3 labels 482 agree 0.32 goal 0 48.2 min | total 2.4 h
+Sat 03:56    round 1 collect 44/96 L4C                prog 0.62 rescues 3 labels 220 agree 0.45 goal 0 22.7 min | total 2.4 h
+Sat 03:58    round 1 collect 45/96 L4A                prog 0.34 rescues 3 labels 236 agree 0.37 goal 0 28.5 min | total 2.4 h
+Sat 03:59    round 1 collect 46/96 L15                prog 0.62 rescues 3 labels 327 agree 0.33 goal 0 51.2 min | total 2.5 h
+Sat 03:59    round 1 collect 47/96 L1C                prog 0.61 rescues 3 labels 230 agree 0.26 goal 0 43.7 min | total 2.5 h
+Sat 04:01    round 1 collect 48/96 L22                prog 0.43 rescues 3 labels 279 agree 0.64 goal 0 40.0 min | total 2.5 h
+Sat 04:01    round 1 collect 49/96 L1C                prog 0.51 rescues 3 labels 236 agree 0.20 goal 0 45.3 min | total 2.5 h
+Sat 04:10    round 1 collect 50/96 L15                prog 1.00 rescues 3 labels 355 agree 0.21 goal 0 61.8 min | total 2.6 h
+Sat 04:12    round 1 collect 51/96 L4F                prog 0.30 rescues 3 labels 138 agree 0.28 goal 0 32.8 min | total 2.7 h
+Sat 04:17    round 1 collect 52/96 L51                prog 0.30 rescues 3 labels 205 agree 0.30 goal 0 32.0 min | total 2.8 h
+Sat 04:17    round 1 collect 53/96 L59                prog 0.24 rescues 3 labels 116 agree 0.48 goal 0 22.2 min | total 2.8 h
+Sat 04:18    round 1 collect 54/96 L4F                prog 0.29 rescues 3 labels 168 agree 0.27 goal 0 37.9 min | total 2.8 h
+Sat 04:18    round 1 collect 55/96 L59                prog 0.28 rescues 3 labels 119 agree 0.45 goal 0 23.0 min | total 2.8 h
+Sat 04:18    round 1 collect 56/96 L51                prog 0.30 rescues 3 labels 169 agree 0.29 goal 0 30.9 min | total 2.8 h
+Sat 04:25    round 1 collect 57/96 L50                prog 0.21 rescues 3 labels 230 agree 0.22 goal 0 42.9 min | total 2.9 h
+Sat 04:35    round 1 collect 58/96 LE6                prog 0.50 rescues 3 labels 71 agree 0.23 goal 0 17.7 min | total 3.1 h
+Sat 04:37    round 1 collect 59/96 LF0                prog 1.00 rescues 3 labels 172 agree 0.48 goal 0 18.3 min | total 3.1 h
+Sat 04:40    round 1 collect 60/96 L50                prog 0.28 rescues 3 labels 283 agree 0.25 goal 0 56.4 min | total 3.2 h
+Sat 04:46    round 1 collect 61/96 LE2                prog 1.00 rescues 3 labels 269 agree 0.19 goal 0 47.2 min | total 3.3 h
+Sat 04:47    round 1 collect 62/96 LE1                prog 1.00 rescues 3 labels 409 agree 0.19 goal 0 50.9 min | total 3.3 h
+Sat 04:51    round 1 collect 63/96 LE6                prog 1.00 rescues 3 labels 185 agree 0.22 goal 0 34.2 min | total 3.3 h
+Sat 04:51    round 1 collect 64/96 LF1                prog 1.00 rescues 3 labels 175 agree 0.47 goal 0 14.4 min | total 3.3 h
+Sat 04:54    round 1 collect 65/96 LF1                prog 1.00 rescues 3 labels 220 agree 0.39 goal 0 18.5 min | total 3.4 h
+Sat 05:00    round 1 collect 66/96 LEA                prog 1.00 rescues 3 labels 267 agree 0.29 goal 1 41.8 min | total 3.5 h
+Sat 05:00    round 1 collect 67/96 LEA                prog 1.00 rescues 3 labels 267 agree 0.29 goal 1 42.4 min | total 3.5 h
+Sat 05:00    round 1 collect 68/96 LE2                prog 1.00 rescues 3 labels 298 agree 0.16 goal 0 61.4 min | total 3.5 h
+Sat 05:02    round 1 collect 69/96 LE5                prog 0.92 rescues 3 labels 265 agree 0.12 goal 0 50.7 min | total 3.5 h
+Sat 05:03    round 1 collect 70/96 LE5                prog 0.92 rescues 3 labels 321 agree 0.14 goal 0 53.5 min | total 3.5 h
+Sat 05:04    round 1 collect 71/96 LE1                prog 1.00 rescues 3 labels 492 agree 0.21 goal 0 66.4 min | total 3.6 h
+Sat 05:05    round 1 collect 72/96 LE3                prog 0.89 rescues 3 labels 331 agree 0.14 goal 0 64.4 min | total 3.6 h
+Sat 05:06    round 1 collect 73/96 LF5                prog 0.46 rescues 3 labels 97 agree 0.33 goal 0 19.2 min | total 3.6 h
+Sat 05:07    round 1 collect 74/96 LF0                prog 1.00 rescues 3 labels 397 agree 0.33 goal 0 41.8 min | total 3.6 h
+Sat 05:10    round 1 collect 75/96 LE3                prog 0.89 rescues 3 labels 369 agree 0.13 goal 0 69.0 min | total 3.6 h
+Sat 05:16    round 1 collect 76/96 LF5                prog 0.24 rescues 3 labels 100 agree 0.20 goal 0 24.7 min | total 3.7 h
+Sat 05:17    round 1 collect 77/96 LF4                prog 0.96 rescues 3 labels 263 agree 0.45 goal 0 30.1 min | total 3.8 h
+Sat 05:19    round 1 collect 78/96 LF4                prog 0.96 rescues 3 labels 319 agree 0.40 goal 0 39.3 min | total 3.8 h
+Sat 05:23    round 1 collect 79/96 VanillaDome3       prog 0.60 rescues 3 labels 132 agree 0.39 goal 0 18.1 min | total 3.9 h
+Sat 05:25    round 1 collect 80/96 VanillaDome3       prog 0.60 rescues 3 labels 130 agree 0.45 goal 0 18.6 min | total 3.9 h
+Sat 05:26    round 1 collect 81/96 YoshiIsland2       prog 0.95 rescues 0 labels 242 agree 0.71 goal 1 10.3 min | total 3.9 h
+Sat 05:31    round 1 collect 82/96 LF6                prog 0.50 rescues 3 labels 210 agree 0.11 goal 0 39.4 min | total 4.0 h
+Sat 05:31    round 1 collect 83/96 YoshiIsland2       prog 0.95 rescues 1 labels 325 agree 0.52 goal 1 14.9 min | total 4.0 h
+Sat 05:33    round 1 collect 84/96 VanillaDome4       prog 0.14 rescues 3 labels 197 agree 0.31 goal 0 26.0 min | total 4.0 h
+Sat 05:36    round 1 collect 85/96 VanillaDome4       prog 0.14 rescues 3 labels 197 agree 0.31 goal 0 25.8 min | total 4.1 h
+Sat 05:37    round 1 collect 86/96 LFF                prog 0.86 rescues 3 labels 177 agree 0.20 goal 0 37.0 min | total 4.1 h
+Sat 05:38    round 1 collect 87/96 VanillaDome2       prog 0.19 rescues 3 labels 239 agree 0.19 goal 0 33.7 min | total 4.1 h
+Sat 05:40    round 1 collect 88/96 LF6                prog 0.50 rescues 3 labels 272 agree 0.15 goal 0 46.6 min | total 4.2 h
+Sat 05:41    round 1 collect 89/96 YoshiIsland3       prog 0.21 rescues 3 labels 124 agree 0.31 goal 0 21.4 min | total 4.2 h
+Sat 05:50    round 1 collect 90/96 LFF                prog 0.86 rescues 3 labels 309 agree 0.13 goal 0 49.8 min | total 4.3 h
+Sat 05:50    round 1 collect 91/96 YoshiIsland3       prog 0.08 rescues 3 labels 136 agree 0.24 goal 0 26.8 min | total 4.3 h
+Sat 05:52    round 1 collect 92/96 YoshiIsland4       prog 0.29 rescues 3 labels 154 agree 0.45 goal 0 25.9 min | total 4.4 h
+Sat 05:57    round 1 collect 93/96 VanillaDome1       prog 0.17 rescues 3 labels 381 agree 0.26 goal 0 55.0 min | total 4.4 h
+Sat 06:00    round 1 collect 94/96 VanillaDome1       prog 0.17 rescues 3 labels 400 agree 0.22 goal 0 59.4 min | total 4.5 h
+Sat 06:05    round 1 collect 95/96 VanillaDome2       prog 0.19 rescues 3 labels 442 agree 0.09 goal 0 61.6 min | total 4.6 h
+Sat 06:06    round 1 collect 96/96 YoshiIsland4       prog 0.28 rescues 3 labels 233 agree 0.36 goal 0 41.3 min | total 4.6 h
+Sat 06:06  model 1: observation streams for 306 DAgger episodes ...
+Sat 06:06  model 1: training on the GPU (log runs/smw/dagger_tf_f0/models/r1.log) ...
+Traceback (most recent call last):
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 170, in <module>
+    main()
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 136, in main
+    pol = ensure_model(r - 1)
+  File "/home/felix/Work/EchoMario/scripts/smw_dagger_tf.py", line 104, in ensure_model
+    subprocess.run([ROCM_PY, 'scripts/smw_transformer_train.py', '--data', str(base / 'data'),
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/felix/venvs/rocm/bin/python', 'scripts/smw_transformer_train.py', '--data', 'runs/smw/astar_v4_dev/data', 'runs/smw/dagger_tf_f0/data', '--iters', 'all', '--fold', '0', '--out', 'runs/smw/dagger_tf_f0/models', '--tag', 'r1', '--budget', '1000000']' returned non-zero exit status 1.

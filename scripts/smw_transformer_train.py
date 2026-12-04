@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from scipy import sparse
-from smw_transformer import GRID, TemporalTransformer
+from smw_transformer import CH, GRID, TemporalTransformer
 
 Q_CLIP = 32.0
 STREAM_KEY = 'v2_22x28_12_6'
@@ -84,13 +84,20 @@ def main() -> None:
             it = int(re.match(r'iter(\d+)_', f.name).group(1))
             if iters is None or it in iters:
                 files.append((f, it, d.parent / 'streams' / STREAM_KEY / f'{f.stem}.npz'))
-    # the grid takes only a few hundred distinct values (multiples of 1/64 and 1/24): one byte per cell through a
-    # codebook, half of fp16, so several times more steps fit on the GPU
-    book = {0.0}
+    # the grid takes few distinct values per channel (0/1 for 13 channels, a few hundred multiples of 1/64 and
+    # 1/24 for the last two): one byte per cell through a codebook per channel, half of fp16, so several times more
+    # steps fit on the GPU
+    books = [{0.0} for _ in range(CH)]
     for _, _, sp in files:
-        book.update(np.unique(sparse.load_npz(sp).tocsr()[:, :GRID].data).tolist())
-    book = np.array(sorted(book), np.float32)
-    assert len(book) <= 256, f'{len(book)} distinct grid values: too many for the uint8 codebook'
+        g = sparse.load_npz(sp).tocsr()[:, :GRID].tocoo()
+        for c in range(CH):
+            books[c].update(np.unique(g.data[g.col % CH == c]).tolist())
+    assert max(map(len, books)) <= 256, f'{[len(b) for b in books]} distinct grid values per channel: too many'
+    book = np.zeros((CH, 256), np.float32)
+    for c, b in enumerate(books):
+        b = sorted(b)
+        book[c, :len(b)], book[c, len(b):] = b, np.inf  # inf padding keeps every row sorted for searchsorted
+    cell_ch = np.arange(GRID) % CH
     grids, scals, gpos, start, Ys, deadly, labels, levels, teacher = [], [], [], [], [], [], [], [], []
     n = 0
     for f, it, sp in files:
@@ -99,8 +106,10 @@ def main() -> None:
         if len(S) == 0:
             continue
         obs = sparse.load_npz(sp).toarray().astype(np.float32)
-        code = np.searchsorted(book, obs[:, :GRID])
-        assert np.array_equal(book[code], obs[:, :GRID]), f'{f}: grid value outside the codebook'
+        code = np.empty((len(obs), GRID), np.int64)
+        for c in range(CH):
+            code[:, c::CH] = np.searchsorted(book[c], obs[:, c:GRID:CH])
+        assert np.array_equal(book[cell_ch, code], obs[:, :GRID]), f'{f}: grid value outside the codebook'
         grids.append(torch.from_numpy(code.astype(np.uint8)).to(dev))
         scals.append(torch.from_numpy(obs[:, GRID:].astype(np.float16)).to(dev))
         gpos.append(n + z['sample_pos'])
@@ -112,7 +121,8 @@ def main() -> None:
         teacher += [it == 0] * len(S)
         n += len(obs)
     XG, XS = torch.cat(grids), torch.cat(scals)
-    BOOK = torch.from_numpy(book).to(dev)
+    BOOK = torch.from_numpy(book.ravel()).to(dev)
+    OFF = torch.from_numpy(cell_ch * 256).to(dev)  # cell -> start of its channel's codebook
     del grids, scals
     gpos, start = np.concatenate(gpos), np.concatenate(start)
     Y, deadly, labels = np.concatenate(Ys), np.concatenate(deadly), np.concatenate(labels)
@@ -125,7 +135,7 @@ def main() -> None:
 
     def batch_x(idx: torch.Tensor) -> torch.Tensor:
         pos = torch.maximum(G[idx, None] - offs[None], S0[idx, None])
-        return torch.cat([BOOK[XG[pos].long()], XS[pos].float()], -1)
+        return torch.cat([BOOK[XG[pos].long() + OFF], XS[pos].float()], -1)
 
     rng = np.random.default_rng(a.fold)
     k = a.fold
