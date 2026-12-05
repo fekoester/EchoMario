@@ -100,7 +100,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     base = Path(a.base)
     m = np.load(base / 'student' / 'meta.npz')
-    levels = sorted(str(lv) for lv, f in zip(m['levels'], m['fold']) if int(f) != a.fold)
+    levels = sorted({str(lv) for lv, f in zip(m['levels'], m['fold']) if int(f) != a.fold})
     stop_at = None
     if a.until:
         now = dt.datetime.now()
