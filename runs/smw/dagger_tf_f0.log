@@ -172,4 +172,104 @@ Sat 07:31    round 2 collect 23/96 Forest4            prog 1.00 rescues 3 labels
 Sat 07:35    round 2 collect 24/96 Forest3            prog 0.33 rescues 3 labels 286 agree 0.29 goal 0 51.1 min | total 1.5 h
 Sat 07:42    round 2 collect 25/96 L0E                prog 1.00 rescues 3 labels 309 agree 0.35 goal 0 37.7 min | total 1.6 h
 Sat 07:45    round 2 collect 26/96 L10                prog 0.33 rescues 3 labels 175 agree 0.43 goal 0 33.2 min | total 1.6 h
-Sat 07:48    round 2 collect 27/96 
+Sat 07:48    round 2 collect 27/96 L0D                prog 0.96 rescues 3 labels 281 agree 0.39 goal 0 49.0 min | total 1.7 h
+Sat 07:48    round 2 collect 28/96 L11                prog 0.44 rescues 3 labels 226 agree 0.35 goal 0 27.9 min | total 1.7 h
+Sat 07:50    round 2 collect 29/96 L0B                prog 0.45 rescues 3 labels 290 agree 0.20 goal 0 58.7 min | total 1.7 h
+Sat 07:50    round 2 collect 30/96 L10                prog 0.33 rescues 3 labels 175 agree 0.45 goal 0 35.6 min | total 1.7 h
+Sat 07:52    round 2 collect 31/96 L13                prog 0.26 rescues 3 labels 145 agree 0.32 goal 0 26.2 min | total 1.7 h
+Sat 07:54    round 2 collect 32/96 L0E                prog 1.00 rescues 3 labels 351 agree 0.29 goal 0 50.3 min | total 1.8 h
+Sat 07:59    round 2 collect 33/96 L14                prog 0.81 rescues 3 labels 268 agree 0.45 goal 0 29.1 min | total 1.9 h
+Sat 08:01    round 2 collect 34/96 L13                prog 0.25 rescues 3 labels 201 agree 0.59 goal 0 39.5 min | total 1.9 h
+Sat 08:02    round 2 collect 35/96 L14                prog 0.81 rescues 3 labels 230 agree 0.53 goal 0 33.9 min | total 1.9 h
+Sat 08:05    round 2 collect 36/96 L17                prog 0.56 rescues 3 labels 127 agree 0.36 goal 0 23.0 min | total 2.0 h
+Sat 08:06    round 2 collect 37/96 L0D                prog 0.96 rescues 3 labels 397 agree 0.45 goal 0 62.6 min | total 2.0 h
+Sat 08:06    round 2 collect 38/96 L19                prog 0.30 rescues 3 labels 164 agree 0.43 goal 0 21.1 min | total 2.0 h
+Sat 08:11    round 2 collect 39/96 L4C                prog 0.48 rescues 3 labels 144 agree 0.72 goal 0 10.3 min | total 2.1 h
+Sat 08:13    round 2 collect 40/96 L15                prog 0.93 rescues 3 labels 259 agree 0.31 goal 0 41.8 min | total 2.1 h
+Sat 08:16    round 2 collect 41/96 L4C                prog 0.59 rescues 3 labels 178 agree 0.70 goal 0 14.4 min | total 2.1 h
+Sat 08:17    round 2 collect 42/96 L19                prog 0.48 rescues 3 labels 233 agree 0.37 goal 0 29.7 min | total 2.2 h
+Sat 08:21    round 2 collect 43/96 L4A                prog 0.32 rescues 3 labels 212 agree 0.33 goal 0 21.3 min | total 2.2 h
+Sat 08:21    round 2 collect 44/96 L17                prog 1.00 rescues 3 labels 241 agree 0.25 goal 0 45.9 min | total 2.2 h
+Sat 08:24    round 2 collect 45/96 L1C                prog 0.53 rescues 3 labels 171 agree 0.33 goal 0 34.3 min | total 2.3 h
+Sat 08:28    round 2 collect 46/96 L1C                prog 0.60 rescues 3 labels 186 agree 0.22 goal 0 39.5 min | total 2.3 h
+Sat 08:29    round 2 collect 47/96 L22                prog 0.52 rescues 3 labels 270 agree 0.48 goal 0 39.5 min | total 2.4 h
+Sat 08:32    round 2 collect 48/96 L51                prog 0.30 rescues 3 labels 159 agree 0.35 goal 0 19.4 min | total 2.4 h
+Sat 08:32    round 2 collect 49/96 L51                prog 0.25 rescues 3 labels 139 agree 0.37 goal 0 15.8 min | total 2.4 h
+Sat 08:32    round 2 collect 50/96 L4F                prog 0.29 rescues 3 labels 121 agree 0.16 goal 0 26.8 min | total 2.4 h
+Sat 08:35    round 2 collect 51/96 L22                prog 0.52 rescues 3 labels 270 agree 0.48 goal 0 42.5 min | total 2.5 h
+Sat 08:36    round 2 collect 52/96 L4A                prog 0.45 rescues 3 labels 318 agree 0.30 goal 0 41.4 min | total 2.5 h
+Sat 08:44    round 2 collect 53/96 L15                prog 1.00 rescues 3 labels 475 agree 0.30 goal 0 73.4 min | total 2.6 h
+Sat 08:46    round 2 collect 54/96 L59                prog 0.27 rescues 3 labels 134 agree 0.37 goal 0 25.3 min | total 2.6 h
+Sat 08:46    round 2 collect 55/96 L59                prog 0.27 rescues 3 labels 141 agree 0.37 goal 0 28.8 min | total 2.6 h
+Sat 08:47    round 2 collect 56/96 L4F                prog 0.30 rescues 3 labels 202 agree 0.52 goal 0 41.5 min | total 2.7 h
+Sat 08:54    round 2 collect 57/96 LE1                prog 1.00 rescues 3 labels 268 agree 0.40 goal 0 29.9 min | total 2.8 h
+Sat 09:04    round 2 collect 58/96 LE1                prog 1.00 rescues 3 labels 341 agree 0.34 goal 0 42.9 min | total 2.9 h
+Sat 09:05    round 2 collect 59/96 L50                prog 0.28 rescues 3 labels 281 agree 0.31 goal 0 58.7 min | total 3.0 h
+Sat 09:10    round 2 collect 60/96 LF0                prog 0.99 rescues 3 labels 259 agree 0.46 goal 0 22.7 min | total 3.0 h
+Sat 09:15    round 2 collect 61/96 LF0                prog 0.98 rescues 3 labels 240 agree 0.36 goal 0 20.9 min | total 3.1 h
+Sat 09:16    round 2 collect 62/96 L50                prog 0.27 rescues 3 labels 329 agree 0.22 goal 0 64.2 min | total 3.1 h
+Sat 09:17    round 2 collect 63/96 LF1                prog 1.00 rescues 3 labels 145 agree 0.54 goal 0 12.2 min | total 3.2 h
+Sat 09:21    round 2 collect 64/96 LE5                prog 0.92 rescues 3 labels 334 agree 0.02 goal 0 48.9 min | total 3.2 h
+Sat 09:25    round 2 collect 65/96 LF1                prog 1.00 rescues 3 labels 259 agree 0.37 goal 0 21.0 min | total 3.3 h
+Sat 09:26    round 2 collect 66/96 LEA                prog 1.00 rescues 3 labels 208 agree 0.32 goal 0 40.0 min | total 3.3 h
+Sat 09:27    round 2 collect 67/96 LE5                prog 0.92 rescues 3 labels 334 agree 0.02 goal 0 52.7 min | total 3.3 h
+Sat 09:28    round 2 collect 68/96 LE2                prog 1.00 rescues 3 labels 303 agree 0.21 goal 0 59.0 min | total 3.3 h
+Sat 09:32    round 2 collect 69/96 LE3                prog 0.89 rescues 3 labels 315 agree 0.14 goal 0 60.3 min | total 3.4 h
+Sat 09:33    round 2 collect 70/96 LE3                prog 0.89 rescues 3 labels 315 agree 0.14 goal 0 60.3 min | total 3.4 h
+Sat 09:35    round 2 collect 71/96 LE2                prog 1.00 rescues 3 labels 322 agree 0.32 goal 0 67.4 min | total 3.5 h
+Sat 09:37    round 2 collect 72/96 LF5                prog 0.72 rescues 3 labels 115 agree 0.27 goal 0 21.3 min | total 3.5 h
+Sat 09:41    round 2 collect 73/96 LE6                prog 1.00 rescues 3 labels 323 agree 0.17 goal 0 65.1 min | total 3.6 h
+Sat 09:43    round 2 collect 74/96 LEA                prog 1.00 rescues 3 labels 292 agree 0.15 goal 0 56.6 min | total 3.6 h
+Sat 09:47    round 2 collect 75/96 LF5                prog 0.65 rescues 3 labels 135 agree 0.34 goal 0 30.2 min | total 3.7 h
+Sat 09:49    round 2 collect 76/96 LE6                prog 1.00 rescues 3 labels 323 agree 0.17 goal 0 64.6 min | total 3.7 h
+Sat 09:52    round 2 collect 77/96 LF4                prog 0.96 rescues 3 labels 456 agree 0.47 goal 0 41.9 min | total 3.7 h
+Sat 09:56    round 2 collect 78/96 LF4                prog 0.96 rescues 3 labels 434 agree 0.50 goal 0 41.1 min | total 3.8 h
+Sat 10:03    round 2 collect 79/96 VanillaDome3       prog 0.71 rescues 3 labels 151 agree 0.46 goal 0 22.3 min | total 3.9 h
+Sat 10:04    round 2 collect 80/96 YoshiIsland2       prog 0.95 rescues 1 labels 312 agree 0.49 goal 1 15.2 min | total 3.9 h
+Sat 10:05    round 2 collect 81/96 VanillaDome4       prog 0.08 rescues 3 labels 115 agree 0.30 goal 0 22.2 min | total 4.0 h
+Sat 10:07    round 2 collect 82/96 YoshiIsland2       prog 0.95 rescues 1 labels 318 agree 0.52 goal 1 14.8 min | total 4.0 h
+Sat 10:10    round 2 collect 83/96 VanillaDome3       prog 1.00 rescues 3 labels 231 agree 0.38 goal 0 33.1 min | total 4.0 h
+Sat 10:11    round 2 collect 84/96 VanillaDome1       prog 0.17 rescues 3 labels 262 agree 0.26 goal 0 43.2 min | total 4.1 h
+Sat 10:11    round 2 collect 85/96 LFF                prog 0.86 rescues 3 labels 248 agree 0.22 goal 0 45.6 min | total 4.1 h
+Sat 10:12    round 2 collect 86/96 LFF                prog 0.86 rescues 3 labels 290 agree 0.30 goal 0 45.1 min | total 4.1 h
+Sat 10:14    round 2 collect 87/96 VanillaDome1       prog 0.17 rescues 3 labels 277 agree 0.29 goal 0 41.3 min | total 4.1 h
+Sat 10:22    round 2 collect 88/96 VanillaDome4       prog 0.17 rescues 3 labels 216 agree 0.25 goal 0 34.7 min | total 4.2 h
+Sat 10:22    round 2 collect 89/96 VanillaDome2       prog 0.19 rescues 3 labels 374 agree 0.34 goal 0 49.9 min | total 4.3 h
+Sat 10:23    round 2 collect 90/96 VanillaDome2       prog 0.19 rescues 3 labels 290 agree 0.44 goal 0 47.6 min | total 4.3 h
+Sat 10:27    round 2 collect 91/96 LF6                prog 0.50 rescues 3 labels 366 agree 0.14 goal 0 65.9 min | total 4.3 h
+Sat 10:28    round 2 collect 92/96 LF6                prog 0.50 rescues 3 labels 359 agree 0.11 goal 0 63.8 min | total 4.3 h
+Sat 10:31    round 2 collect 93/96 YoshiIsland4       prog 0.37 rescues 3 labels 164 agree 0.42 goal 0 26.3 min | total 4.4 h
+Sat 10:36    round 2 collect 94/96 YoshiIsland4       prog 0.43 rescues 3 labels 205 agree 0.35 goal 0 32.6 min | total 4.5 h
+Sat 10:39    round 2 collect 95/96 YoshiIsland3       prog 0.06 rescues 3 labels 243 agree 0.22 goal 0 43.4 min | total 4.5 h
+Sat 10:44    round 2 collect 96/96 YoshiIsland3       prog 0.06 rescues 3 labels 243 agree 0.22 goal 0 41.1 min | total 4.6 h
+Sat 10:44  model 2: observation streams for 402 DAgger episodes ...
+Sat 10:45  model 2: training on the GPU (log runs/smw/dagger_tf_f0/models/r2.log) ...
+Sat 11:03  model 2: 101115 training decisions, val 0.792, held-out teacher runs 0.5908; playing alone ...
+Sat 11:03  MODEL 2: held-out levels prog 0.138 goal 0.0 died 0.875 | training levels prog 0.283 goal 0.0 died 0.854
+  model | DAgger decisions | val q | held-out q | PLAY held-out prog goal died | training levels prog goal died
+      0 |            54424 | 0.827 |      0.625 |                0.136 0.00 1.00 |                0.336 0.02 0.85
+      1 |            77872 | 0.806 |      0.595 |                0.157 0.00 0.94 |                0.313 0.00 0.83
+      2 |           101115 | 0.792 |      0.591 |                0.138 0.00 0.88 |                0.283 0.00 0.85
+Sat 11:03  round 3: collecting 96 episodes with model 2 driving, 15 workers ...
+Sat 11:20    round 3 collect 1/96 ChocolateIsland1   prog 0.19 rescues 3 labels 126 agree 0.27 goal 0 17.2 min | total 5.2 h
+Sat 11:21    round 3 collect 2/96 ChocolateIsland1   prog 0.29 rescues 3 labels 147 agree 0.39 goal 0 17.5 min | total 5.2 h
+Sat 11:23    round 3 collect 3/96 DonutPlains1       prog 0.67 rescues 3 labels 209 agree 0.49 goal 0 19.8 min | total 5.3 h
+Sat 11:23    round 3 collect 4/96 DonutPlains4       prog 0.33 rescues 3 labels 131 agree 0.40 goal 0 20.2 min | total 5.3 h
+Sat 11:25    round 3 collect 5/96 DonutPlains5       prog 0.18 rescues 3 labels 143 agree 0.49 goal 0 21.4 min | total 5.3 h
+Sat 11:27    round 3 collect 6/96 DonutPlains1       prog 0.74 rescues 3 labels 255 agree 0.51 goal 0 23.9 min | total 5.3 h
+Sat 11:27    round 3 collect 7/96 Forest1            prog 0.34 rescues 3 labels 152 agree 0.45 goal 0 23.9 min | total 5.3 h
+Sat 11:28    round 3 collect 8/96 Forest2            prog 0.20 rescues 3 labels 239 agree 0.33 goal 0 24.6 min | total 5.3 h
+Sat 11:28    round 3 collect 9/96 DonutPlains2       prog 0.28 rescues 3 labels 296 agree 0.15 goal 0 24.7 min | total 5.3 h
+Sat 11:28    round 3 collect 10/96 Forest2            prog 0.16 rescues 3 labels 242 agree 0.33 goal 0 24.8 min | total 5.3 h
+Sat 11:35    round 3 collect 11/96 DonutPlains4       prog 0.46 rescues 3 labels 174 agree 0.40 goal 0 31.7 min | total 5.5 h
+Sat 11:36    round 3 collect 12/96 DonutPlains5       prog 0.46 rescues 3 labels 250 agree 0.32 goal 0 33.0 min | total 5.5 h
+Sat 11:40    round 3 collect 13/96 Forest4            prog 0.20 rescues 3 labels 151 agree 0.24 goal 0 18.9 min | total 5.5 h
+Sat 11:42    round 3 collect 14/96 Forest1            prog 0.34 rescues 3 labels 208 agree 0.38 goal 0 39.1 min | total 5.6 h
+Sat 11:51    round 3 collect 15/96 Forest4            prog 0.26 rescues 3 labels 198 agree 0.27 goal 0 28.3 min | total 5.7 h
+Sat 11:54    round 3 collect 16/96 Forest3            prog 0.33 rescues 3 labels 317 agree 0.26 goal 0 51.0 min | total 5.8 h
+Sat 11:55    round 3 collect 17/96 Forest5            prog 0.28 rescues 3 labels 138 agree 0.32 goal 0 31.7 min | total 5.8 h
+Sat 11:55    round 3 collect 18/96 DonutPlains2       prog 0.65 rescues 3 labels 636 agree 0.23 goal 0 52.0 min | total 5.8 h
+Sat 12:00    round 3 collect 19/96 L0B                prog 0.54 rescues 3 labels 220 agree 0.32 goal 0 31.8 min | total 5.9 h
+Sat 12:07    round 3 collect 20/96 L0E                prog 0.96 rescues 3 labels 290 agree 0.33 goal 0 30.7 min | total 6.0 h
+Sat 12:11    round 3 collect 21/96 L11                prog 0.16 rescues 3 labels 105 agree 0.35 goal 0 16.3 min | total 6.1 h
+Sat 12:13  round 3: collecting 75 episodes with model 2 driving, 15 workers ...
