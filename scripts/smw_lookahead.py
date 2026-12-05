@@ -77,9 +77,14 @@ def rollout(env: SMWEnv, pol, first: int, obs: np.ndarray, horizon: int) -> tupl
     return 1, horizon, env.track.max_x - x0
 
 
-def choose(env: SMWEnv, pol, obs: np.ndarray, k: int, horizon: int, stats: dict) -> int:
+def choose(env: SMWEnv, pol, obs: np.ndarray, k: int, horizon: int, stats: dict, select: str = 'first',
+           stuck: int = 30) -> int:
     v = pol.values(obs)
     order = [int(a) for a in np.argsort(-v)[:k]]
+    # 'first': play the first of the student's buttons that survives. 'best': try all k, play the one that survives
+    # and gains most ground. 'stuck': 'first', but 'best' once Mario has made no progress for ``stuck`` steps.
+    full = select == 'best' or (select == 'stuck' and env.track.since_progress >= stuck)
+    stats['full'] = stats.get('full', 0) + int(full)
     state, through = env.get_sim_state(), env.through_exits
     hist = None if pol.hist is None else pol.hist.copy()
     env.through_exits = False  # a door in the rollout ends it (counts as good); no room change inside a rollout
@@ -90,21 +95,22 @@ def choose(env: SMWEnv, pol, obs: np.ndarray, k: int, horizon: int, stats: dict)
         if hist is not None:
             pol.hist = hist.copy()
         stats['rollouts'] += 1
-        if out >= 1:
+        if out >= 1 and not full:
             best, best_key = a, None
             stats['override'] += int(i > 0)
             break
-        key = (alive, gain)
+        key = (out >= 1, gain, alive) if full else (alive, gain)
         if best_key is None or key > best_key:
             best, best_key = a, key
     else:
-        stats['all_dead'] += 1
+        stats['all_dead'] += int(not best_key[0]) if full else 1
+        stats['override'] += int(full and best != order[0])
     env.through_exits = through
     return best
 
 
 def episode(arg) -> dict:
-    wpath, policy, level, noop, cfg, k, horizon, max_steps, part = arg
+    wpath, policy, level, noop, cfg, k, horizon, max_steps, part, select = arg
     if policy == 'hop':
         pol = Hop()
     else:
@@ -124,7 +130,7 @@ def episode(arg) -> dict:
         obs = np.asarray(obs[:OBS], np.float32)
         pol.observe(obs)
         if step % DECIDE == 0:
-            a = choose(env, pol, obs, k, horizon, stats) if k > 0 else int(np.argmax(pol.values(obs)))
+            a = choose(env, pol, obs, k, horizon, stats, select) if k > 0 else int(np.argmax(pol.values(obs)))
             stats['decisions'] += 1
         room = env.room
         obs, _r, te, tr, info = env.step(a)
@@ -145,6 +151,9 @@ def main() -> None:
     p.add_argument('--policy', default='student', choices=['student', 'hop'])
     p.add_argument('--k', type=int, default=3, help='buttons tried per decision (0: no lookahead)')
     p.add_argument('--horizon', type=int, default=32, help='rollout length in steps (30 = 1 s)')
+    p.add_argument('--select', default='first', choices=['first', 'stuck', 'best'],
+                   help="first: first surviving button; best: try all k, most ground gained; stuck: first, best when "
+                        "no progress for 1 s")
     p.add_argument('--fold', type=int, default=0)
     p.add_argument('--base', default='runs/smw/astar_v4_dev')
     p.add_argument('--workers', type=int, default=5)
@@ -163,8 +172,8 @@ def main() -> None:
         part = 'test' if fold_of[lv] == a.fold else 'train'
         if part in a.parts.split(','):
             for n in ([0, 20] if part == 'test' else [0]):
-                jobs.append((a.weights, a.policy, lv, n, cfg, a.k, a.horizon, a.max_steps, part))
-    print(f'{a.tag}: {len(jobs)} episodes on {a.workers} workers (k {a.k}, horizon {a.horizon}, {a.policy})', flush=True)
+                jobs.append((a.weights, a.policy, lv, n, cfg, a.k, a.horizon, a.max_steps, part, a.select))
+    print(f'{a.tag}: {len(jobs)} episodes on {a.workers} workers (k {a.k}, horizon {a.horizon}, {a.policy}, select {a.select})', flush=True)
     rows, t0 = [], time.time()
     with mp.get_context('fork').Pool(a.workers, maxtasksperchild=4) as pool:
         for r in pool.imap_unordered(episode, jobs, chunksize=1):
@@ -181,7 +190,7 @@ def main() -> None:
         summ[part]['n'] = len(rs)
         print(f"{a.tag} {part}: prog {summ[part]['progress']} goal {summ[part]['goal']} died {summ[part]['died']} "
               f"(n {len(rs)})", flush=True)
-    (out / f'{a.tag}.summary.json').write_text(json.dumps({'k': a.k, 'horizon': a.horizon, 'policy': a.policy,
+    (out / f'{a.tag}.summary.json').write_text(json.dumps({'k': a.k, 'horizon': a.horizon, 'policy': a.policy, 'select': a.select,
                                                            'weights': a.weights, **summ}, indent=1))
 
 
