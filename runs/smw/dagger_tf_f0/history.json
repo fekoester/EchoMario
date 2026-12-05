@@ -158,5 +158,45 @@
    "died": 0.896,
    "n": 48
   }
+ },
+ {
+  "round": 4,
+  "time": "2026-12-05 21:41",
+  "decisions": {
+   "train": 145655,
+   "val": 4459,
+   "heldout": 5923
+  },
+  "val": {
+   "quality": 0.8273,
+   "deadly": 0.1014,
+   "deadly_avoidable": 0.0395,
+   "agree": 0.4698
+  },
+  "heldout_offline": {
+   "quality": 0.5692,
+   "deadly": 0.1329,
+   "deadly_avoidable": 0.1235,
+   "agree": 0.3453
+  },
+  "train_fit": {
+   "quality": 0.8998,
+   "deadly": 0.0784,
+   "deadly_avoidable": 0.0174,
+   "agree": 0.5496
+  },
+  "epochs": 18,
+  "test": {
+   "progress": 0.148,
+   "goal": 0.0,
+   "died": 0.875,
+   "n": 32
+  },
+  "train": {
+   "progress": 0.304,
+   "goal": 0.0,
+   "died": 0.854,
+   "n": 48
+  }
  }
 ]
