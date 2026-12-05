@@ -465,3 +465,25 @@ Sat 21:41  MODEL 4: held-out levels prog 0.148 goal 0.0 died 0.875 | training le
       3 |           123058 | 0.818 |      0.577 |                0.189 0.00 0.94 |                0.314 0.02 0.90
       4 |           145655 | 0.827 |      0.569 |                0.148 0.00 0.88 |                0.304 0.00 0.85
 Sat 21:41  round 5: collecting 96 episodes with model 4 driving, 15 workers ...
+Sat 21:51    round 5 collect 1/96 DonutPlains2       prog 0.24 rescues 3 labels 199 agree 0.23 goal 0 10.0 min | total 9.6 h
+Sat 21:58    round 5 collect 2/96 DonutPlains2       prog 0.36 rescues 3 labels 325 agree 0.27 goal 0 16.6 min | total 9.7 h
+Sat 22:00    round 5 collect 3/96 Forest2            prog 0.16 rescues 3 labels 151 agree 0.36 goal 0 18.7 min | total 9.8 h
+Sat 22:01    round 5 collect 4/96 Forest1            prog 0.38 rescues 3 labels 163 agree 0.39 goal 0 19.8 min | total 9.8 h
+Sat 22:07    round 5 collect 5/96 DonutPlains1       prog 0.92 rescues 3 labels 283 agree 0.60 goal 0 25.6 min | total 9.9 h
+Sat 22:08    round 5 collect 6/96 DonutPlains5       prog 0.18 rescues 3 labels 162 agree 0.51 goal 0 27.2 min | total 9.9 h
+Sat 22:09    round 5 collect 7/96 DonutPlains5       prog 0.18 rescues 3 labels 162 agree 0.52 goal 0 27.4 min | total 9.9 h
+Sat 22:11    round 5 collect 8/96 DonutPlains4       prog 0.46 rescues 3 labels 173 agree 0.45 goal 0 29.3 min | total 10.0 h
+Sat 22:13    round 5 collect 9/96 ChocolateIsland1   prog 0.56 rescues 3 labels 251 agree 0.47 goal 0 31.8 min | total 10.0 h
+Sat 22:14    round 5 collect 10/96 Forest1            prog 0.65 rescues 3 labels 212 agree 0.50 goal 0 32.4 min | total 10.0 h
+Sat 22:17    round 5 collect 11/96 DonutPlains4       prog 0.40 rescues 3 labels 203 agree 0.34 goal 0 35.4 min | total 10.1 h
+Sat 22:17    round 5 collect 12/96 DonutPlains1       prog 0.86 rescues 3 labels 320 agree 0.47 goal 0 36.0 min | total 10.1 h
+Sat 22:25    round 5 collect 13/96 Forest3            prog 0.18 rescues 3 labels 259 agree 0.26 goal 0 43.9 min | total 10.2 h
+Sat 22:26    round 5 collect 14/96 Forest4            prog 1.00 rescues 3 labels 253 agree 0.65 goal 0 26.5 min | total 10.2 h
+Sat 22:29    round 5 collect 15/96 Forest5            prog 0.44 rescues 3 labels 160 agree 0.40 goal 0 22.3 min | total 10.3 h
+Sat 22:31    round 5 collect 16/96 Forest5            prog 0.44 rescues 3 labels 179 agree 0.50 goal 0 29.9 min | total 10.3 h
+Sat 22:31    round 5 collect 17/96 L01                prog 0.69 rescues 3 labels 149 agree 0.60 goal 0 22.5 min | total 10.3 h
+Sat 22:34    round 5 collect 18/96 L01                prog 0.78 rescues 3 labels 164 agree 0.30 goal 0 25.4 min | total 10.3 h
+Sat 22:36    round 5 collect 19/96 L0B                prog 0.56 rescues 3 labels 161 agree 0.47 goal 0 22.7 min | total 10.4 h
+Sat 22:36    round 5 collect 20/96 Forest4            prog 1.00 rescues 3 labels 320 agree 0.58 goal 0 38.6 min | total 10.4 h
+Sat 22:45    round 5 collect 21/96 L0B                prog 0.45 rescues 3 labels 224 agree 0.32 goal 0 34.3 min | total 10.5 h
+Sat 22:45    round 5 collect 22/96 ChocolateIsland1   prog 0.10 rescues 3 labels 336 agree 0.21 goal 0 63.8 min | total 10.5 h
