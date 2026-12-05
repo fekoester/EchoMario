@@ -1,0 +1,20 @@
+{
+ "k": 10,
+ "horizon": 120,
+ "policy": "student",
+ "select": "stuck",
+ "stuck": 15,
+ "weights": "runs/smw/ppo_f0/ppo_u2050_fold0.npz",
+ "test": {
+  "progress": 0.531,
+  "goal": 0.062,
+  "died": 0.344,
+  "n": 32
+ },
+ "train": {
+  "progress": 0.726,
+  "goal": 0.146,
+  "died": 0.104,
+  "n": 48
+ }
+}
