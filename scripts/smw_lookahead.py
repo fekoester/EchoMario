@@ -110,7 +110,7 @@ def choose(env: SMWEnv, pol, obs: np.ndarray, k: int, horizon: int, stats: dict,
 
 
 def episode(arg) -> dict:
-    wpath, policy, level, noop, cfg, k, horizon, max_steps, part, select = arg
+    wpath, policy, level, noop, cfg, k, horizon, max_steps, part, select, stuck = arg
     if policy == 'hop':
         pol = Hop()
     else:
@@ -130,7 +130,7 @@ def episode(arg) -> dict:
         obs = np.asarray(obs[:OBS], np.float32)
         pol.observe(obs)
         if step % DECIDE == 0:
-            a = choose(env, pol, obs, k, horizon, stats, select) if k > 0 else int(np.argmax(pol.values(obs)))
+            a = choose(env, pol, obs, k, horizon, stats, select, stuck) if k > 0 else int(np.argmax(pol.values(obs)))
             stats['decisions'] += 1
         room = env.room
         obs, _r, te, tr, info = env.step(a)
@@ -154,6 +154,7 @@ def main() -> None:
     p.add_argument('--select', default='first', choices=['first', 'stuck', 'best'],
                    help="first: first surviving button; best: try all k, most ground gained; stuck: first, best when "
                         "no progress for 1 s")
+    p.add_argument('--stuck', type=int, default=30, help="steps without progress before 'stuck' tries all buttons")
     p.add_argument('--fold', type=int, default=0)
     p.add_argument('--base', default='runs/smw/astar_v4_dev')
     p.add_argument('--workers', type=int, default=5)
@@ -172,7 +173,7 @@ def main() -> None:
         part = 'test' if fold_of[lv] == a.fold else 'train'
         if part in a.parts.split(','):
             for n in ([0, 20] if part == 'test' else [0]):
-                jobs.append((a.weights, a.policy, lv, n, cfg, a.k, a.horizon, a.max_steps, part, a.select))
+                jobs.append((a.weights, a.policy, lv, n, cfg, a.k, a.horizon, a.max_steps, part, a.select, a.stuck))
     print(f'{a.tag}: {len(jobs)} episodes on {a.workers} workers (k {a.k}, horizon {a.horizon}, {a.policy}, select {a.select})', flush=True)
     rows, t0 = [], time.time()
     with mp.get_context('fork').Pool(a.workers, maxtasksperchild=4) as pool:
@@ -190,7 +191,7 @@ def main() -> None:
         summ[part]['n'] = len(rs)
         print(f"{a.tag} {part}: prog {summ[part]['progress']} goal {summ[part]['goal']} died {summ[part]['died']} "
               f"(n {len(rs)})", flush=True)
-    (out / f'{a.tag}.summary.json').write_text(json.dumps({'k': a.k, 'horizon': a.horizon, 'policy': a.policy, 'select': a.select,
+    (out / f'{a.tag}.summary.json').write_text(json.dumps({'k': a.k, 'horizon': a.horizon, 'policy': a.policy, 'select': a.select, 'stuck': a.stuck,
                                                            'weights': a.weights, **summ}, indent=1))
 
 
