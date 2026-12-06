@@ -1,0 +1,4 @@
+00:45 prior 2: test: wm prog 0.211 goal 0.000 died 0.781 (n 32) train: wm prog 0.260 goal 0.000 died 0.479 (n 48) 
+00:49 prior 8: test: wm prog 0.235 goal 0.031 died 0.938 (n 32) train: wm prog 0.312 goal 0.021 died 0.771 (n 48) 
+00:53 prior 30: test: wm prog 0.174 goal 0.000 died 0.969 (n 32) train: wm prog 0.412 goal 0.021 died 0.729 (n 48) 
+00:56 prior 1000: test: wm prog 0.181 goal 0.000 died 0.969 (n 32) train: wm prog 0.327 goal 0.021 died 0.792 (n 48) 
