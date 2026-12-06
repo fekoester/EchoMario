@@ -110,8 +110,8 @@ def main() -> None:
         for c in range(CH):
             code[:, c::CH] = np.searchsorted(book[c], obs[:, c:GRID:CH])
         assert np.array_equal(book[cell_ch, code], obs[:, :GRID]), f'{f}: grid value outside the codebook'
-        grids.append(torch.from_numpy(code.astype(np.uint8)).to(dev))
-        scals.append(torch.from_numpy(obs[:, GRID:].astype(np.float16)).to(dev))
+        grids.append(torch.from_numpy(code.astype(np.uint8)))
+        scals.append(torch.from_numpy(obs[:, GRID:].astype(np.float16)))
         gpos.append(n + z['sample_pos'])
         start.append(np.full(len(S), n))
         Ys.append(q_targets(S))
@@ -120,10 +120,11 @@ def main() -> None:
         levels += [str(z['level'])] * len(S)
         teacher += [it == 0] * len(S)
         n += len(obs)
-    XG, XS = torch.cat(grids), torch.cat(scals)
+    XG, XS = torch.cat(grids), torch.cat(scals)  # joined on the CPU: on the GPU the join needs twice the memory
+    del grids, scals
+    XG, XS = XG.to(dev), XS.to(dev)
     BOOK = torch.from_numpy(book.ravel()).to(dev)
     OFF = torch.from_numpy(cell_ch * 256).to(dev)  # cell -> start of its channel's codebook
-    del grids, scals
     gpos, start = np.concatenate(gpos), np.concatenate(start)
     Y, deadly, labels = np.concatenate(Ys), np.concatenate(deadly), np.concatenate(labels)
     levels, teacher = np.array(levels), np.array(teacher)
