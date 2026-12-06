@@ -18,6 +18,13 @@ Frames are stored compactly and losslessly: per cell the bit pattern of the 13 b
 always have at most one), the sprite speed channels as the game's integers (vx * 48, vy * 64, int8), and the 19
 scalars (fp16): ~1.9 KB per frame instead of 37 KB dense float32.
 
+Mutated levels (--mutate): instead of replaying teacher runs, each job plays a seeded variation of a training level
+(smw_env.mutate_level: new pits, walls, steps and enemies) driven by the student + emulator lookahead
+(smw_lookahead.choose, k 10, horizon 120, stuck 15; a random one of the student's top 3 buttons in 3 % of the
+decisions), branching 8 sticky random plans every 2nd decision (kind 3). The lookahead is
+only the data driver here; the world model never sees it. Endless new situations on the training levels, while the
+held-out levels stay unseen.
+
 Output: <out>/<part>/<level>~<run>_<n>.npz, see save(). Runs until --until (HH:MM) or a file <out>/STOP.
 
     PYTHONPATH=scripts .venv/bin/python scripts/smw_wm_collect.py --fold 0 --part train --workers 15 --until 23:00
@@ -183,6 +190,48 @@ def job(arg):
             'minutes': round((time.perf_counter() - t0) / 60, 1)}
 
 
+def job_mutated(arg):
+    level, mutate, noop, cfg, wpath, seed, out_path = arg
+    from smw_lookahead import choose  # noqa: PLC0415
+    rng = np.random.default_rng(seed)
+    zz = np.load(wpath, allow_pickle=True)
+    pol = TransformerPolicy({n[2:]: zz[n] for n in zz.files if n.startswith('w:')}, json.loads(str(zz['kw'])))
+    env = SMWEnv(level, max_steps=3600, **grid_kwargs(cfg))
+    env.through_exits = True
+    obs, info = env.reset(options={'mutate': mutate})
+    env.set_render(False)
+    for _ in range(noop):
+        obs, *_ = env.step(0)
+    env.track.steps = env.track.since_progress = 0
+    pol.reset()
+    rec = Recorder()
+    t0 = time.perf_counter()
+    ctx: list[int] = []
+    stats = {'rollouts': 0, 'override': 0, 'all_dead': 0}
+    a, t = 0, 0
+    while True:
+        obs = np.asarray(obs[:OBS], np.float32)
+        pol.observe(obs)
+        if t % DECIDE == 0:
+            ctx.append(rec.frame(obs))
+            if (t // DECIDE) % BRANCH_EVERY == 0:
+                env.through_exits = False
+                rec.branch(env, ctx, [sticky_plan(rng) for _ in range(N_PLANS)], 3)
+                env.through_exits = True
+            if rng.random() < 0.03:
+                a = int(rng.choice(np.argsort(-pol.values(obs))[:3]))
+            else:
+                a = choose(env, pol, obs, 10, 120, stats, 'stuck', 15)
+        obs, _r, te, tr, info = env.step(a)
+        t += 1
+        if te or tr:
+            break
+    env.close()
+    n = rec.save(out_path, level=level, source=f'mutate{mutate}', detours=0)
+    return {'name': out_path.name, 'level': f'{level}/m{mutate}', 'branches': n, 'frames': len(rec.pat),
+            'detours': 0, 'progress': float(info['progress']), 'minutes': round((time.perf_counter() - t0) / 60, 1)}
+
+
 def detour(env: SMWEnv, pol, rec: Recorder, ctx: list[int], obs: np.ndarray, rng: np.random.Generator) -> None:
     """The student (+ 20 % random buttons) plays up to 40 decisions from here, branching every 2nd decision; then the
     game and the student's history are restored."""
@@ -217,9 +266,11 @@ def main() -> None:
     p.add_argument('--workers', type=int, default=15)
     p.add_argument('--detour', type=float, default=0.04, help='probability per path decision of a student detour')
     p.add_argument('--max-jobs', type=int, default=0, help='0: no limit (sources are cycled)')
+    p.add_argument('--mutate', action='store_true', help='seeded variations of the training levels, lookahead driver')
     p.add_argument('--until', default='23:59')
     a = p.parse_args()
     base, out = Path(a.base), Path(a.out)
+    assert not (a.mutate and a.part == 'test'), 'mutated held-out levels would leak them into training'
     cfg = json.loads((base / 'results.json').read_text())['config']
     (out / a.part).mkdir(parents=True, exist_ok=True)
     m = np.load(base / 'student' / 'meta.npz')
@@ -241,7 +292,13 @@ def main() -> None:
     run_id = int(time.time()) % 10 ** 6
     order: list[str] = []
 
+    train_levels = sorted({lv for lv, f in fold_of.items() if f != a.fold})
+
     def make_job(i: int):
+        if a.mutate:
+            lv = train_levels[int(rng.integers(len(train_levels)))]
+            return (lv, int(rng.integers(1 << 20)), int(rng.integers(0, 41)), cfg, a.student, int(rng.integers(1 << 30)),
+                    out / a.part / f'{lv}~mut{run_id}_{i}.npz')
         if not order:
             order.extend(rng.permutation(srcs).tolist())
         src = order.pop()
@@ -256,7 +313,7 @@ def main() -> None:
             go = dt.datetime.now() < stop_at and not (out / 'STOP').exists() and not (a.max_jobs and i >= a.max_jobs)
             while go and len(pending) < a.workers + 2 and not (a.max_jobs and i >= a.max_jobs):
                 i += 1
-                pending.append(pool.apply_async(job, (make_job(i),)))
+                pending.append(pool.apply_async(job_mutated if a.mutate else job, (make_job(i),)))
             if not pending:
                 break
             ready = [x for x in pending if x.ready()]
@@ -270,7 +327,7 @@ def main() -> None:
                 branches += r['branches']
                 frames += r['frames']
                 h = max(1e-9, (time.time() - t0) / 3600)
-                print(time.strftime('%a %H:%M ') + f"{done:4d} {r['level']:18s} {r['branches']:5d} branches, "
+                print(time.strftime('%a %H:%M ') + f"{done:4d} {r['level']:22s} {r['branches']:5d} branches, "
                       f"{r['frames']:5d} frames, {r['detours']} detours | {r['minutes']} min | total {branches} branches "
                       f"({branches / h:.0f}/h), {frames} frames", flush=True)
     print('STOPPED', flush=True)

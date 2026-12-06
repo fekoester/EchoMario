@@ -103,6 +103,7 @@ def main() -> None:
     p.add_argument('--frame-w', type=float, default=1.0, help='weight of the frame prediction loss')
     p.add_argument('--load-threads', type=int, default=16)
     p.add_argument('--max-files', type=int, default=0)
+    p.add_argument('--seed', type=int, default=0, help='model init and batch order (the validation split is fixed)')
     p.add_argument('--extra', nargs='*', default=[], help='more training folders (*.npz), e.g. on-policy data')
     p.add_argument('--init', default='', help='start from this model (fine-tuning); new cell patterns get new rows')
     a = p.parse_args()
@@ -139,7 +140,8 @@ def main() -> None:
 
     kw = {'n_codes': len(book), 'n_act': 10, 'd': a.d, 'layers': a.layers, 'heads': a.heads, 'width': a.width,
           'dropout': a.dropout}
-    torch.manual_seed(0)
+    torch.manual_seed(a.seed)
+    rng = np.random.default_rng(1000 + a.seed)  # batch order
     model = WorldModel(**kw).to(dev)
     if init is not None:
         state = {n[2:]: torch.from_numpy(init[n]) for n in init.files if n.startswith('w:')}
