@@ -275,7 +275,7 @@ def main() -> None:
           flush=True)
 
     def fresh() -> dict:
-        return {'tokens': deque(maxlen=CTX), 'stok': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev), 'pred': None}
+        return {'trace': deque(maxlen=8), 'tokens': deque(maxlen=CTX), 'stok': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev), 'pred': None}
 
     state: dict[int, dict] = {}
     for i, c in enumerate(pipes):
@@ -301,7 +301,7 @@ def main() -> None:
                         state[i]['stok'].append(tk)
             elif kind == 'end':
                 r = msg[0]
-                rows.append({**r, 'policy': 'wm'})
+                rows.append({**r, 'policy': 'wm', 'trace': list(state[i]['trace'])})  # last 8 chosen (P(dead), gain)
                 branches += r.get('branches', 0)
                 cal = np.asarray(calib[-2000:]) if calib else np.zeros((1, 4))
                 print(time.strftime('%H:%M:%S ') + f"{len(rows):4d}/{n_jobs} {r['part']:5s} {r['level']:18s} "
@@ -350,6 +350,7 @@ def main() -> None:
         for j, i in enumerate(ids):
             state[i]['prev'] = best[j]
             state[i]['pred'] = (pd[j], gain[j])
+            state[i]['trace'].append((round(pd[j], 3), round(gain[j], 1)))
             pipes[i].send(plans[j] if a.record else plans[j][0])
         decisions += len(ids)
         rounds += 1
