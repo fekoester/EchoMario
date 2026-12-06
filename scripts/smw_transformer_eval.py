@@ -28,7 +28,9 @@ def main() -> None:
     p.add_argument('--fold', type=int, default=0)
     p.add_argument('--base', default='runs/smw/astar_v4_dev')
     p.add_argument('--workers', type=int, default=8)
-    p.add_argument('--starts', default='0,20')
+    p.add_argument('--starts', default='0,20', help='start delays (idle steps) on the held-out levels')
+    p.add_argument('--train-starts', default='0', help='start delays on the training levels')
+    p.add_argument('--tag', default='', help='results go to <weights>.<tag>.closed.json (default <weights>.closed.json)')
     p.add_argument('--parts', default='test,train')
     a = p.parse_args()
     base, k = Path(a.base), a.fold
@@ -43,7 +45,7 @@ def main() -> None:
         part = 'test' if fold_of[lv] == k else 'train'
         if part not in parts:
             continue
-        for n in ([int(s) for s in a.starts.split(',')] if part == 'test' else [0]):
+        for n in (int(s) for s in (a.starts if part == 'test' else a.train_starts).split(',')):
             jobs.append((part, job(lv, cfg, 'input', pol, max_steps=3600, noop=n, through_exits=True)))
     print(f'{len(jobs)} episodes on {a.workers} workers', flush=True)
     rows = []
@@ -53,7 +55,7 @@ def main() -> None:
             rows.append(row)
             if len(rows) % 16 == 0:
                 print(f'  {len(rows)}/{len(jobs)}', flush=True)
-    path = Path(a.weights).with_suffix('.closed.json')
+    path = Path(a.weights).with_suffix(f'.{a.tag}.closed.json' if a.tag else '.closed.json')
     path.write_text(json.dumps(rows, indent=1))
     for part in parts:
         print(f'{part}: ' + summary([r for r in rows if r['part'] == part]), flush=True)

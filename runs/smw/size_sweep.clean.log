@@ -1,0 +1,165 @@
+日 18:26:43 training tfM (d 256, layers 6, heads 8, CNN width 32) ...
+239746 decisions (20909 teacher, 218837 DAgger), 1027957 steps on the GPU (9.5 GB), loaded in 44 s
+model: 5.50 M parameters, context 30 frames x 4 steps = 4.0 s
+36 epochs x 1772 batches of 128; columns: val = 3% of the training decisions, held-out = teacher runs on the 16 held-out levels (every 5 epochs). quality: mean q of the chosen button (1 = as good as the best); deadly (avoidable): picks a button the teacher found deadly while a safe one existed
+
+epoch  1/36  loss 0.1548  val quality 0.697 deadly 0.076 agree 0.341  (51 s, total 0:50)                              
+
+epoch  2/36  loss 0.1353  val quality 0.708 deadly 0.073 agree 0.380  (50 s, total 1:40)                              
+
+epoch  3/36  loss 0.1251  val quality 0.726 deadly 0.073 agree 0.425  (50 s, total 2:29)                              
+
+epoch  4/36  loss 0.1175  val quality 0.732 deadly 0.069 agree 0.405  (50 s, total 3:19)                              
+
+epoch  5/36  loss 0.1105  val quality 0.730 deadly 0.067 agree 0.382  | held-out quality 0.658 deadly 0.103 agree 0.463  (50 s, total 4:09)                              
+
+epoch  6/36  loss 0.1043  val quality 0.744 deadly 0.067 agree 0.425  (90 s, total 5:39)                              
+
+epoch  7/36  loss 0.0997  val quality 0.747 deadly 0.067 agree 0.449  (88 s, total 7:06)                              
+
+epoch  8/36  loss 0.0952  val quality 0.749 deadly 0.063 agree 0.401  (90 s, total 8:37)                              
+
+epoch  9/36  loss 0.0912  val quality 0.756 deadly 0.059 agree 0.424  (84 s, total 10:01)                              
+
+epoch 10/36  loss 0.0877  val quality 0.760 deadly 0.059 agree 0.426  | held-out quality 0.685 deadly 0.095 agree 0.527  (74 s, total 11:14)                              
+
+epoch 11/36  loss 0.0842  val quality 0.763 deadly 0.058 agree 0.435  (50 s, total 12:05)                              
+
+epoch 12/36  loss 0.0810  val quality 0.766 deadly 0.055 agree 0.425  (50 s, total 12:54)                              
+
+epoch 13/36  loss 0.0781  val quality 0.772 deadly 0.053 agree 0.427  (50 s, total 13:45)                              
+
+epoch 14/36  loss 0.0754  val quality 0.772 deadly 0.054 agree 0.423  (50 s, total 14:34)                              
+
+epoch 15/36  loss 0.0721  val quality 0.773 deadly 0.055 agree 0.415  | held-out quality 0.674 deadly 0.098 agree 0.506  (50 s, total 15:25)                              
+
+epoch 16/36  loss 0.0694  val quality 0.780 deadly 0.051 agree 0.464  (50 s, total 16:15)                              
+
+epoch 17/36  loss 0.0665  val quality 0.781 deadly 0.054 agree 0.426  (50 s, total 17:05)                              
+
+epoch 18/36  loss 0.0640  val quality 0.778 deadly 0.051 agree 0.415  (50 s, total 17:55)                              
+
+epoch 19/36  loss 0.0615  val quality 0.791 deadly 0.049 agree 0.452  (50 s, total 18:45)                              
+
+epoch 20/36  loss 0.0589  val quality 0.791 deadly 0.050 agree 0.488  | held-out quality 0.653 deadly 0.115 agree 0.513  (51 s, total 19:36)                              
+
+epoch 21/36  loss 0.0562  val quality 0.793 deadly 0.049 agree 0.454  (50 s, total 20:26)                              
+
+epoch 22/36  loss 0.0538  val quality 0.791 deadly 0.051 agree 0.458  (50 s, total 21:16)                              
+
+epoch 23/36  loss 0.0512  val quality 0.794 deadly 0.049 agree 0.432  (50 s, total 22:06)                              
+
+epoch 24/36  loss 0.0488  val quality 0.795 deadly 0.050 agree 0.451  (50 s, total 22:57)                              
+
+epoch 25/36  loss 0.0464  val quality 0.799 deadly 0.049 agree 0.467  | held-out quality 0.645 deadly 0.107 agree 0.477  (50 s, total 23:47)                              
+
+epoch 26/36  loss 0.0441  val quality 0.800 deadly 0.048 agree 0.446  (50 s, total 24:37)                              
+
+epoch 27/36  loss 0.0419  val quality 0.802 deadly 0.049 agree 0.488  (50 s, total 25:27)                              
+
+epoch 28/36  loss 0.0397  val quality 0.802 deadly 0.048 agree 0.452  (50 s, total 26:17)                              
+
+epoch 29/36  loss 0.0377  val quality 0.802 deadly 0.047 agree 0.459  (50 s, total 27:07)                              
+
+epoch 30/36  loss 0.0359  val quality 0.803 deadly 0.049 agree 0.474  | held-out quality 0.624 deadly 0.112 agree 0.431  (51 s, total 27:57)                              
+
+epoch 31/36  loss 0.0344  val quality 0.803 deadly 0.049 agree 0.463  (50 s, total 28:48)                              
+
+epoch 32/36  loss 0.0331  val quality 0.804 deadly 0.048 agree 0.457  (50 s, total 29:38)                              
+
+epoch 33/36  loss 0.0321  val quality 0.804 deadly 0.049 agree 0.469  (50 s, total 30:28)                              
+
+epoch 34/36  loss 0.0313  val quality 0.804 deadly 0.049 agree 0.460  (50 s, total 31:18)                              
+
+epoch 35/36  loss 0.0309  val quality 0.804 deadly 0.049 agree 0.462  | held-out quality 0.615 deadly 0.116 agree 0.420  (50 s, total 32:08)                              
+
+epoch 36/36  loss 0.0307  val quality 0.804 deadly 0.049 agree 0.462  | held-out quality 0.615 deadly 0.114 agree 0.421  (51 s, total 32:58)                              
+done: held-out {'quality': 0.6151, 'deadly': 0.1231, 'deadly_avoidable': 0.1137, 'agree': 0.4206}  train {'quality': 0.9075, 'deadly': 0.0784, 'deadly_avoidable': 0.0142, 'agree': 0.5648}  (2031 s)
+80 episodes on 14 workers
+  16/80
+  32/80
+  48/80
+  64/80
+  80/80
+test: transformer prog 0.147 goal 0.00 died 0.97 (n 32)
+train: transformer prog 0.309 goal 0.00 died 0.88 (n 48)
+日 19:00:50 lookahead test of tfM in the background (log runs/smw/size_f0/tfM_lookahead.log) ...
+scripts/dev/student/size_sweep.sh: line 26: pids: bad array subscript
+日 19:00:50 training tfL (d 384, layers 8, heads 8, CNN width 64) ...
+239746 decisions (20909 teacher, 218837 DAgger), 1027957 steps on the GPU (9.5 GB), loaded in 102 s
+model: 16.51 M parameters, context 30 frames x 4 steps = 4.0 s
+36 epochs x 1772 batches of 128; columns: val = 3% of the training decisions, held-out = teacher runs on the 16 held-out levels (every 5 epochs). quality: mean q of the chosen button (1 = as good as the best); deadly (avoidable): picks a button the teacher found deadly while a safe one existed
+
+MIOpen(HIP): Error [EvaluateInvokers] /longer_pathname_so_that_rpms_can_support_packaging_the_debug_info_for_all_os_profiles/src/rocm-libraries/projects/miopen/src/hipoc/hipoc_program.cpp:368: Empty code object path.
+MIOpen Error: /longer_pathname_so_that_rpms_can_support_packaging_the_debug_info_for_all_os_profiles/src/rocm-libraries/projects/miopen/src/hipoc/hipoc_program.cpp:368: Empty code object path.
+terminate called after throwing an instance of 'c10::AcceleratorError'
+  what():  CUDA error: unspecified launch failure
+Search for `hipErrorLaunchFailure' in https://rocm.docs.amd.com/projects/HIP/en/latest/index.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing AMD_SERIALIZE_KERNEL=3
+Device-side assertion tracking was not enabled by user.
+Exception raised from SetDevice at /__w/pytorch/pytorch/c10/hip/HIPFunctions.cpp:334 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x7f7934b7be2d in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libc10.so)
+frame #1: <unknown function> + 0x12d6b (0x7f78fac95d6b in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libc10_hip.so)
+frame #2: c10::cuda::SetDevice(signed char, bool) + 0x51 (0x7f78facd9741 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libc10_hip.so)
+frame #3: <unknown function> + 0x34fb3 (0x7f78facb7fb3 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libc10_hip.so)
+frame #4: <unknown function> + 0xe612d5 (0x7f78fbc612d5 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_hip.so)
+frame #5: <unknown function> + 0x137553d (0x7f78fc17553d in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_hip.so)
+frame #6: at::_ops::miopen_convolution::call(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::SymInt, bool, bool) + 0x290 (0x7f7920805f90 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #7: at::native::_convolution(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<long>, c10::ArrayRef<long>, c10::ArrayRef<long>, bool, c10::ArrayRef<long>, long, bool, bool, bool, bool) + 0x1492 (0x7f791fac23d2 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #8: <unknown function> + 0x2fc2b40 (0x7f7920dc2b40 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #9: at::_ops::_convolution::call(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, bool, c10::ArrayRef<c10::SymInt>, c10::SymInt, bool, bool, bool, bool) + 0x30e (0x7f7920475efe in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #10: at::native::convolution(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<long>, c10::ArrayRef<long>, c10::ArrayRef<long>, bool, c10::ArrayRef<long>, long) + 0x1d1 (0x7f791fabd271 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #11: <unknown function> + 0x2fbfd4a (0x7f7920dbfd4a in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #12: at::_ops::convolution::redispatch(c10::DispatchKeySet, at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, bool, c10::ArrayRef<c10::SymInt>, c10::SymInt) + 0x163 (0x7f792044f9f3 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #13: <unknown function> + 0x5262b19 (0x7f7923062b19 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #14: <unknown function> + 0x5263497 (0x7f7923063497 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #15: at::_ops::convolution::call(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, bool, c10::ArrayRef<c10::SymInt>, c10::SymInt) + 0x2c3 (0x7f7920472c43 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #16: <unknown function> + 0x1cba5de (0x7f791faba5de in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #17: at::native::conv2d_symint(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::SymInt) + 0x18d (0x7f791fac66ed in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #18: <unknown function> + 0x30f6361 (0x7f7920ef6361 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #19: at::_ops::conv2d::call(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::SymInt) + 0x26e (0x7f7920acdf4e in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #20: <unknown function> + 0x19aa3ce (0x7f791f7aa3ce in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #21: <unknown function> + 0x1948627 (0x7f791f748627 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #22: at::_ops::conv2d::call(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::ArrayRef<c10::SymInt>, c10::SymInt) + 0x26e (0x7f7920acdf4e in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_cpu.so)
+frame #23: <unknown function> + 0x5647d2 (0x7f79337647d2 in /home/felix/venvs/rocm/lib/python3.10/site-packages/torch/lib/libtorch_python.so)
+frame #24: <unknown function> + 0x18b292 (0x562242456292 in /home/felix/venvs/rocm/bin/python)
+frame #25: _PyObject_MakeTpCall + 0x25b (0x56224244cbab in /home/felix/venvs/rocm/bin/python)
+frame #26: _PyEval_EvalFrameDefault + 0x609e (0x56224244669e in /home/felix/venvs/rocm/bin/python)
+frame #27: <unknown function> + 0x198c01 (0x562242463c01 in /home/felix/venvs/rocm/bin/python)
+frame #28: _PyEval_EvalFrameDefault + 0x56d3 (0x562242445cd3 in /home/felix/venvs/rocm/bin/python)
+frame #29: <unknown function> + 0x198d4e (0x562242463d4e in /home/felix/venvs/rocm/bin/python)
+frame #30: _PyEval_EvalFrameDefault + 0x28e9 (0x562242442ee9 in /home/felix/venvs/rocm/bin/python)
+frame #31: <unknown function> + 0x198d4e (0x562242463d4e in /home/felix/venvs/rocm/bin/python)
+frame #32: _PyEval_EvalFrameDefault + 0x28e9 (0x562242442ee9 in /home/felix/venvs/rocm/bin/python)
+frame #33: _PyObject_FastCallDictTstate + 0xc4 (0x56224244bd84 in /home/felix/venvs/rocm/bin/python)
+frame #34: _PyObject_Call_Prepend + 0x5c (0x562242460d5c in /home/felix/venvs/rocm/bin/python)
+frame #35: <unknown function> + 0x29dea4 (0x562242568ea4 in /home/felix/venvs/rocm/bin/python)
+frame #36: _PyObject_MakeTpCall + 0x25b (0x56224244cbab in /home/felix/venvs/rocm/bin/python)
+frame #37: _PyEval_EvalFrameDefault + 0x5a67 (0x562242446067 in /home/felix/venvs/rocm/bin/python)
+frame #38: <unknown function> + 0x198d4e (0x562242463d4e in /home/felix/venvs/rocm/bin/python)
+frame #39: _PyEval_EvalFrameDefault + 0x28e9 (0x562242442ee9 in /home/felix/venvs/rocm/bin/python)
+frame #40: <unknown function> + 0x198d4e (0x562242463d4e in /home/felix/venvs/rocm/bin/python)
+frame #41: _PyEval_EvalFrameDefault + 0x28e9 (0x562242442ee9 in /home/felix/venvs/rocm/bin/python)
+frame #42: _PyObject_FastCallDictTstate + 0xc4 (0x56224244bd84 in /home/felix/venvs/rocm/bin/python)
+frame #43: _PyObject_Call_Prepend + 0x5c (0x562242460d5c in /home/felix/venvs/rocm/bin/python)
+frame #44: <unknown function> + 0x29dea4 (0x562242568ea4 in /home/felix/venvs/rocm/bin/python)
+frame #45: _PyObject_MakeTpCall + 0x25b (0x56224244cbab in /home/felix/venvs/rocm/bin/python)
+frame #46: _PyEval_EvalFrameDefault + 0x609e (0x56224244669e in /home/felix/venvs/rocm/bin/python)
+frame #47: <unknown function> + 0x198d4e (0x562242463d4e in /home/felix/venvs/rocm/bin/python)
+frame #48: _PyEval_EvalFrameDefault + 0x28e9 (0x562242442ee9 in /home/felix/venvs/rocm/bin/python)
+frame #49: <unknown function> + 0x198d4e (0x562242463d4e in /home/felix/venvs/rocm/bin/python)
+frame #50: _PyEval_EvalFrameDefault + 0x28e9 (0x562242442ee9 in /home/felix/venvs/rocm/bin/python)
+frame #51: _PyObject_FastCallDictTstate + 0xc4 (0x56224244bd84 in /home/felix/venvs/rocm/bin/python)
+frame #52: _PyObject_Call_Prepend + 0x5c (0x562242460d5c in /home/felix/venvs/rocm/bin/python)
+frame #53: <unknown function> + 0x29dea4 (0x562242568ea4 in /home/felix/venvs/rocm/bin/python)
+frame #54: _PyObject_MakeTpCall + 0x25b (0x56224244cbab in /home/felix/venvs/rocm/bin/python)
+frame #55: _PyEval_EvalFrameDefault + 0x609e (0x56224244669e in /home/felix/venvs/rocm/bin/python)
+frame #56: _PyFunction_Vectorcall + 0x7c (0x562242456aec in /home/felix/venvs/rocm/bin/python)
+frame #57: _PyEval_EvalFrameDefault + 0x6c0 (0x562242440cc0 in /home/felix/venvs/rocm/bin/python)
+frame #58: _PyFunction_Vectorcall + 0x7c (0x562242456aec in /home/felix/venvs/rocm/bin/python)
+frame #59: _PyEval_EvalFrameDefault + 0x6c0 (0x562242440cc0 in /home/felix/venvs/rocm/bin/python)
+frame #60: _PyFunction_Vectorcall + 0x7c (0x562242456aec in /home/felix/venvs/rocm/bin/python)
+frame #61: _PyEval_EvalFrameDefault + 0x6c0 (0x562242440cc0 in /home/felix/venvs/rocm/bin/python)
+frame #62: <unknown function> + 0x25b036 (0x562242526036 in /home/felix/venvs/rocm/bin/python)
+
