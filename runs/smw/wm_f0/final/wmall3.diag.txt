@@ -1,0 +1,16 @@
+== known (val): 18240 plans, 0.598 die within 4 s (0.00 of them falls)
+   Brier 0.131; deaths caught (P>0.5): 0.889; false alarms among survivors: 0.306
+   falls           n      0  caught nan  mean P nan
+   enemy / hazard  n  10908  caught 0.889  mean P 0.793
+   died in decisions  1- 2: n    746  caught by then 0.438
+   died in decisions  3- 8: n   3148  caught by then 0.483
+   died in decisions  9-30: n   7014  caught by then 0.847
+   worst levels (Brier, death rate, accuracy): LFF 0.23/0.55/0.62, ChocolateIsland1 0.15/0.68/0.78, DonutPlains1 0.14/0.42/0.81, L11 0.13/0.75/0.81, L51 0.10/0.79/0.87, L13 0.10/0.81/0.85
+== unseen (test): 80680 plans, 0.563 die within 4 s (0.00 of them falls)
+   Brier 0.209; deaths caught (P>0.5): 0.785; false alarms among survivors: 0.439
+   falls           n     11  caught 1.000  mean P 0.801
+   enemy / hazard  n  45452  caught 0.785  mean P 0.714
+   died in decisions  1- 2: n   3228  caught by then 0.468
+   died in decisions  3- 8: n  13337  caught by then 0.357
+   died in decisions  9-30: n  28898  caught by then 0.744
+   worst levels (Brier, death rate, accuracy): DonutPlains3 0.43/0.72/0.40, ChocolateIsland3 0.40/0.33/0.38, LEC 0.33/0.89/0.53, L16 0.33/0.36/0.49, ChocolateIsland2 0.27/0.60/0.60, LE8 0.27/0.40/0.63
