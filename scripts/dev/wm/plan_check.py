@@ -58,7 +58,7 @@ for level in sys.argv[2:]:
         toks.append(tok[0])
         c = toks[-CTX:]
         ctx = torch.stack([c[0]] * (CTX - len(c)) + c)[None]
-        best = pl.plan(ctx, prev)
+        best = pl.plan(ctx, prev)[0]
         rnd = pl.sticky(1, 1)[0]
         with torch.inference_mode(), torch.autocast('cpu', enabled=False):
             stl, mot = pl.model.heads(pl.model(ctx, torch.stack([best[0], rnd[0]])[None]))

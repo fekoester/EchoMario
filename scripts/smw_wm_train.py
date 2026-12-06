@@ -74,6 +74,8 @@ def main() -> None:
     p.add_argument('--frame-w', type=float, default=1.0, help='weight of the frame prediction loss')
     p.add_argument('--load-threads', type=int, default=16)
     p.add_argument('--max-files', type=int, default=0)
+    p.add_argument('--extra', nargs='*', default=[], help='more training folders (*.npz), e.g. on-policy data')
+    p.add_argument('--init', default='', help='start from this model (fine-tuning); new cell patterns get new rows')
     a = p.parse_args()
     dev = 'cuda'
     out = Path(a.out)
@@ -82,6 +84,8 @@ def main() -> None:
     files = sorted(Path(a.data, 'train').glob('*.npz'))
     if a.max_files:
         files = files[:a.max_files]
+    for d in a.extra:
+        files += sorted(Path(d).glob('*.npz'))
     rng = np.random.default_rng(0)
     is_val = rng.random(len(files)) < 0.04
     sets = {'train': [f for f, v in zip(files, is_val) if not v], 'val': [f for f, v in zip(files, is_val) if v],
@@ -89,6 +93,9 @@ def main() -> None:
     D = {k: load(v, a.load_threads) for k, v in sets.items() if v}
     # codebook of cell bit patterns (all sets: it is a lossless encoding of the input, not something learned)
     book = np.unique(np.concatenate([np.unique(d['pat']) for d in D.values()]))
+    init = np.load(a.init, allow_pickle=True) if a.init else None
+    if init is not None:
+        book = np.union1d(book, init['book'])
     assert len(book) <= 256, f'{len(book)} cell patterns'
     sprite = torch.from_numpy((book & SPRITE_BITS) > 0).to(dev)
     G = {}  # per set: GPU tensors
@@ -114,6 +121,21 @@ def main() -> None:
           'dropout': a.dropout}
     torch.manual_seed(0)
     model = WorldModel(**kw).to(dev)
+    if init is not None:
+        state = {n[2:]: torch.from_numpy(init[n]) for n in init.files if n.startswith('w:')}
+        pos = torch.from_numpy(np.searchsorted(book, init['book']))  # old code -> new code
+        for k_, v in list(state.items()):  # rows / output channels indexed by cell code
+            if k_.endswith('emb.weight'):
+                new = model.state_dict()[k_].clone().cpu()
+                new[pos] = v
+                state[k_] = new
+            elif k_.startswith('dec.out.2.'):
+                new = model.state_dict()[k_].clone().cpu()
+                new[pos] = v[:len(pos)]
+                new[-2:] = v[-2:]  # the two speed channels
+                state[k_] = new
+        model.load_state_dict(state)
+        print(f'initialised from {a.init} ({len(init["book"])} -> {len(book)} cell patterns)', flush=True)
     print(f'model: {sum(q.numel() for q in model.parameters()) / 1e6:.2f} M parameters', flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
     tr = G['train']

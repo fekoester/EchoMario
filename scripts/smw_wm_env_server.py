@@ -2,12 +2,20 @@
 """Episodes for a player that runs in another process / venv (smw_wm_play.py: the world model on the GPU in
 ~/venvs/rocm; the emulator here in .venv). Connects to the player's multiprocessing Listener, then loops:
 
-  receive a job (level, start delay, max steps) or None (stop)
-  play it: at every decision (every 4 steps) send ('obs', packed frame) and receive a button, held for 4 steps
+  receive a job (dict) or None (stop)
+  optionally replay a teacher run to a start step (job 'src', 'start'); then send ('init', packed frames) with
+      the decision frames seen so far (up to 29, oldest first), so the player can fill its context
+  at every decision send ('obs', packed frame, outcome) and receive the player's plan (30 buttons) or a button;
+      the first button is held for 4 steps. outcome: real (status, ground in tiles) of the chosen plan at the
+      previous recorded branch point, else None (the player uses it to check its predictions)
   at the end send ('end', summary)
 
+Recording (job 'record': output path): every 2nd decision the chosen plan and 7 sticky random plans are played from
+the current state in a copy of the game (smw_wm_collect.Recorder, same file format as smw_wm_collect.py), so the world
+model can be trained on the states the planner reaches and on the plans it picks (on-policy data).
+
 The episode protocol is smw_transformer_eval.py's: through doors and pipes, stagnation after 300 steps without
-progress. Frames are packed as in smw_wm_collect.py (cell bit patterns uint16, sprite speeds int8, scalars fp16).
+progress.
 
     .venv/bin/python scripts/smw_wm_env_server.py <port> <authkey hex> <config json path>
 """
@@ -22,9 +30,10 @@ import sys  # noqa: E402
 import time  # noqa: E402
 import warnings  # noqa: E402
 from multiprocessing.connection import Client  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
-from smw_wm_collect import pack  # noqa: E402
+from smw_wm_collect import BRANCH_EVERY, CTX, N_PLANS, PLAN, Recorder, pack, sticky_plan  # noqa: E402
 
 from echomario.envs.smw_env import SMWEnv, grid_kwargs  # noqa: E402
 
@@ -41,27 +50,64 @@ def main() -> None:
         if job is None:
             break
         t0 = time.perf_counter()
+        rng = np.random.default_rng(job.get('seed', 0))
+        rec = Recorder() if job.get('record') else None
         env = SMWEnv(job['level'], max_steps=job['max_steps'], **grid_kwargs(cfg))
         env.through_exits = True
         obs, info = env.reset()
         env.set_render(False)
-        for _ in range(job['noop']):
+        noop, prefix = job['noop'], []
+        if job.get('src'):  # start from a step of a teacher run: replay its start delay and actions
+            z = np.load(job['src'])
+            env.through_exits = bool(z['through_exits'])
+            noop, prefix = int(z['noop']), z['actions'][:job['start']].tolist()
+        for _ in range(noop):
             obs, *_ = env.step(0)
+        ctx_frames, ctx_idx = [], []  # decision frames (packed) / their recorder indices
+        for t, a in enumerate(prefix):
+            if t % DECIDE == 0:
+                o = np.asarray(obs, np.float32)
+                ctx_frames.append(pack(o))
+                if rec is not None:
+                    ctx_idx.append(rec.frame(o))
+            obs, _r, te, tr, info = env.step(int(a))
+            if te or tr:
+                break
+        env.through_exits = True
         env.track.steps = env.track.since_progress = 0
-        done, steps = False, 0
+        if ctx_frames:
+            conn.send(('init', ctx_frames[-(CTX - 1):]))
+        done, steps, d, outcome = False, 0, 0, None
         while not done:
-            conn.send(('obs', pack(np.asarray(obs, np.float32))))
-            a = int(conn.recv())
+            o = np.asarray(obs, np.float32)
+            conn.send(('obs', pack(o), outcome))
+            outcome = None
+            msg = conn.recv()
+            plan = np.asarray(msg if isinstance(msg, list) else [msg] * PLAN, np.uint8)
+            if rec is not None:
+                ctx_idx.append(rec.frame(o))
+                if d % BRANCH_EVERY == 0:
+                    env.through_exits = False
+                    n0 = len(rec.status)
+                    rec.branch(env, ctx_idx, [plan] + [sticky_plan(rng) for _ in range(N_PLANS - 1)], 2)
+                    env.through_exits = True
+                    outcome = (int(rec.status[n0][-1]), float(rec.gain[n0][-1]) / 16)
+            d += 1
             for _ in range(DECIDE):
-                obs, _r, te, tr, info = env.step(a)
+                obs, _r, te, tr, info = env.step(int(plan[0]))
                 steps += 1
                 if te or tr:
                     done = True
                     break
         env.close()
-        conn.send(('end', {**{k: job[k] for k in ('level', 'noop', 'part')}, 'progress': float(info['progress']),
-                           'goal': bool(info['reached_goal']), 'died': bool(info['died']), 'rooms': int(info['room']),
-                           'steps': steps, 'seconds': round(time.perf_counter() - t0, 1)}))
+        n_br = 0
+        if rec is not None and rec.status:
+            n_br = rec.save(Path(job['record']), level=job['level'], source=Path(job.get('src') or '').name,
+                            detours=0)
+        conn.send(('end', {**{k: job[k] for k in ('level', 'noop', 'part')}, 'start': job.get('start', 0),
+                           'progress': float(info['progress']), 'goal': bool(info['reached_goal']),
+                           'died': bool(info['died']), 'rooms': int(info['room']), 'steps': steps,
+                           'branches': n_br, 'seconds': round(time.perf_counter() - t0, 1)}))
 
 
 if __name__ == '__main__':

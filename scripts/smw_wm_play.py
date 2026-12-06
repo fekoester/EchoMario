@@ -27,7 +27,7 @@ import subprocess
 import time
 import warnings
 from collections import deque
-from multiprocessing.connection import Listener
+from multiprocessing.connection import Listener, wait
 from pathlib import Path
 
 import numpy as np
@@ -87,31 +87,38 @@ class Planner:
             return self.model.enc(code, vel, sc)[:n]
 
     @torch.inference_mode()
-    def value(self, ctx: torch.Tensor, plans: torch.Tensor) -> torch.Tensor:
-        with torch.autocast('cuda', dtype=torch.float16):
+    def value(self, ctx: torch.Tensor, plans: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """-> value, P(dead by decision 30), ground gained (tiles), each (G, P)."""
+        with torch.autocast(ctx.device.type, dtype=torch.float16, enabled=ctx.device.type == 'cuda'):
             st, mot = self.model.heads(self.model(ctx, plans)[..., -1:, :])
         pr = st.float().softmax(-1)[..., 0, :]
         gain = mot.float()[..., 0, 0]
-        return (1 - pr[..., 1]) * gain - self.death_cost * pr[..., 1] + self.goal_bonus * pr[..., 2]
+        return (1 - pr[..., 1]) * gain - self.death_cost * pr[..., 1] + self.goal_bonus * pr[..., 2], pr[..., 1], gain
 
     @torch.inference_mode()
-    def plan(self, ctx: torch.Tensor, prev: torch.Tensor) -> torch.Tensor:
-        """ctx (G, CTX, d) tokens, prev (G, PLAN) previous best plans -> best plans (G, PLAN)."""
+    def plan(self, ctx: torch.Tensor, prev: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """ctx (G, CTX, d) tokens, prev (G, PLAN) previous best plans -> best plans (G, PLAN), their predicted
+        P(dead) and ground (G,)."""
         g = len(ctx)
         shifted = torch.cat([prev[:, 1:], prev[:, -1:]], 1)[:, None]
         const = torch.arange(N_ACT, device=self.dev)[None, :, None].expand(g, N_ACT, PLAN)
         n_mut = self.n_mut
         cand = torch.cat([shifted, self.mutate(shifted.expand(g, n_mut, PLAN)), const,
                           self.sticky(g, self.n_plans - 1 - n_mut - N_ACT)], 1)
-        val = self.value(ctx, cand)
+        val, pd, gain = self.value(ctx, cand)
         for _ in range(self.cem):
             top = val.topk(self.elite, 1).indices
             elites = torch.gather(cand, 1, top[..., None].expand(-1, -1, PLAN))
             pick = self.randint(self.elite, g, self.n_plans - self.elite)
             new = self.mutate(torch.gather(elites, 1, pick[..., None].expand(-1, -1, PLAN)))
             cand = torch.cat([elites, new], 1)
-            val = torch.cat([torch.gather(val, 1, top), self.value(ctx, new)], 1)
-        return torch.gather(cand, 1, val.argmax(1)[:, None, None].expand(-1, 1, PLAN))[:, 0]
+            v2, pd2, g2 = self.value(ctx, new)
+            val = torch.cat([torch.gather(val, 1, top), v2], 1)
+            pd = torch.cat([torch.gather(pd, 1, top), pd2], 1)
+            gain = torch.cat([torch.gather(gain, 1, top), g2], 1)
+        b = val.argmax(1)
+        i = torch.arange(g, device=self.dev)
+        return torch.gather(cand, 1, b[:, None, None].expand(-1, 1, PLAN))[:, 0], pd[i, b], gain[i, b]
 
 
 def main() -> None:
@@ -131,84 +138,140 @@ def main() -> None:
     p.add_argument('--goal-bonus', type=float, default=5.0)
     p.add_argument('--max-steps', type=int, default=3600)
     p.add_argument('--tag', default='play')
+    p.add_argument('--record', default='', help='on-policy data: play training levels (from random points of the '
+                   'teacher runs) and record branches into this folder (smw_wm_collect.py format)')
+    p.add_argument('--until', default='', help='--record: stop handing out episodes at HH:MM')
     p.add_argument('--env-python', default='.venv/bin/python')
     a = p.parse_args()
     dev = 'cuda'
     planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations)
-    m = np.load(Path(a.base) / 'student' / 'meta.npz')
-    jobs = []
+    base = Path(a.base)
+    m = np.load(base / 'student' / 'meta.npz')
     fold_of = {str(lv): int(f) for lv, f in zip(m['levels'], m['fold'])}  # meta lists one row per sample
-    for lv, f in sorted(fold_of.items()):
-        part = 'test' if f == a.fold else 'train'
-        if part in a.parts.split(','):
-            for n in (a.starts if part == 'test' else a.train_starts).split(','):
-                jobs.append({'level': str(lv), 'noop': int(n), 'part': part, 'max_steps': a.max_steps})
-    jobs.sort(key=lambda j: j['part'] != 'test')
+    rng = np.random.default_rng(int(time.time()))
+    if a.record:
+        rec_dir = Path(a.record)
+        rec_dir.mkdir(parents=True, exist_ok=True)
+        srcs = []
+        for f in sorted((base / 'data').glob('iter0_*.npz')):
+            z = np.load(f)
+            if fold_of[str(z['level'])] != a.fold and len(z['prefix']) == 0 and int(z['mutate']) < 0 \
+                    and not float(np.nan_to_num(z['end_fraction'])) and len(z['actions']) > 8:
+                srcs.append((str(f), str(z['level']), len(z['actions'])))
+        hh, mm = map(int, (a.until or '23:59').split(':'))
+        stop_at = time.time() + ((hh * 60 + mm) * 60 - (time.localtime().tm_hour * 3600 + time.localtime().tm_min * 60
+                                                         + time.localtime().tm_sec)) % 86400
+        run_id = int(time.time()) % 10 ** 6
+
+        def gen():
+            i = 0
+            while time.time() < stop_at:
+                i += 1
+                src, lv, n = srcs[int(rng.integers(len(srcs)))]
+                start = 0 if rng.random() < 0.25 else int(rng.integers(0, n - 8)) // 4 * 4
+                yield {'level': lv, 'noop': int(rng.integers(0, 41)), 'part': 'train', 'max_steps': a.max_steps,
+                       'src': src, 'start': start, 'seed': int(rng.integers(1 << 30)),
+                       'record': str(rec_dir / f'{lv}~op{run_id}_{i}.npz')}
+        jobs = gen()
+        n_jobs = '?'
+    else:
+        job_list = []
+        for lv, f in sorted(fold_of.items()):
+            part = 'test' if f == a.fold else 'train'
+            if part in a.parts.split(','):
+                for n in (a.starts if part == 'test' else a.train_starts).split(','):
+                    job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps})
+        job_list.sort(key=lambda j: j['part'] != 'test')
+        jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)
     listener = Listener(('127.0.0.1', 0), authkey=key)
     env = dict(os.environ, PYTHONPATH='scripts', OMP_NUM_THREADS='1')
+    n_proc = a.workers if a.record else min(a.workers, n_jobs)
     procs = [subprocess.Popen([a.env_python, '-W', 'ignore', 'scripts/smw_wm_env_server.py',
-                               str(listener.address[1]), key.hex(), str(Path(a.base) / 'results.json')], env=env)
-             for _ in range(min(a.workers, len(jobs)))]
+                               str(listener.address[1]), key.hex(), str(base / 'results.json')], env=env)
+             for _ in range(n_proc)]
     pipes = [listener.accept() for _ in procs]
-    print(f'{len(jobs)} episodes on {len(pipes)} emulator processes; {a.plans} plans x {1 + a.cem} rounds per '
-          f'decision', flush=True)
-    queue = deque(jobs)
+    print(f'{n_jobs} episodes on {len(pipes)} emulator processes; {a.plans} plans x {1 + a.cem} rounds per decision'
+          + (f'; recording into {a.record} until {time.strftime("%H:%M", time.localtime(stop_at))}' if a.record else ''),
+          flush=True)
+
+    def fresh() -> dict:
+        return {'tokens': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev), 'pred': None}
+
     state: dict[int, dict] = {}
-    rows = []
-    t0 = time.time()
-    decisions, rounds = 0, 0
     for i, c in enumerate(pipes):
-        c.send(queue.popleft())
-        state[i] = {'tokens': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev)}
-    t_gpu = 0.0
+        j = next(jobs, None)
+        c.send(j)
+        if j is None:
+            continue
+        state[i] = fresh()
+    conn_id = {id(c): i for i, c in enumerate(pipes)}
+    rows, calib = [], []  # calib: (predicted P(dead), predicted gain, real dead, real gain) of chosen plans
+    t0 = time.time()
+    decisions, rounds, t_gpu, branches = 0, 0, 0.0, 0
     while state:
-        frames, ids = [], []
-        for i in list(state):
-            kind, msg = pipes[i].recv()
-            while kind == 'end':
-                rows.append({**msg, 'policy': 'wm'})
-                print(time.strftime('%H:%M:%S ') + f"{len(rows):4d}/{len(jobs)} {msg['part']:5s} {msg['level']:18s} "
-                      f"prog {msg['progress']:.2f} goal {int(msg['goal'])} died {int(msg['died'])} | {msg['steps']} "
-                      f"steps, {msg['seconds']} s", flush=True)
-                if queue:
-                    pipes[i].send(queue.popleft())
-                    state[i] = {'tokens': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev)}
-                    kind, msg = pipes[i].recv()
-                else:
-                    pipes[i].send(None)
+        pending = {}
+        for c in wait([pipes[i] for i in state]):
+            i = conn_id[id(c)]
+            kind, *msg = c.recv()
+            if kind == 'init':
+                for tk in planner.encode(msg[0]):
+                    state[i]['tokens'].append(tk)
+            elif kind == 'end':
+                r = msg[0]
+                rows.append({**r, 'policy': 'wm'})
+                branches += r.get('branches', 0)
+                cal = np.asarray(calib[-2000:]) if calib else np.zeros((1, 4))
+                print(time.strftime('%H:%M:%S ') + f"{len(rows):4d}/{n_jobs} {r['part']:5s} {r['level']:18s} "
+                      f"prog {r['progress']:.2f} goal {int(r['goal'])} died {int(r['died'])} | {r['steps']} steps, "
+                      f"{r['seconds']} s" + (f" | {branches} branches; chosen plans (last 2000): P(dead) "
+                                             f"{cal[:, 0].mean():.3f} -> real {cal[:, 2].mean():.3f}, gain "
+                                             f"{cal[:, 1].mean():.1f} -> {cal[:, 3].mean():.1f}" if a.record else ''),
+                      flush=True)
+                j = next(jobs, None)
+                c.send(j)
+                if j is None:
                     del state[i]
-                    break
-            if kind == 'obs':
-                frames.append(msg)
-                ids.append(i)
-        if not ids:
-            break
+                else:
+                    state[i] = fresh()
+            else:
+                frame, outcome = msg
+                if outcome is not None and state[i]['pred'] is not None:
+                    calib.append((*state[i]['pred'], float(outcome[0] == 1), outcome[1]))
+                pending[i] = frame
+        if not pending:
+            continue
         tg = time.time()
-        tok = planner.encode(frames)
+        ids = list(pending)
+        tok = planner.encode([pending[i] for i in ids])
         ctx = []
         for j, i in enumerate(ids):
             q = state[i]['tokens']
             q.append(tok[j])
             ctx.append(torch.stack([q[0]] * (CTX - len(q)) + list(q)))
-        best = planner.plan(torch.stack(ctx), torch.stack([state[i]['prev'] for i in ids]))
-        acts = best[:, 0].tolist()
+        best, pd, gain = planner.plan(torch.stack(ctx), torch.stack([state[i]['prev'] for i in ids]))
+        plans, pd, gain = best.tolist(), pd.tolist(), gain.tolist()
         t_gpu += time.time() - tg
         for j, i in enumerate(ids):
             state[i]['prev'] = best[j]
-            pipes[i].send(acts[j])
+            state[i]['pred'] = (pd[j], gain[j])
+            pipes[i].send(plans[j] if a.record else plans[j][0])
         decisions += len(ids)
         rounds += 1
     for pr in procs:
         pr.wait()
     el = time.time() - t0
-    out = Path(a.weights).with_suffix(f'.{a.tag}.play.json')
+    out = Path(a.record) / 'play.json' if a.record else Path(a.weights).with_suffix(f'.{a.tag}.play.json')
     out.write_text(json.dumps(rows, indent=1))
-    for part in a.parts.split(','):
+    for part in ('test', 'train'):
         r = [x for x in rows if x['part'] == part]
-        if r:
+        if r and not a.record:
             print(f"{part}: wm prog {np.mean([x['progress'] for x in r]):.3f} goal {np.mean([x['goal'] for x in r]):.3f}"
                   f" died {np.mean([x['died'] for x in r]):.3f} (n {len(r)})", flush=True)
+    if calib:
+        cal = np.asarray(calib)
+        print(f'chosen plans ({len(cal)}): predicted P(dead) {cal[:, 0].mean():.3f}, real {cal[:, 2].mean():.3f}; '
+              f'predicted gain {cal[:, 1].mean():.1f}, real {cal[:, 3].mean():.1f} tiles', flush=True)
     print(f'{decisions} decisions in {el:.0f} s ({decisions / el:.0f}/s, {rounds} rounds, GPU {t_gpu:.0f} s); '
           f'{planner.unknown_cells} cells with an unknown pattern -> {out}', flush=True)
 
