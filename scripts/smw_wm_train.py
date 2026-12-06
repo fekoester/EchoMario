@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn.functional as F
-from smw_world_model import PLAN, TARGET_K, WorldModel
+from smw_world_model import CELLS, CTX, PLAN, TARGET_K, WorldModel
 
 warnings.filterwarnings('ignore', message='.*attention on Current AMD GPU is still experimental.*')
 N_PLANS = 8
@@ -38,22 +38,51 @@ SPRITE_BITS = sum(1 << c for c in range(7, 13))  # enemy, platform sprite, item,
 DEATH_COST = 20.0  # tiles
 
 
-def load(files: list[Path], threads: int) -> dict:
-    """Reads the job files into one set of numpy arrays (frame indices made global)."""
-    def one(f):
-        z = np.load(f)
-        return {k: z[k] for k in ('pat', 'vel', 'sc', 'ctx', 'actions', 'status', 'gain', 'dx', 'dy', 'tgt', 'kind')}
+def scan(f: Path) -> tuple[np.ndarray, int, int]:
+    """Cell patterns, frame count and branch count of a job file (first pass of the loader)."""
+    z = np.load(f)
+    pat = z['pat']
+    return np.unique(pat), len(pat), len(z['status'])
+
+
+def to_gpu(files: list[Path], sizes: list[tuple[int, int]], lut: np.ndarray, dev: str, threads: int) -> dict:
+    """Second pass: preallocated GPU tensors; each file is read in a thread and written straight into its slice
+    (CPU memory holds only a few files at a time, not the whole set). Frame indices are made global."""
+    n_f, n_b = sum(s[0] for s in sizes), sum(s[1] for s in sizes)
+    assert n_b % N_PLANS == 0
+    g = {'code': torch.empty(n_f, CELLS, dtype=torch.uint8, device=dev),
+         'vel': torch.empty(n_f, CELLS, 2, dtype=torch.int8).pin_memory(),  # CPU: 2/3 of a frame's bytes
+         'sc': torch.empty(n_f, 19, dtype=torch.float16, device=dev),
+         'ctx': torch.empty(n_b // N_PLANS, CTX, dtype=torch.int64, device=dev),
+         'act': torch.empty(n_b // N_PLANS, N_PLANS, PLAN, dtype=torch.int64, device=dev),
+         'st': torch.empty(n_b // N_PLANS, N_PLANS, PLAN, dtype=torch.int64, device=dev),
+         'mot': torch.empty(n_b // N_PLANS, N_PLANS, PLAN, 3, dtype=torch.float32, device=dev),
+         'tgt': torch.empty(n_b // N_PLANS, N_PLANS, len(TARGET_K), dtype=torch.int64, device=dev)}
+    fo = np.cumsum([0] + [s[0] for s in sizes])
+    bo = np.cumsum([0] + [s[1] // N_PLANS for s in sizes])
+    kinds = [None] * len(files)
+
+    def one(i):
+        z = np.load(files[i])
+        f0, f1, b0, b1 = fo[i], fo[i + 1], bo[i], bo[i + 1]
+        ctx, tgt = z['ctx'].astype(np.int64), z['tgt'].astype(np.int64)
+        assert (ctx[::N_PLANS] == ctx[N_PLANS - 1::N_PLANS]).all(), f'{files[i]}: plans not grouped'
+        g['code'][f0:f1] = torch.from_numpy(lut[z['pat']]).to(dev)
+        g['vel'][f0:f1] = torch.from_numpy(z['vel'])
+        g['sc'][f0:f1] = torch.from_numpy(z['sc']).to(dev)
+        g['ctx'][b0:b1] = torch.from_numpy(ctx[::N_PLANS] + f0).to(dev)
+        g['act'][b0:b1] = torch.from_numpy(z['actions'].reshape(-1, N_PLANS, PLAN).astype(np.int64)).to(dev)
+        g['st'][b0:b1] = torch.from_numpy(z['status'].reshape(-1, N_PLANS, PLAN).astype(np.int64)).to(dev)
+        mot = np.stack([z['gain'], z['dx'], z['dy']], -1).astype(np.float32) / 16
+        g['mot'][b0:b1] = torch.from_numpy(mot.reshape(-1, N_PLANS, PLAN, 3)).to(dev)
+        g['tgt'][b0:b1] = torch.from_numpy(np.where(tgt >= 0, tgt + f0, -1).reshape(-1, N_PLANS, len(TARGET_K))).to(dev)
+        kinds[i] = z['kind'][::N_PLANS]
 
     with ThreadPoolExecutor(threads) as pool:
-        parts = list(pool.map(one, files))
-    off = np.cumsum([0] + [len(p['pat']) for p in parts])
-    out = {}
-    for k in parts[0]:
-        arrs = [p[k] for p in parts]
-        if k in ('ctx', 'tgt'):
-            arrs = [np.where(a >= 0, a + o, -1) for a, o in zip(arrs, off)]
-        out[k] = np.concatenate(arrs)
-    return out
+        list(pool.map(one, range(len(files))))
+    torch.cuda.synchronize()
+    g['kind'] = np.concatenate(kinds)
+    return g
 
 
 def main() -> None:
@@ -90,32 +119,23 @@ def main() -> None:
     is_val = rng.random(len(files)) < 0.04
     sets = {'train': [f for f, v in zip(files, is_val) if not v], 'val': [f for f, v in zip(files, is_val) if v],
             'test': sorted(Path(a.data, 'test').glob('*.npz'))}
-    D = {k: load(v, a.load_threads) for k, v in sets.items() if v}
+    sets = {k: v for k, v in sets.items() if v}
+    with ThreadPoolExecutor(a.load_threads) as pool:
+        scans = {k: list(pool.map(scan, v)) for k, v in sets.items()}
     # codebook of cell bit patterns (all sets: it is a lossless encoding of the input, not something learned)
-    book = np.unique(np.concatenate([np.unique(d['pat']) for d in D.values()]))
+    book = np.unique(np.concatenate([u for sc in scans.values() for u, _, _ in sc]))
     init = np.load(a.init, allow_pickle=True) if a.init else None
     if init is not None:
         book = np.union1d(book, init['book'])
     assert len(book) <= 256, f'{len(book)} cell patterns'
     sprite = torch.from_numpy((book & SPRITE_BITS) > 0).to(dev)
-    G = {}  # per set: GPU tensors
-    for name, d in D.items():
-        n = len(d['actions'])
-        assert n % N_PLANS == 0 and (d['ctx'][::N_PLANS] == d['ctx'][N_PLANS - 1::N_PLANS]).all(), 'plans not grouped'
-        G[name] = {
-            'code': torch.from_numpy(np.searchsorted(book, d['pat']).astype(np.uint8)).to(dev),
-            'vel': torch.from_numpy(d['vel']).to(dev), 'sc': torch.from_numpy(d['sc']).to(dev),
-            'ctx': torch.from_numpy(d['ctx'][::N_PLANS].astype(np.int64)).to(dev),
-            'act': torch.from_numpy(d['actions'].reshape(-1, N_PLANS, PLAN).astype(np.int64)).to(dev),
-            'st': torch.from_numpy(d['status'].reshape(-1, N_PLANS, PLAN).astype(np.int64)).to(dev),
-            'mot': torch.from_numpy(np.stack([d['gain'], d['dx'], d['dy']], -1).reshape(-1, N_PLANS, PLAN, 3)
-                                    .astype(np.float32) / 16).to(dev),
-            'tgt': torch.from_numpy(d['tgt'].reshape(-1, N_PLANS, len(TARGET_K)).astype(np.int64)).to(dev),
-            'kind': d['kind'][::N_PLANS]}
-    del D
-    gb = sum(t.numel() * t.element_size() for g in G.values() for t in g.values() if torch.is_tensor(t)) / 1e9
+    lut = np.zeros(1 << 13, np.uint8)  # cell bit pattern -> code
+    lut[book] = np.arange(len(book))
+    G = {k: to_gpu(v, [(n_f, n_b) for _, n_f, n_b in scans[k]], lut, dev, a.load_threads) for k, v in sets.items()}
+    gb = sum(t.numel() * t.element_size() for g in G.values() for t in g.values() if torch.is_tensor(t) and t.is_cuda) / 1e9
+    cpu_gb = sum(g['vel'].numel() for g in G.values()) / 1e9
     print(' | '.join(f"{k}: {len(g['ctx'])} branch points, {len(g['code'])} frames" for k, g in G.items()) +
-          f' | {len(book)} cell patterns | {gb:.1f} GB on the GPU | loaded in {time.time() - t0:.0f} s', flush=True)
+          f' | {len(book)} cell patterns | {gb:.1f} GB on the GPU, {cpu_gb:.1f} GB sprite speeds in pinned CPU memory | loaded in {time.time() - t0:.0f} s', flush=True)
 
     kw = {'n_codes': len(book), 'n_act': 10, 'd': a.d, 'layers': a.layers, 'heads': a.heads, 'width': a.width,
           'dropout': a.dropout}
@@ -146,6 +166,10 @@ def main() -> None:
     tk = torch.tensor(TARGET_K, device=dev) - 1
     VSCALE = torch.tensor([48.0, 64.0], device=dev)  # noqa: N806
 
+    def vel(g: dict, idx: torch.Tensor) -> torch.Tensor:
+        """Sprite speeds of frames idx (scaled floats on the GPU), gathered from pinned CPU memory."""
+        return g['vel'][idx.cpu()].to(dev, non_blocking=True).float() / VSCALE
+
     def bucket(n: int, step: int = 128) -> int:
         """A few fixed sizes: MIOpen tunes its conv kernels once per input shape."""
         return -(-n // step) * step if n <= 16 * step else -(-n // (8 * step)) * (8 * step)
@@ -155,14 +179,14 @@ def main() -> None:
         n = len(hk)
         pad = bucket(n, 256) - n
         hk, last = torch.cat([hk, hk[-1:].expand(pad, -1)]), torch.cat([last, last[-1:].expand(pad)])
-        return tuple(o[:n] for o in model.dec(hk, g['code'][last].long(), g['vel'][last].float() / VSCALE))
+        return tuple(o[:n] for o in model.dec(hk, g['code'][last].long(), vel(g, last)))
 
     def encode(g: dict, ctx_idx: torch.Tensor) -> torch.Tensor:
         """Context tokens (n, CTX, d); every distinct frame encoded once (count padded to fixed sizes)."""
         u, inv = torch.unique(ctx_idx, return_inverse=True)
         nu = len(u)
         u = torch.cat([u, u[-1:].expand(bucket(nu) - nu)])
-        z = model.enc(g['code'][u].long(), g['vel'][u].float() / VSCALE,
+        z = model.enc(g['code'][u].long(), vel(g, u),
                       g['sc'][u].float())
         return z[inv]
 
@@ -184,7 +208,7 @@ def main() -> None:
         ti = tgt[ok]
         code_t = g['code'][ti].long()
         l_code = F.cross_entropy(code_l.flatten(0, 1).float(), code_t.flatten())
-        vel_t = g['vel'][ti].float() / VSCALE
+        vel_t = vel(g, ti)
         spr = sprite[code_t].float()[..., None]
         l_vel = ((vel_p.float() - vel_t) ** 2 * spr).sum() / spr.sum().clamp(min=1)
         l_sc = F.mse_loss(sc_p.float(), g['sc'][ti].float())
