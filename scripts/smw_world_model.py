@@ -11,7 +11,7 @@ Outputs per decision k (from action token k):
   motion   ground gained (furthest x), Mario's dx and dy since the start, in tiles (16 px)
   frame    (for the stored k only) the predicted grid: per cell a class over the bit patterns seen in the data,
            the sprite speeds, and Mario's 19 values
-The frame is the "world model" part (the physics of the game); status and motion are what a planner needs.
+The frame (predicted from the token and the context's newest frame) is the "world model" part (the physics of the game); status and motion are what a planner needs.
 
 Cells come in as the index of their bit pattern (a codebook built from the data, see smw_wm_train.py) and go through
 an embedding table, instead of 13 unpacked floats.
@@ -45,20 +45,34 @@ class FrameEncoder(nn.Module):
 
 
 class FrameDecoder(nn.Module):
-    """Token (n, d) -> cell class logits (n, CELLS, n_codes), sprite speeds (n, CELLS, 2), scalars (n, NSCAL)."""
+    """Predicts a future frame from an action token and the context's last frame: the token (n, d) is spread over
+    the grid and joined with the embedded last frame, then convolutions with one coarser level (receptive field ~15
+    cells) work out what changed. Outputs cell class logits (n, CELLS, n_codes), sprite speeds (n, CELLS, 2), scalars (n, NSCAL)."""
 
-    def __init__(self, n_codes: int, d: int, width: int = 32):
+    def __init__(self, n_codes: int, d: int, width: int = 32, emb: int = 16):
         super().__init__()
         self.w = width
+        self.emb = nn.Embedding(n_codes, emb)
         self.fc = nn.Linear(d, 2 * width * 6 * 7)
-        self.deconv = nn.Sequential(
+        self.up = nn.Sequential(
             nn.GELU(), nn.ConvTranspose2d(2 * width, 2 * width, 4, stride=2, padding=1), nn.GELU(),  # 12 x 14
-            nn.ConvTranspose2d(2 * width, width, 4, stride=2, padding=1), nn.GELU(),  # 24 x 28
-            nn.Conv2d(width, n_codes + 2, 3, padding=1))
+            nn.ConvTranspose2d(2 * width, width, 4, stride=2, padding=1), nn.GELU())  # 24 x 28
+        self.base = nn.Sequential(nn.Conv2d(emb + 2, width, 3, padding=1), nn.GELU())
+        c = 2 * width  # (dilated convolutions would be shorter, but PyTorch has no fast kernel for them on ROCm)
+        self.mix1 = nn.Sequential(nn.Conv2d(c, c, 3, padding=1), nn.GELU())
+        self.down = nn.Sequential(nn.Conv2d(c, c, 3, stride=2, padding=1), nn.GELU(),  # 11 x 14
+                                  nn.Conv2d(c, c, 3, padding=1), nn.GELU(),
+                                  nn.ConvTranspose2d(c, c, 4, stride=2, padding=1), nn.GELU())  # 22 x 28
+        self.out = nn.Sequential(nn.Conv2d(2 * c, c, 3, padding=1), nn.GELU(), nn.Conv2d(c, n_codes + 2, 1))
         self.sc = nn.Linear(d, NSCAL)
 
-    def forward(self, h: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        y = self.deconv(self.fc(h).reshape(-1, 2 * self.w, 6, 7))[:, :, 1:1 + ROWS]  # crop 24 -> 22 rows
+    def forward(self, h: torch.Tensor, last_code: torch.Tensor, last_vel: torch.Tensor
+                ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """h (n, d); last_code (n, CELLS) long, last_vel (n, CELLS, 2) float: the context's newest frame."""
+        tok = self.up(self.fc(h).reshape(-1, 2 * self.w, 6, 7))[:, :, 1:1 + ROWS]  # crop 24 -> 22 rows
+        base = torch.cat([self.emb(last_code), last_vel], -1).reshape(-1, ROWS, COLS, self.emb.embedding_dim + 2)
+        x = self.mix1(torch.cat([tok, self.base(base.permute(0, 3, 1, 2))], 1))
+        y = self.out(torch.cat([x, self.down(x)], 1))
         y = y.permute(0, 2, 3, 1).reshape(len(h), CELLS, -1)
         return y[..., :-2], y[..., -2:], self.sc(h)
 

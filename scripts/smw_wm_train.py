@@ -122,22 +122,25 @@ def main() -> None:
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=0.05)
     scaler = torch.amp.GradScaler()
     tk = torch.tensor(TARGET_K, device=dev) - 1
+    VSCALE = torch.tensor([48.0, 64.0], device=dev)  # noqa: N806
 
     def bucket(n: int, step: int = 128) -> int:
         """A few fixed sizes: MIOpen tunes its conv kernels once per input shape."""
         return -(-n // step) * step if n <= 16 * step else -(-n // (8 * step)) * (8 * step)
 
-    def decode(hk: torch.Tensor) -> tuple[torch.Tensor, ...]:
+    def decode(g: dict, hk: torch.Tensor, last: torch.Tensor) -> tuple[torch.Tensor, ...]:
+        """hk (n, d) action tokens, last (n,) frame index of the context's newest frame."""
         n = len(hk)
-        hk = torch.cat([hk, hk[-1:].expand(bucket(n, 256) - n, -1)])
-        return tuple(o[:n] for o in model.dec(hk))
+        pad = bucket(n, 256) - n
+        hk, last = torch.cat([hk, hk[-1:].expand(pad, -1)]), torch.cat([last, last[-1:].expand(pad)])
+        return tuple(o[:n] for o in model.dec(hk, g['code'][last].long(), g['vel'][last].float() / VSCALE))
 
     def encode(g: dict, ctx_idx: torch.Tensor) -> torch.Tensor:
         """Context tokens (n, CTX, d); every distinct frame encoded once (count padded to fixed sizes)."""
         u, inv = torch.unique(ctx_idx, return_inverse=True)
         nu = len(u)
         u = torch.cat([u, u[-1:].expand(bucket(nu) - nu)])
-        z = model.enc(g['code'][u].long(), g['vel'][u].float() / torch.tensor([48.0, 64.0], device=dev),
+        z = model.enc(g['code'][u].long(), g['vel'][u].float() / VSCALE,
                       g['sc'][u].float())
         return z[inv]
 
@@ -154,11 +157,12 @@ def main() -> None:
         tgt = torch.gather(g['tgt'][gi], 2, slots)  # (G, P, n)
         ok = tgt >= 0
         hk = torch.gather(h, 2, tk[slots][..., None].expand(-1, -1, -1, h.shape[-1]))[ok]
-        code_l, vel_p, sc_p = decode(hk)
+        last = g['ctx'][gi][:, -1][:, None, None].expand(-1, N_PLANS, n_frames)[ok]
+        code_l, vel_p, sc_p = decode(g, hk, last)
         ti = tgt[ok]
         code_t = g['code'][ti].long()
         l_code = F.cross_entropy(code_l.flatten(0, 1).float(), code_t.flatten())
-        vel_t = g['vel'][ti].float() / torch.tensor([48.0, 64.0], device=dev)
+        vel_t = g['vel'][ti].float() / VSCALE
         spr = sprite[code_t].float()[..., None]
         l_vel = ((vel_p.float() - vel_t) ** 2 * spr).sum() / spr.sum().clamp(min=1)
         l_sc = F.mse_loss(sc_p.float(), g['sc'][ti].float())
@@ -204,7 +208,8 @@ def main() -> None:
                 if not ok.any():
                     continue
                 with torch.autocast('cuda', dtype=torch.float16):
-                    code_l, _, _ = decode(h[:, :, TARGET_K[slot] - 1][ok])
+                    last_i = g['ctx'][gi][:, -1][:, None].expand(-1, N_PLANS)[ok]
+                    code_l, _, _ = decode(g, h[:, :, TARGET_K[slot] - 1][ok], last_i)
                 code_t = g['code'][tgt[ok]].long()
                 last = g['code'][g['ctx'][gi][:, -1]][:, None].expand(-1, N_PLANS, -1)[ok].long()
                 ne = code_t != 0
