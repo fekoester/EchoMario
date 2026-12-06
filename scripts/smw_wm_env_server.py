@@ -10,6 +10,8 @@
       previous recorded branch point, else None (the player uses it to check its predictions)
   at the end send ('end', summary)
 
+Job 'mutate' (seed): play a mutated copy of the level (pits, walls, steps, enemies; training levels only).
+
 Recording (job 'record': output path): every 2nd decision the chosen plan and 7 sticky random plans are played from
 the current state in a copy of the game (smw_wm_collect.Recorder, same file format as smw_wm_collect.py), so the world
 model can be trained on the states the planner reaches and on the plans it picks (on-policy data).
@@ -54,7 +56,7 @@ def main() -> None:
         rec = Recorder() if job.get('record') else None
         env = SMWEnv(job['level'], max_steps=job['max_steps'], **grid_kwargs(cfg))
         env.through_exits = True
-        obs, info = env.reset()
+        obs, info = env.reset(options={'mutate': job['mutate']}) if job.get('mutate') is not None else env.reset()
         env.set_render(False)
         noop, prefix = job['noop'], []
         if job.get('src'):  # start from a step of a teacher run: replay its start delay and actions

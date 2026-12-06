@@ -220,6 +220,7 @@ def main() -> None:
     p.add_argument('--tag', default='play')
     p.add_argument('--record', default='', help='on-policy data: play training levels (from random points of the '
                    'teacher runs) and record branches into this folder (smw_wm_collect.py format)')
+    p.add_argument('--mutate', action='store_true', help='--record: play mutated training levels (new situations)')
     p.add_argument('--until', default='', help='--record: stop handing out episodes at HH:MM')
     p.add_argument('--env-python', default='.venv/bin/python')
     a = p.parse_args()
@@ -246,10 +247,18 @@ def main() -> None:
                                                          + time.localtime().tm_sec)) % 86400
         run_id = int(time.time()) % 10 ** 6
 
+        train_levels = sorted(lv for lv, f in fold_of.items() if f != a.fold)
+
         def gen():
             i = 0
             while time.time() < stop_at:
                 i += 1
+                if a.mutate:  # a mutated training level from its start (no teacher run to start from)
+                    lv, seed = train_levels[int(rng.integers(len(train_levels)))], int(rng.integers(1 << 20))
+                    yield {'level': lv, 'noop': int(rng.integers(0, 41)), 'part': 'train', 'max_steps': a.max_steps,
+                           'mutate': seed, 'seed': int(rng.integers(1 << 30)),
+                           'record': str(rec_dir / f'{lv}~opm{run_id}_{i}.npz')}
+                    continue
                 src, lv, n = srcs[int(rng.integers(len(srcs)))]
                 start = 0 if rng.random() < 0.25 else int(rng.integers(0, n - 8)) // 4 * 4
                 yield {'level': lv, 'noop': int(rng.integers(0, 41)), 'part': 'train', 'max_steps': a.max_steps,
