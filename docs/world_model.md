@@ -90,6 +90,16 @@ beats ~0.19 on held-out levels yet.
 - **Danger is recognised too late.** Death traces of the model alone on held-out levels (`trace` in the play json):
   the chosen plan's P(dead) is ~0.15 until 4 decisions before the death, then 0.27, 0.41, 0.49, 0.50; 72% of deaths
   had P(dead) < 0.3 four decisions (~0.5 s) before, when an escape was still possible.
+- **What is around Mario when a near death is missed** (`scripts/dev/wm/miss_context.py`, base model, held-out: 3638
+  branch points with a missed death within 8 decisions vs 1112 with only foreseen ones; channel present in the 9 x 9
+  cells around Mario): hazards (spikes, lava) are near in 39% of foreseen deaths but only 6% of missed ones (the model
+  knows them); stompable enemies are 1.8x and solid ground 1.3x as common in misses as in foreseen deaths; slopes and
+  water are not over-represented. The misses are about enemies and their interaction with Mario and the terrain on new
+  levels, not about unknown object types.
+- **Random errors are not the problem, systematic ones are.** The oracle planner with death verdicts flipped at random
+  (a dying plan judged alive with p = 0.5, a living plan judged dead with p = 0.3, independently per plan) still reaches
+  0.540 (died 56%). The world model's errors are correlated: it misjudges a whole situation, so every candidate is
+  wrong the same way and the planner cannot average it out.
 - **Mutated levels are new to the model** (wm_op2 on them: Brier 0.13 vs 0.10 on known levels; near deaths caught
   33-54%) and training on them improves the near-term danger prediction on held-out levels (Brier@8 0.125 -> 0.115).
 
