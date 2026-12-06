@@ -78,7 +78,7 @@ def rollout(env: SMWEnv, pol, first: int, obs: np.ndarray, horizon: int) -> tupl
 
 
 def choose(env: SMWEnv, pol, obs: np.ndarray, k: int, horizon: int, stats: dict, select: str = 'first',
-           stuck: int = 30) -> int:
+           stuck: int = 30, record: dict | None = None) -> int:
     v = pol.values(obs)
     order = [int(a) for a in np.argsort(-v)[:k]]
     # 'first': play the first of the student's buttons that survives. 'best': try all k, play the one that survives
@@ -91,6 +91,8 @@ def choose(env: SMWEnv, pol, obs: np.ndarray, k: int, horizon: int, stats: dict,
     best, best_key = order[0], None
     for i, a in enumerate(order):
         out, alive, gain = rollout(env, pol, a, obs, horizon)
+        if record is not None:
+            record[a] = (out, alive, gain)
         env.set_sim_state(state)
         if hist is not None:
             pol.hist = hist.copy()
