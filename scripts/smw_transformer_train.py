@@ -4,6 +4,10 @@ plus DAgger data, one held-out level fold. Every executed step of every episode 
 dense row per step, ~4 GB for 200k steps); a decision's input is its step and the steps 4, 8, .., 116 before
 it (clamped at the episode start).
 
+Speed: a batch is built from runs of --chunk consecutive decisions of an episode, which share most of their 30
+frames, and each distinct frame goes through the frame CNN once per batch (the loss is the same as encoding every
+input on its own; only the batch composition changes). The data files are read by --load-threads threads.
+
 Fit regime by default (no dropout / weight decay, keep the last epoch; 3% random decisions of the training
 levels for a validation curve). The held-out fold's teacher decisions are scored offline at the end.
 
@@ -18,12 +22,13 @@ import json
 import re
 import time
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import torch
 from scipy import sparse
-from smw_transformer import CH, GRID, TemporalTransformer
+from smw_transformer import CH, GRID, NSCAL, TemporalTransformer
 
 Q_CLIP = 32.0
 STREAM_KEY = 'v2_22x28_12_6'
@@ -68,6 +73,9 @@ def main() -> None:
     p.add_argument('--dropout', type=float, default=0.0)
     p.add_argument('--budget', type=int, default=0,
                    help='training samples in total (epochs = budget / training decisions, at least 3); 0: use --epochs')
+    p.add_argument('--chunk', type=int, default=16,
+                   help='consecutive decisions of an episode per batch run (they share frames); 1: fully random batches')
+    p.add_argument('--load-threads', type=int, default=16)
     p.add_argument('--fp32', action='store_true', help='no fp16 autocast (fp16 is 30%% faster on the 7800 XT, bf16 slower)')
     a = p.parse_args()
     dev = 'cuda'
@@ -87,42 +95,51 @@ def main() -> None:
     # the grid takes few distinct values per channel (0/1 for 13 channels, a few hundred multiples of 1/64 and
     # 1/24 for the last two): one byte per cell through a codebook per channel, half of fp16, so several times more
     # steps fit on the GPU
+    pool = ThreadPoolExecutor(a.load_threads)
+
+    def scan(arg):
+        f, _, sp = arg
+        g = sparse.load_npz(sp).tocsr()
+        assert g.shape[1] == GRID + NSCAL, f'{sp}: {g.shape[1]} columns'
+        g = g[:, :GRID].tocoo()
+        return [np.unique(g.data[g.col % CH == c]) for c in range(CH)], g.shape[0], len(np.load(f)['scores'])
+
+    scanned = list(pool.map(scan, files))
     books = [{0.0} for _ in range(CH)]
-    for _, _, sp in files:
-        g = sparse.load_npz(sp).tocsr()[:, :GRID].tocoo()
+    for vals, _, _ in scanned:
         for c in range(CH):
-            books[c].update(np.unique(g.data[g.col % CH == c]).tolist())
+            books[c].update(vals[c].tolist())
     assert max(map(len, books)) <= 256, f'{[len(b) for b in books]} distinct grid values per channel: too many'
     book = np.zeros((CH, 256), np.float32)
     for c, b in enumerate(books):
         b = sorted(b)
         book[c, :len(b)], book[c, len(b):] = b, np.inf  # inf padding keeps every row sorted for searchsorted
+
     cell_ch = np.arange(GRID) % CH
-    grids, scals, gpos, start, Ys, deadly, labels, levels, teacher = [], [], [], [], [], [], [], [], []
-    n = 0
-    for f, it, sp in files:
+    keep = [(fi, rows) for fi, (_, rows, n_s) in zip(files, scanned) if n_s > 0]
+    first = np.concatenate([[0], np.cumsum([rows for _, rows in keep])])
+    n = int(first[-1])
+    XG_np, XS_np = np.empty((n, GRID), np.uint8), np.empty((n, NSCAL), np.float16)
+
+    def load(i):
+        (f, it, sp), _ = keep[i]
         z = np.load(f)
-        S = z['scores'].astype(np.float64)
-        if len(S) == 0:
-            continue
         obs = sparse.load_npz(sp).toarray().astype(np.float32)
-        code = np.empty((len(obs), GRID), np.int64)
+        code = np.empty((len(obs), GRID), np.uint8)
         for c in range(CH):
             code[:, c::CH] = np.searchsorted(book[c], obs[:, c:GRID:CH])
         assert np.array_equal(book[cell_ch, code], obs[:, :GRID]), f'{f}: grid value outside the codebook'
-        grids.append(torch.from_numpy(code.astype(np.uint8)))
-        scals.append(torch.from_numpy(obs[:, GRID:].astype(np.float16)))
-        gpos.append(n + z['sample_pos'])
-        start.append(np.full(len(S), n))
-        Ys.append(q_targets(S))
-        deadly.append(S <= -1000)
-        labels.append(z['labels'])
-        levels += [str(z['level'])] * len(S)
-        teacher += [it == 0] * len(S)
-        n += len(obs)
-    XG, XS = torch.cat(grids), torch.cat(scals)  # joined on the CPU: on the GPU the join needs twice the memory
-    del grids, scals
-    XG, XS = XG.to(dev), XS.to(dev)
+        XG_np[first[i]:first[i + 1]], XS_np[first[i]:first[i + 1]] = code, obs[:, GRID:]
+        S = z['scores'].astype(np.float64)
+        return (first[i] + z['sample_pos'], np.full(len(S), first[i]), q_targets(S), S <= -1000, z['labels'],
+                [str(z['level'])] * len(S), [it == 0] * len(S))
+
+    parts = list(pool.map(load, range(len(keep))))
+    pool.shutdown()
+    gpos, start, Ys, deadly, labels, levels, teacher = (list(x) for x in zip(*parts))
+    levels, teacher = sum(levels, []), sum(teacher, [])
+    XG, XS = torch.from_numpy(XG_np).to(dev), torch.from_numpy(XS_np).to(dev)
+    XG_np = XS_np = None  # free the CPU copy
     BOOK = torch.from_numpy(book.ravel()).to(dev)
     OFF = torch.from_numpy(cell_ch * 256).to(dev)  # cell -> start of its channel's codebook
     gpos, start = np.concatenate(gpos), np.concatenate(start)
@@ -134,9 +151,17 @@ def main() -> None:
     offs = torch.arange(a.ctx - 1, -1, -1, device=dev) * a.stride  # oldest first
     G, S0, Yg = (torch.from_numpy(v).to(dev) for v in (gpos, start, Y))
 
-    def batch_x(idx: torch.Tensor) -> torch.Tensor:
-        pos = torch.maximum(G[idx, None] - offs[None], S0[idx, None])
-        return torch.cat([BOOK[XG[pos].long() + OFF], XS[pos].float()], -1)
+    def run(idx: torch.Tensor) -> tuple[torch.Tensor, int]:
+        """Model output for decisions idx; every distinct frame of the batch goes through the CNN once."""
+        pos = torch.maximum(G[idx, None] - offs[None], S0[idx, None])  # (batch, ctx) step rows
+        u, inv = torch.unique(pos, return_inverse=True)
+        nu = len(u)
+        # pad to a few fixed sizes: MIOpen tunes its conv kernels once per input shape, and a new frame count in
+        # every batch would make it tune all the time
+        size = -(-nu // 128) * 128 if nu <= 2048 else -(-nu // 1024) * 1024
+        u = torch.cat([u, u[-1:].expand(size - nu)])
+        z = model.enc(torch.cat([BOOK[XG[u].long() + OFF], XS[u].float()], -1))
+        return model.from_tokens(z[inv]), nu
 
     rng = np.random.default_rng(a.fold)
     k = a.fold
@@ -164,9 +189,21 @@ def main() -> None:
         res = []
         with torch.no_grad(), torch.autocast('cuda', dtype=torch.float16, enabled=half):
             for s in range(0, len(idx), 512):
-                res.append(model(batch_x(torch.from_numpy(idx[s:s + 512]).to(dev))).float().cpu().numpy())
+                res.append(run(torch.from_numpy(idx[s:s + 512]).to(dev))[0].float().cpu().numpy())
         model.train()
         return np.concatenate(res)
+
+    # runs of --chunk consecutive training decisions of one episode (tr is sorted, so an episode's decisions are
+    # contiguous); each epoch shifts the run boundaries by a random offset and shuffles the runs
+    ep_tr = start[tr]
+    new_ep = np.r_[True, ep_tr[1:] != ep_tr[:-1]]
+    rank = np.arange(len(tr)) - np.maximum.accumulate(np.where(new_ep, np.arange(len(tr)), 0))
+
+    def epoch_order() -> np.ndarray:
+        if a.chunk <= 1:
+            return rng.permutation(tr)
+        gid = np.cumsum(new_ep | ((rank + rng.integers(a.chunk)) % a.chunk == 0)) - 1
+        return tr[np.argsort(rng.permutation(gid[-1] + 1)[gid], kind='stable')]
 
     def fmt(sec: float) -> str:
         return f'{int(sec) // 60}:{int(sec) % 60:02d}'
@@ -180,12 +217,13 @@ def main() -> None:
           'one existed', flush=True)
     for ep in range(a.epochs):
         te0 = time.time()
-        perm = torch.from_numpy(rng.permutation(tr)).to(dev)
-        tot, seen = 0.0, 0
+        perm = torch.from_numpy(epoch_order()).to(dev)
+        tot, seen, n_frames = 0.0, 0, 0
         for bi, s in enumerate(range(0, len(perm), a.batch)):
             b = perm[s:s + a.batch]
             with torch.autocast('cuda', dtype=torch.float16, enabled=half):
-                out_b = model(batch_x(b))
+                out_b, nu = run(b)
+            n_frames += nu
             loss = torch.mean((out_b.float() - Yg[b]) ** 2)
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
@@ -202,7 +240,7 @@ def main() -> None:
                 total_left = (a.epochs - ep - done) * el / done
                 bar = '#' * int(30 * done) + '-' * (30 - int(30 * done))
                 print(f'\r  epoch {ep + 1:2d}/{a.epochs} [{bar}] {100 * done:5.1f}%  loss {tot / seen:.4f}  '
-                      f'lr {sched.get_last_lr()[0]:.1e}  {(bi + 1) / el:4.1f} batches/s  '
+                      f'lr {sched.get_last_lr()[0]:.1e}  {(bi + 1) / el:4.1f} batches/s  {n_frames / (bi + 1):4.0f} frames/batch  '
                       f'epoch {fmt(el)}/{fmt(el / done)}  run left ~{fmt(total_left)}   ', end='', flush=True)
         v = quality(predict(va), Y[va], deadly[va], labels[va])
         h = quality(predict(te), Y[te], deadly[te], labels[te]) if ep % 5 == 4 or ep + 1 == a.epochs else None

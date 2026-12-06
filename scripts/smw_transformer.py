@@ -52,21 +52,31 @@ class TemporalTransformer(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """x: (batch, ctx, OBS) raw observations, oldest first -> (batch, n_act)."""
         b, t, _ = x.shape
-        z = self.enc(x.reshape(b * t, -1)).reshape(b, t, -1) + self.pos[None, :t]
-        return self.head(self.tf(z)[:, -1])
+        return self.from_tokens(self.enc(x.reshape(b * t, -1)).reshape(b, t, -1))
+
+    def from_tokens(self, z: torch.Tensor) -> torch.Tensor:
+        """z: (batch, ctx, d) frame tokens (self.enc of each frame), oldest first -> (batch, n_act). Lets callers
+        encode a frame once when several inputs share it (consecutive decisions share 29 of their 30 frames)."""
+        return self.head(self.tf(z + self.pos[None, :z.shape[1]])[:, -1])
 
 
 class TransformerPolicy:
     """Student policy for smw_imitation.play (feature mode 'input'). Weights travel as numpy arrays; the torch
     model is built in the worker on first use. Before 4 s have passed, the oldest frame fills the missing slots
-    (as in training, where the context is clamped at the episode start)."""
+    (as in training, where the context is clamped at the episode start).
+
+    Each frame's token is computed once and cached by the frame object's identity (the cache holds the frame, so
+    its id is not reused): a decision then encodes only its new frame instead of 30. Callers that save and restore
+    the history (smw_lookahead.py: hist.copy()) keep the same frame objects, so their tokens stay cached."""
 
     def __init__(self, state: dict, kw: dict):
         self.state, self.kw, self.model = state, kw, None
         self.hist: deque = deque(maxlen=(kw['ctx'] - 1) * kw['stride'] + 1)
+        self.cache: dict = {}
 
     def reset(self) -> None:
         self.hist.clear()
+        self.cache.clear()
 
     def observe(self, f: np.ndarray) -> None:
         self.hist.appendleft(np.asarray(f[:OBS], np.float32))
@@ -79,5 +89,12 @@ class TransformerPolicy:
             self.model.eval()
         c, s = self.kw['ctx'], self.kw['stride']
         frames = [self.hist[min(k * s, len(self.hist) - 1)] for k in reversed(range(c))]
+        if len(self.cache) > 8 * c:  # drop the tokens of frames that left the context
+            keep = {id(x) for x in frames}
+            self.cache = {i: v for i, v in self.cache.items() if i in keep}
+        new = list({id(x): x for x in frames if id(x) not in self.cache}.values())
         with torch.no_grad():
-            return self.model(torch.from_numpy(np.stack(frames))[None])[0].numpy()
+            if new:
+                for x, z in zip(new, self.model.enc(torch.from_numpy(np.stack(new)))):
+                    self.cache[id(x)] = (x, z)
+            return self.model.from_tokens(torch.stack([self.cache[id(x)][1] for x in frames])[None])[0].numpy()
