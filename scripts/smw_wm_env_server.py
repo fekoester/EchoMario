@@ -5,7 +5,7 @@
   receive a job (dict) or None (stop)
   optionally replay a teacher run to a start step (job 'src', 'start'); then send ('init', packed frames) with
       the decision frames seen so far (up to 29, oldest first), so the player can fill its context
-  at every decision send ('obs', packed frame, outcome) and receive the player's plan (30 buttons) or a button;
+  at every decision send ('obs', packed frame, outcome, steps since progress) and receive the player's plan (30 buttons) or a button;
       the first button is held for 4 steps. outcome: real (status, ground in tiles) of the chosen plan at the
       previous recorded branch point, else None (the player uses it to check its predictions)
   at the end send ('end', summary)
@@ -80,7 +80,7 @@ def main() -> None:
         done, steps, d, outcome = False, 0, 0, None
         while not done:
             o = np.asarray(obs, np.float32)
-            conn.send(('obs', pack(o), outcome))
+            conn.send(('obs', pack(o), outcome, int(env.track.since_progress)))
             outcome = None
             msg = conn.recv()
             plan = np.asarray(msg if isinstance(msg, list) else [msg] * PLAN, np.uint8)

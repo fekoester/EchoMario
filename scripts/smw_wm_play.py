@@ -138,9 +138,11 @@ class Planner:
 
     @torch.inference_mode()
     def value(self, ctx: torch.Tensor, plans: torch.Tensor, sp: torch.Tensor | None = None,
-              prior: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+              prior: torch.Tensor | None = None, dc: torch.Tensor | None = None
+              ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """ctx (G, CTX, models, d), sp (G, models, 42, d) -> value, P(dead by decision 30), ground (tiles), (G, P).
-        prior (G, N_ACT): the student's q for the first button; adds self.prior_w * (q - max q) tiles."""
+        prior (G, N_ACT): the student's q for the first button; adds self.prior_w * (q - max q) tiles.
+        dc (G, 1): death cost per episode (stall mode), default self.death_cost."""
         prs, gains = [], []
         for i, m in enumerate(self.models):
             with torch.autocast(ctx.device.type, dtype=torch.float16, enabled=ctx.device.type == 'cuda'):
@@ -154,7 +156,7 @@ class Planner:
             gain = gain.mean(0) - self.risk * gain.std(0)
         else:
             pd, pg, gain = pr[0, ..., 1], pr[0, ..., 2], gain[0]
-        val = (1 - pd) * gain - self.death_cost * pd + self.goal_bonus * pg
+        val = (1 - pd) * gain - (self.death_cost if dc is None else dc) * pd + self.goal_bonus * pg
         if prior is not None:
             q = prior - prior.max(1, keepdim=True).values
             val = val + self.prior_w * torch.gather(q, 1, plans[..., 0])
@@ -162,7 +164,8 @@ class Planner:
 
     @torch.inference_mode()
     def plan(self, ctx: torch.Tensor, prev: torch.Tensor, sp: torch.Tensor | None = None,
-             prior: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+             prior: torch.Tensor | None = None, dc: torch.Tensor | None = None
+             ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """ctx (G, CTX, models, d) tokens, prev (G, PLAN) previous best plans -> best plans (G, PLAN), their predicted
         P(dead) and ground (G,)."""
         g = len(ctx)
@@ -171,14 +174,14 @@ class Planner:
         n_mut = self.n_mut
         cand = torch.cat([shifted, self.mutate(shifted.expand(g, n_mut, PLAN)), const,
                           self.sticky(g, self.n_plans - 1 - n_mut - N_ACT)], 1)
-        val, pd, gain = self.value(ctx, cand, sp, prior)
+        val, pd, gain = self.value(ctx, cand, sp, prior, dc)
         for _ in range(self.cem):
             top = val.topk(self.elite, 1).indices
             elites = torch.gather(cand, 1, top[..., None].expand(-1, -1, PLAN))
             pick = self.randint(self.elite, g, self.n_plans - self.elite)
             new = self.mutate(torch.gather(elites, 1, pick[..., None].expand(-1, -1, PLAN)))
             cand = torch.cat([elites, new], 1)
-            v2, pd2, g2 = self.value(ctx, new, sp, prior)
+            v2, pd2, g2 = self.value(ctx, new, sp, prior, dc)
             val = torch.cat([torch.gather(val, 1, top), v2], 1)
             pd = torch.cat([torch.gather(pd, 1, top), pd2], 1)
             gain = torch.cat([torch.gather(gain, 1, top), g2], 1)
@@ -206,6 +209,9 @@ def main() -> None:
     p.add_argument('--student', default='', help='student weights (smw_transformer_train.py) as a prior on the '
                    'first button: value += --prior * (q - max q) tiles')
     p.add_argument('--prior', type=float, default=4.0)
+    p.add_argument('--stall-steps', type=int, default=0, help='stall mode: after this many steps without progress '
+                   'the death cost drops to --stall-death-cost (take risks instead of waiting at a false alarm)')
+    p.add_argument('--stall-death-cost', type=float, default=5.0)
     p.add_argument('--max-steps', type=int, default=3600)
     p.add_argument('--tag', default='play')
     p.add_argument('--record', default='', help='on-policy data: play training levels (from random points of the '
@@ -311,7 +317,8 @@ def main() -> None:
                 else:
                     state[i] = fresh()
             else:
-                frame, outcome = msg
+                frame, outcome, *extra = msg
+                state[i]['since'] = extra[0] if extra else 0
                 if outcome is not None and state[i]['pred'] is not None:
                     calib.append((*state[i]['pred'], float(outcome[0] == 1), outcome[1]))
                 pending[i] = frame
@@ -333,7 +340,11 @@ def main() -> None:
                 q.append(stok[j])
                 sctx.append(torch.stack([q[0]] * (CTX - len(q)) + list(q)))
             prior = student.values(torch.stack(sctx))
-        best, pd, gain = planner.plan(torch.stack(ctx), torch.stack([state[i]['prev'] for i in ids]), sp, prior)
+        dc = None
+        if a.stall_steps:
+            dc = torch.tensor([[a.stall_death_cost if state[i]['since'] >= a.stall_steps else a.death_cost]
+                               for i in ids], device=dev)
+        best, pd, gain = planner.plan(torch.stack(ctx), torch.stack([state[i]['prev'] for i in ids]), sp, prior, dc)
         plans, pd, gain = best.tolist(), pd.tolist(), gain.tolist()
         t_gpu += time.time() - tg
         for j, i in enumerate(ids):
