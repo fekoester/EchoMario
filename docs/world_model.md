@@ -56,6 +56,7 @@ model picks among the 8 recorded ones, how often it really dies; random 0.564, b
 | spatial (+ 42 patch tokens) | same | 0.131 | 0.197 | 0.336 |
 | reg (dropout 0.1, wd 0.05) | same | 0.127 | 0.197 | 0.326 |
 | wmall_s0 (3 of 5 epochs, killed) | + mutated levels | 0.115 | 0.197 | 0.338 |
+| wmall3 (3 epochs) | + mutated levels | 0.122 | 0.209 | 0.328 |
 
 On known levels (validation) the same models reach Brier@30 ~0.095: the gap is generalisation to new levels.
 Fine-tuning round after round overfits (held-out metrics peak after ~2 epochs); training from scratch on all data is
@@ -71,6 +72,7 @@ Play (wide, held-out 256 runs / training 96 runs):
 | base alone / prior 15 | 0.153 / 0.176 | 0.82 / 0.94 | 0.238 / 0.283 |
 | base, stall mode, alone / prior 15 | 0.153 / 0.182 | | 0.272 / 0.307 |
 | ensemble base + spatial, alone / prior 15 | 0.126 / 0.188 | | 0.224 / 0.300 |
+| wmall3 (+ mutated levels), alone / prior 15 | 0.150 / 0.163 | 0.86 / 0.98 | 0.245 / 0.290 |
 | **Oracle: same planner, real game as model** (24 plans, 32 runs) | **0.590** (22% goals) | 0.09 | |
 | Emulator lookahead (student top 10, 120 steps) | 0.589 | | 0.715 |
 
@@ -106,6 +108,13 @@ beats ~0.19 on held-out levels yet.
   persists over the whole approach to a danger (the death traces above), which is what defeats re-planning.
 - **Mutated levels are new to the model** (wm_op2 on them: Brier 0.13 vs 0.10 on known levels; near deaths caught
   33-54%) and training on them improves the near-term danger prediction on held-out levels (Brier@8 0.125 -> 0.115).
+
+## Memory
+
+`smw_wm_train.py` on all data (163k branch points) holds ~23 GB of host memory (sprite speeds in pinned memory) and
+used to grow ~1 GB per epoch from glibc heap fragmentation (per-batch gathers of varying size); earlyoom killed all
+three 5-epoch final runs in epoch 4. Fixed with `mallopt` (mmap / trim threshold 128 KB) at the trainer's start: a small
+run grows +2 MB instead of +80 MB per 36 s. Still run it alone: earlyoom acts when RAM and swap are both under 10%.
 
 ## How to reproduce
 
