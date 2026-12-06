@@ -1,0 +1,110 @@
+# A learned world model for real SMW (2026-12-06/07)
+
+Students that imitate a teacher (ridge, CNN, transformer, PPO fine-tuned) reach 0.13-0.19 progress on the 16 held-out
+levels of fold 0; the same student with an emulator lookahead (its top buttons played out in a copy of the game) reaches
+0.59. The lookahead cannot be used by a standalone player (it needs save / load of the emulator), so the idea here is to
+**learn the simulator** and plan inside the learned model: the model imagines the future, the real game is only played.
+
+Everything below is fold 0 (48 training levels, 16 held-out levels), progress = furthest x as a fraction of the level.
+"Wide" tests use 16 start delays per held-out level (256 runs), others 2 (32 runs); differences under ~0.03 (wide) or
+~0.06 (32 runs) are noise.
+
+## Data
+
+`scripts/smw_wm_collect.py` (CPU, `.venv`): along A* teacher runs (with short student detours), every 2nd decision
+8 plans of 30 decisions (4 steps each = 4 s) are played from the same state in a copy of the game and their real
+outcomes recorded: status per decision (alive / dead / goal-or-door), ground gained, Mario's dx / dy, and 8 future
+frames (decisions 1, 2, 3, 4, 6, 8, 12, 16). Frames are stored losslessly packed (13-bit cell pattern, int8 sprite
+speeds, 19 scalars; ~1.9 KB per frame).
+
+| Set | What | Branch points |
+|---|---|---|
+| `wm_f0/train`, `test` | A* runs + detours, training / held-out levels | 50.5k / 10.1k |
+| `op1`, `op2` | on-policy: the world-model planner plays training levels, its chosen plan + 7 random plans are branched | ~24k / ~23k |
+| `mut/train` | mutated training levels (`--mutate`: pits, walls, steps, enemies cut into the level), lookahead driver | ~68k (547 files) |
+
+The held-out levels are never mutated and never played for data (`--mutate` refuses `--part test`).
+
+## Model
+
+`scripts/smw_world_model.py`: 30 context frames (one token each: small CNN over the 22 x 28 grid + scalars) and 30
+action tokens (button + time slot) in one transformer (d 256, 6 layers). Context tokens see only the context, so the
+context is computed once for all plans from the same state; action token k sees the context and actions 1..k. Heads:
+status (3 classes per decision), motion (gain, dx, dy), and a frame decoder (token + newest context frame, small conv
+U-Net) for the stored future frames. Trainer `scripts/smw_wm_train.py` (GPU, `~/venvs/rocm`): all data preallocated on
+the GPU (sprite speeds in pinned CPU memory), ~5-6 batches/s of 32 branch points x 8 plans.
+
+## Planner
+
+`scripts/smw_wm_play.py` (GPU process) + `scripts/smw_wm_env_server.py` (emulator processes, `.venv`): model-predictive
+control. Every decision: candidates = previous best plan shifted + mutations of it + every button held + sticky random
+plans (256), optionally CEM rounds; value = (1 - P(dead)) x ground - 20 x P(dead) + 5 x P(goal) at decision 30; play
+the first button, re-plan. Options: ensembles (`a.npz,b.npz`, `--risk`), the imitation student as a prior on the first
+button (`--student`, `--prior W`: + W x (q - max q) tiles), stall mode (`--stall-steps`, `--stall-death-cost`,
+`--stall-noise`).
+
+## Results
+
+Offline, held-out levels (`test:` line of the trainer; Brier score of P(dead) by decision 8 / 30, plan = the plan the
+model picks among the 8 recorded ones, how often it really dies; random 0.564, best of 8 0.143):
+
+| Model | Data | Brier@8 | Brier@30 | Picked plan dies |
+|---|---|---|---|---|
+| wm1 | train | - | - | 0.31 |
+| wm_op2 | wm1 fine-tuned on + op1 + op2 | 0.139 | 0.243 | 0.398 |
+| base (from scratch, 6 ep) | train + op1 + op2 | 0.125 | 0.193 | 0.323 |
+| spatial (+ 42 patch tokens) | same | 0.131 | 0.197 | 0.336 |
+| reg (dropout 0.1, wd 0.05) | same | 0.127 | 0.197 | 0.326 |
+| wmall_s0 (3 of 5 epochs, killed) | + mutated levels | 0.115 | 0.197 | 0.338 |
+
+On known levels (validation) the same models reach Brier@30 ~0.095: the gap is generalisation to new levels.
+Fine-tuning round after round overfits (held-out metrics peak after ~2 epochs); training from scratch on all data is
+better. Architecture and regularisation make no difference; data does.
+
+Play (wide, held-out 256 runs / training 96 runs):
+
+| Player | Held-out | Died | Training |
+|---|---|---|---|
+| Student alone (r4ei2fast, per-step) | 0.175 | | 0.328 |
+| wm_op2 alone | 0.153 | 0.71 | 0.230 |
+| wm_op2 + student prior 4 / 8 / 15 | 0.184 / 0.168 / 0.195 | 0.90-0.97 | 0.281 / 0.317 / 0.344 |
+| base alone / prior 15 | 0.153 / 0.176 | 0.82 / 0.94 | 0.238 / 0.283 |
+| base, stall mode, alone / prior 15 | 0.153 / 0.182 | | 0.272 / 0.307 |
+| ensemble base + spatial, alone / prior 15 | 0.126 / 0.188 | | 0.224 / 0.300 |
+| **Oracle: same planner, real game as model** (24 plans, 32 runs) | **0.590** (22% goals) | 0.09 | |
+| Emulator lookahead (student top 10, 120 steps) | 0.589 | | 0.715 |
+
+The world model alone avoids death better than the student (71-82% vs 96% of runs end in death) but gets stuck
+(28% of runs end after 300 steps without progress); the student prior trades that caution for progress. Nothing
+beats ~0.19 on held-out levels yet.
+
+## Diagnosis
+
+- **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
+  reaches 0.590, as good as the emulator lookahead. Stall exploration does not raise it (0.581): the remaining stuck
+  spots (Bridges2, L16, L5A, L49, L0F) need maneuvers that no 4-s plan from the candidate set finds.
+- **The model's danger judgement on new levels is the gap** (0.15 vs 0.59). `scripts/dev/wm/diag_test.py`: on held-out
+  levels deaths within the next 1-2 / 3-8 decisions are foreseen only 33-49% of the time (known levels ~69%); the
+  worst levels have mechanics rare in training (slopes in ChocolateIsland3, water in L4B, many harmful enemies in
+  DonutPlains3).
+- **Danger is recognised too late.** Death traces of the model alone on held-out levels (`trace` in the play json):
+  the chosen plan's P(dead) is ~0.15 until 4 decisions before the death, then 0.27, 0.41, 0.49, 0.50; 72% of deaths
+  had P(dead) < 0.3 four decisions (~0.5 s) before, when an escape was still possible.
+- **Mutated levels are new to the model** (wm_op2 on them: Brier 0.13 vs 0.10 on known levels; near deaths caught
+  33-54%) and training on them improves the near-term danger prediction on held-out levels (Brier@8 0.125 -> 0.115).
+
+## How to reproduce
+
+```
+scripts/dev/wm/collect_f0.sh END_TRAIN END_TEST          # A* branch data (train / test)
+scripts/dev/wm/onpolicy_rounds.sh                        # on-policy rounds (op1, op2)
+.venv/bin/python scripts/smw_wm_collect.py --fold 0 --part train --mutate --out runs/smw/wm_f0/mut --workers 14 --until HH:MM
+PYTHONPATH=scripts ~/venvs/rocm/bin/python scripts/smw_wm_train.py --data runs/smw/wm_f0 \
+    --extra runs/smw/wm_f0/op1 runs/smw/wm_f0/op2 runs/smw/wm_f0/mut/train --epochs 5 --out runs/smw/wm_f0/final --tag wmall_s0
+PYTHONPATH=scripts ~/venvs/rocm/bin/python scripts/dev/wm/diag_test.py WEIGHTS.npz
+WM=WEIGHTS.npz scripts/dev/wm/wide_prior.sh 0 15          # wide play tests, no prior / prior 15
+PYTHONPATH=scripts .venv/bin/python scripts/dev/wm/oracle_mpc.py --plans 24 --parts test   # upper bound
+```
+
+Always start GPU Python with `env -u HSA_OVERRIDE_GFX_VERSION`. Data and models are backed up in the private
+EchoMario-data repo (`runs/smw/wm_f0`).
