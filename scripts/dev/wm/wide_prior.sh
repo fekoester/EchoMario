@@ -9,8 +9,9 @@ W=${WM:-runs/smw/wm_f0/models/wm_op2.npz}
 S=runs/smw/expert_f0/models/r4ei2fast_fold0.npz
 for w in "$@"; do
   st="--student $S --prior $w"; [ "$w" = 0 ] && st=""
-  log=${W%.npz}_wide_prior$w${TAG}.log
+  W0=${W%%,*}
+  log=${W0%.npz}_wide_prior$w${TAG}.log
   $GPU scripts/smw_wm_play.py $W --workers ${WORKERS:-6} $st --starts $(seq -s, 0 5 75) --train-starts 0,40 \
     --tag wide_prior$w$TAG $EXTRA > $log 2>&1
-  echo "$(date '+%H:%M') $(basename $W) wide prior $w$TAG: $(grep -aE '^(test|train):' $log | tr '\n' ' ')"
+  echo "$(date '+%H:%M') $(basename $W0)$([ "$W" != "$W0" ] && echo +ens) wide prior $w$TAG: $(grep -aE '^(test|train):' $log | tr '\n' ' ')"
 done
