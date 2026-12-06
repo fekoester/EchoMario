@@ -33,6 +33,22 @@ import torch.nn.functional as F
 from smw_world_model import CELLS, CTX, PLAN, TARGET_K, WorldModel
 
 warnings.filterwarnings('ignore', message='.*attention on Current AMD GPU is still experimental.*')
+
+
+def _malloc_settings() -> None:
+    """Buffers over 128 KB via mmap and give freed memory back: with glibc's defaults the per-batch gathers of sprite
+    speeds (a few MB, varying sizes, several threads) fragmented the heap, and host memory grew ~2 MB/s (all data: 23 ->
+    27 GB in 3 epochs, killed by earlyoom). Measured on a small run: +80 MB vs +2 MB per 36 s."""
+    try:
+        import ctypes
+        libc = ctypes.CDLL('libc.so.6')
+        libc.mallopt(-3, 131072)  # M_MMAP_THRESHOLD
+        libc.mallopt(-1, 131072)  # M_TRIM_THRESHOLD
+    except OSError:
+        pass
+
+
+_malloc_settings()
 N_PLANS = 8
 SPRITE_BITS = sum(1 << c for c in range(7, 13))  # enemy, platform sprite, item, projectile, goal channels
 DEATH_COST = 20.0  # tiles
