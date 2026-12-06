@@ -39,16 +39,23 @@ N_ACT, MOVE = 10, 8
 
 
 class Planner:
+    """path: one world model, or several separated by commas (an ensemble: every plan is judged by all of them;
+    P(dead) = mean + risk * spread, ground = mean - risk * spread, so plans the models disagree about look worse)."""
+
     def __init__(self, path: str, dev: str, n_plans: int, cem: int, elite: int, death_cost: float, goal_bonus: float,
-                 seed: int = 0, n_mut: int = 16):
-        z = np.load(path, allow_pickle=True)
-        kw = json.loads(str(z['kw']))
-        self.model = WorldModel(**kw).to(dev).eval()
-        self.model.load_state_dict({n[2:]: torch.from_numpy(z[n]) for n in z.files if n.startswith('w:')})
-        self.lut = np.zeros(1 << 13, np.uint8)  # cell bit pattern -> code (patterns never seen in training -> empty)
-        self.lut[z['book']] = np.arange(len(z['book']))
+                 seed: int = 0, n_mut: int = 16, risk: float = 1.0):
+        self.models, self.luts = [], []
         self.known = np.zeros(1 << 13, bool)
-        self.known[z['book']] = True
+        for pth in path.split(','):
+            z = np.load(pth, allow_pickle=True)
+            m = WorldModel(**json.loads(str(z['kw']))).to(dev).eval()
+            m.load_state_dict({n[2:]: torch.from_numpy(z[n]) for n in z.files if n.startswith('w:')})
+            lut = np.zeros(1 << 13, np.uint8)  # cell bit pattern -> code (patterns never seen in training -> empty)
+            lut[z['book']] = np.arange(len(z['book']))
+            self.models.append(m)
+            self.luts.append(lut)
+            self.known[z['book']] = True
+        self.model, self.risk = self.models[0], risk
         self.dev, self.n_plans, self.cem, self.elite, self.n_mut = dev, n_plans, cem, elite, n_mut
         self.death_cost, self.goal_bonus = death_cost, goal_bonus
         self.gen = torch.Generator(dev).manual_seed(seed)
@@ -73,31 +80,53 @@ class Planner:
         return torch.where(self.rand(*plans.shape) < p, self.randint(MOVE, *plans.shape), plans)
 
     @torch.inference_mode()
-    def encode(self, frames: list[tuple[np.ndarray, np.ndarray, np.ndarray]]) -> torch.Tensor:
-        """Packed frames -> tokens (n, d); the batch is padded to a multiple of 16 (fixed conv shapes)."""
+    def encode(self, frames: list[tuple[np.ndarray, np.ndarray, np.ndarray]], maps: bool = False):
+        """Packed frames -> tokens (n, models, d); with maps=True also the spatial tokens (n, models, 42, d) (zeros
+        for models without them). The batch is padded to a multiple of 16 (fixed conv shapes)."""
         pat = np.stack([f[0] for f in frames])
         self.unknown_cells += int((~self.known[pat]).sum())
         n = len(frames)
         size = -(-n // 16) * 16
         idx = np.r_[np.arange(n), np.full(size - n, n - 1)]
-        code = torch.from_numpy(self.lut[pat][idx].astype(np.int64)).to(self.dev)
         vel = torch.from_numpy(np.stack([f[1] for f in frames])[idx]).to(self.dev).float() / self.scale
         sc = torch.from_numpy(np.stack([f[2] for f in frames])[idx]).to(self.dev).float()
-        with torch.autocast('cuda', dtype=torch.float16):
-            return self.model.enc(code, vel, sc)[:n]
+        out, sps = [], []
+        for m, lut in zip(self.models, self.luts):
+            code = torch.from_numpy(lut[pat][idx].astype(np.int64)).to(self.dev)
+            with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda'):
+                if maps and m.spatial:
+                    tok, fmap = m.enc(code, vel, sc, maps=True)
+                    sps.append(m.spatial_tokens(fmap[:n]).float())
+                else:
+                    tok = m.enc(code, vel, sc)
+                    sps.append(torch.zeros(n, 42, tok.shape[-1], device=self.dev))
+            out.append(tok[:n].float())
+        tok = torch.stack(out, 1)
+        return (tok, torch.stack(sps, 1)) if maps else tok
 
     @torch.inference_mode()
-    def value(self, ctx: torch.Tensor, plans: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """-> value, P(dead by decision 30), ground gained (tiles), each (G, P)."""
-        with torch.autocast(ctx.device.type, dtype=torch.float16, enabled=ctx.device.type == 'cuda'):
-            st, mot = self.model.heads(self.model(ctx, plans)[..., -1:, :])
-        pr = st.float().softmax(-1)[..., 0, :]
-        gain = mot.float()[..., 0, 0]
-        return (1 - pr[..., 1]) * gain - self.death_cost * pr[..., 1] + self.goal_bonus * pr[..., 2], pr[..., 1], gain
+    def value(self, ctx: torch.Tensor, plans: torch.Tensor, sp: torch.Tensor | None = None
+              ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """ctx (G, CTX, models, d), sp (G, models, 42, d) -> value, P(dead by decision 30), ground (tiles), (G, P)."""
+        prs, gains = [], []
+        for i, m in enumerate(self.models):
+            with torch.autocast(ctx.device.type, dtype=torch.float16, enabled=ctx.device.type == 'cuda'):
+                st, mot = m.heads(m(ctx[:, :, i], plans, None if sp is None else sp[:, i])[..., -1:, :])
+            prs.append(st.float().softmax(-1)[..., 0, :])
+            gains.append(mot.float()[..., 0, 0])
+        pr, gain = torch.stack(prs), torch.stack(gains)
+        if len(self.models) > 1:
+            pd = (pr[..., 1].mean(0) + self.risk * pr[..., 1].std(0)).clamp(0, 1)
+            pg = pr[..., 2].mean(0)
+            gain = gain.mean(0) - self.risk * gain.std(0)
+        else:
+            pd, pg, gain = pr[0, ..., 1], pr[0, ..., 2], gain[0]
+        return (1 - pd) * gain - self.death_cost * pd + self.goal_bonus * pg, pd, gain
 
     @torch.inference_mode()
-    def plan(self, ctx: torch.Tensor, prev: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """ctx (G, CTX, d) tokens, prev (G, PLAN) previous best plans -> best plans (G, PLAN), their predicted
+    def plan(self, ctx: torch.Tensor, prev: torch.Tensor, sp: torch.Tensor | None = None
+             ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """ctx (G, CTX, models, d) tokens, prev (G, PLAN) previous best plans -> best plans (G, PLAN), their predicted
         P(dead) and ground (G,)."""
         g = len(ctx)
         shifted = torch.cat([prev[:, 1:], prev[:, -1:]], 1)[:, None]
@@ -105,14 +134,14 @@ class Planner:
         n_mut = self.n_mut
         cand = torch.cat([shifted, self.mutate(shifted.expand(g, n_mut, PLAN)), const,
                           self.sticky(g, self.n_plans - 1 - n_mut - N_ACT)], 1)
-        val, pd, gain = self.value(ctx, cand)
+        val, pd, gain = self.value(ctx, cand, sp)
         for _ in range(self.cem):
             top = val.topk(self.elite, 1).indices
             elites = torch.gather(cand, 1, top[..., None].expand(-1, -1, PLAN))
             pick = self.randint(self.elite, g, self.n_plans - self.elite)
             new = self.mutate(torch.gather(elites, 1, pick[..., None].expand(-1, -1, PLAN)))
             cand = torch.cat([elites, new], 1)
-            v2, pd2, g2 = self.value(ctx, new)
+            v2, pd2, g2 = self.value(ctx, new, sp)
             val = torch.cat([torch.gather(val, 1, top), v2], 1)
             pd = torch.cat([torch.gather(pd, 1, top), pd2], 1)
             gain = torch.cat([torch.gather(gain, 1, top), g2], 1)
@@ -134,6 +163,7 @@ def main() -> None:
     p.add_argument('--cem', type=int, default=1)
     p.add_argument('--elite', type=int, default=32)
     p.add_argument('--mutations', type=int, default=16, help='mutated copies of the shifted previous best plan')
+    p.add_argument('--risk', type=float, default=1.0, help='ensemble: weight of the models\' disagreement')
     p.add_argument('--death-cost', type=float, default=20.0)
     p.add_argument('--goal-bonus', type=float, default=5.0)
     p.add_argument('--max-steps', type=int, default=3600)
@@ -144,7 +174,8 @@ def main() -> None:
     p.add_argument('--env-python', default='.venv/bin/python')
     a = p.parse_args()
     dev = 'cuda'
-    planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations)
+    planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
+                      risk=a.risk)
     base = Path(a.base)
     m = np.load(base / 'student' / 'meta.npz')
     fold_of = {str(lv): int(f) for lv, f in zip(m['levels'], m['fold'])}  # meta lists one row per sample
@@ -243,13 +274,13 @@ def main() -> None:
             continue
         tg = time.time()
         ids = list(pending)
-        tok = planner.encode([pending[i] for i in ids])
+        tok, sp = planner.encode([pending[i] for i in ids], maps=True)
         ctx = []
         for j, i in enumerate(ids):
             q = state[i]['tokens']
             q.append(tok[j])
             ctx.append(torch.stack([q[0]] * (CTX - len(q)) + list(q)))
-        best, pd, gain = planner.plan(torch.stack(ctx), torch.stack([state[i]['prev'] for i in ids]))
+        best, pd, gain = planner.plan(torch.stack(ctx), torch.stack([state[i]['prev'] for i in ids]), sp)
         plans, pd, gain = best.tolist(), pd.tolist(), gain.tolist()
         t_gpu += time.time() - tg
         for j, i in enumerate(ids):
@@ -261,7 +292,7 @@ def main() -> None:
     for pr in procs:
         pr.wait()
     el = time.time() - t0
-    out = Path(a.record) / 'play.json' if a.record else Path(a.weights).with_suffix(f'.{a.tag}.play.json')
+    out = Path(a.record) / 'play.json' if a.record else Path(a.weights.split(',')[0]).with_suffix(f'.{a.tag}.play.json')
     out.write_text(json.dumps(rows, indent=1))
     for part in ('test', 'train'):
         r = [x for x in rows if x['part'] == part]

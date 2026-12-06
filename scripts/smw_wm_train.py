@@ -100,6 +100,7 @@ def main() -> None:
     p.add_argument('--heads', type=int, default=8)
     p.add_argument('--width', type=int, default=32)
     p.add_argument('--dropout', type=float, default=0.0)
+    p.add_argument('--spatial', action='store_true', help='patch tokens of the newest frame in the context')
     p.add_argument('--frame-w', type=float, default=1.0, help='weight of the frame prediction loss')
     p.add_argument('--load-threads', type=int, default=16)
     p.add_argument('--max-files', type=int, default=0)
@@ -139,7 +140,7 @@ def main() -> None:
           f' | {len(book)} cell patterns | {gb:.1f} GB on the GPU, {cpu_gb:.1f} GB sprite speeds in pinned CPU memory | loaded in {time.time() - t0:.0f} s', flush=True)
 
     kw = {'n_codes': len(book), 'n_act': 10, 'd': a.d, 'layers': a.layers, 'heads': a.heads, 'width': a.width,
-          'dropout': a.dropout}
+          'dropout': a.dropout, 'spatial': a.spatial}
     torch.manual_seed(a.seed)
     rng = np.random.default_rng(1000 + a.seed)  # batch order
     model = WorldModel(**kw).to(dev)
@@ -183,17 +184,24 @@ def main() -> None:
         hk, last = torch.cat([hk, hk[-1:].expand(pad, -1)]), torch.cat([last, last[-1:].expand(pad)])
         return tuple(o[:n] for o in model.dec(hk, g['code'][last].long(), vel(g, last)))
 
-    def encode(g: dict, ctx_idx: torch.Tensor) -> torch.Tensor:
-        """Context tokens (n, CTX, d); every distinct frame encoded once (count padded to fixed sizes)."""
+    def encode(g: dict, ctx_idx: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """Context tokens (n, CTX, d) and, for spatial models, the newest frame's patch tokens (n, 42, d); every
+        distinct frame encoded once (count padded to fixed sizes)."""
         u, inv = torch.unique(ctx_idx, return_inverse=True)
         nu = len(u)
         u = torch.cat([u, u[-1:].expand(bucket(nu) - nu)])
-        z = model.enc(g['code'][u].long(), vel(g, u),
-                      g['sc'][u].float())
-        return z[inv]
+        z = model.enc(g['code'][u].long(), vel(g, u), g['sc'][u].float(), maps=model.spatial)
+        if not model.spatial:
+            return z[inv], None
+        z, fmap = z
+        return z[inv], model.spatial_tokens(fmap[inv[:, -1]])
+
+    def encode_plans(g: dict, gi: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+        tok, sp = encode(g, g['ctx'][gi])
+        return tok, g['act'][gi], sp
 
     def losses(g: dict, gi: torch.Tensor, n_frames: int = 2) -> tuple[torch.Tensor, dict]:
-        h = model(encode(g, g['ctx'][gi]), g['act'][gi])  # (G, P, K, d)
+        h = model(*encode_plans(g, gi))  # (G, P, K, d)
         st_logit, mot = model.heads(h)
         st, mt = g['st'][gi], g['mot'][gi]
         l_st = F.cross_entropy(st_logit.flatten(0, 2).float(), st.flatten())
@@ -228,7 +236,7 @@ def main() -> None:
         for s in range(0, n, 64):
             gi = torch.arange(s, min(s + 64, n), device=dev)
             with torch.autocast('cuda', dtype=torch.float16):
-                h = model(encode(g, g['ctx'][gi]), g['act'][gi])
+                h = model(*encode_plans(g, gi))
                 st_logit, mot = model.heads(h)
             pr = st_logit.float().softmax(-1)
             st, mt = g['st'][gi], g['mot'][gi]

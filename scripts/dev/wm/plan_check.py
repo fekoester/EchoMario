@@ -7,7 +7,6 @@ prediction (P(dead by decision 30), ground gained) with what really happens.
 """
 import json
 import sys
-import time
 
 import numpy as np
 import torch
@@ -54,16 +53,14 @@ for level in sys.argv[2:]:
     toks, prev, t = [], torch.zeros(1, PLAN, dtype=torch.long), 0
     done = False
     while not done:
-        tok = pl.encode([pack(np.asarray(obs, np.float32))])
+        tok, sp = pl.encode([pack(np.asarray(obs, np.float32))], maps=True)
         toks.append(tok[0])
         c = toks[-CTX:]
         ctx = torch.stack([c[0]] * (CTX - len(c)) + c)[None]
-        best = pl.plan(ctx, prev)[0]
+        best = pl.plan(ctx, prev, sp)[0]
         rnd = pl.sticky(1, 1)[0]
-        with torch.inference_mode(), torch.autocast('cpu', enabled=False):
-            stl, mot = pl.model.heads(pl.model(ctx, torch.stack([best[0], rnd[0]])[None]))
-        pdead = stl.float().softmax(-1)[0, :, -1, 1].numpy()
-        pgain = mot.float()[0, :, -1, 0].numpy()
+        _v, pdead, pgain = pl.value(ctx, torch.stack([best[0], rnd[0]])[None], sp)
+        pdead, pgain = pdead[0].numpy(), pgain[0].numpy()
         tb, gb = outcome(env, best[0].numpy())
         tr_, gr = outcome(env, rnd[0].numpy())
         rows.append((level, t, pdead[0], tb == 1, pgain[0], gb, pdead[1], tr_ == 1, pgain[1], gr))

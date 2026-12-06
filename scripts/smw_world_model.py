@@ -38,10 +38,13 @@ class FrameEncoder(nn.Module):
             nn.Conv2d(2 * width, 2 * width, 3, stride=2, padding=1), nn.GELU())
         self.proj = nn.Linear(2 * width * ((ROWS + 3) // 4) * ((COLS + 3) // 4) + NSCAL, d)
 
-    def forward(self, code: torch.Tensor, vel: torch.Tensor, sc: torch.Tensor) -> torch.Tensor:
-        """code (n, CELLS) long, vel (n, CELLS, 2) float, sc (n, NSCAL) float -> (n, d)."""
+    def forward(self, code: torch.Tensor, vel: torch.Tensor, sc: torch.Tensor, maps: bool = False):
+        """code (n, CELLS) long, vel (n, CELLS, 2) float, sc (n, NSCAL) float -> token (n, d); with maps=True also
+        the conv feature map (n, 2 * width, 6, 7) (for the spatial tokens of the newest frame)."""
         x = torch.cat([self.emb(code), vel], -1).reshape(-1, ROWS, COLS, self.emb.embedding_dim + 2)
-        return self.proj(torch.cat([self.conv(x.permute(0, 3, 1, 2)).flatten(1), sc], 1))
+        f = self.conv(x.permute(0, 3, 1, 2))
+        tok = self.proj(torch.cat([f.flatten(1), sc], 1))
+        return (tok, f) if maps else tok
 
 
 class FrameDecoder(nn.Module):
@@ -109,10 +112,18 @@ class Block(nn.Module):
 
 
 class WorldModel(nn.Module):
+    """spatial=True: besides the 30 frame tokens, the context holds 42 patch tokens of the newest frame (its conv
+    feature map, 6 x 7 patches of ~4 x 4 cells, with a learned 2D position), so action tokens can attend to what is
+    where around Mario with the same weights everywhere (a frame token mixes all positions through one linear map)."""
+
     def __init__(self, n_codes: int, n_act: int = 10, d: int = 256, layers: int = 6, heads: int = 8,
-                 width: int = 32, dropout: float = 0.0):
+                 width: int = 32, dropout: float = 0.0, spatial: bool = False):
         super().__init__()
+        self.spatial = spatial
         self.enc = FrameEncoder(n_codes, d, width)
+        if spatial:
+            self.sp_proj = nn.Linear(2 * width, d)
+            self.sp_pos = nn.Parameter(torch.randn(6 * 7, d) * 0.02)
         self.ctx_pos = nn.Parameter(torch.randn(CTX, d) * 0.02)
         self.act = nn.Embedding(n_act, d)
         self.act_pos = nn.Parameter(torch.randn(PLAN, d) * 0.02)
@@ -121,16 +132,25 @@ class WorldModel(nn.Module):
         self.status = nn.Linear(d, 3)
         self.motion = nn.Linear(d, 3)  # gain, dx, dy in tiles
         self.dec = FrameDecoder(n_codes, d, width)
-        mask = torch.ones(PLAN, CTX + PLAN, dtype=torch.bool)
-        mask[:, CTX:] = torch.tril(torch.ones(PLAN, PLAN, dtype=torch.bool))
+        n_ctx = CTX + (42 if spatial else 0)
+        mask = torch.ones(PLAN, n_ctx + PLAN, dtype=torch.bool)
+        mask[:, n_ctx:] = torch.tril(torch.ones(PLAN, PLAN, dtype=torch.bool))
         self.register_buffer('mask', mask, persistent=False)
+        self.n_ctx = n_ctx
 
-    def forward(self, ctx_tokens: torch.Tensor, plans: torch.Tensor) -> torch.Tensor:
-        """ctx_tokens (G, CTX, d) (self.enc of the context frames), plans (G, P, K) long -> hidden (G, P, K, d)."""
+    def spatial_tokens(self, fmap: torch.Tensor) -> torch.Tensor:
+        """Conv feature maps (G, 2 * width, 6, 7) of the newest frames -> (G, 42, d)."""
+        return self.sp_proj(fmap.flatten(2).transpose(1, 2)) + self.sp_pos
+
+    def forward(self, ctx_tokens: torch.Tensor, plans: torch.Tensor, sp: torch.Tensor | None = None) -> torch.Tensor:
+        """ctx_tokens (G, CTX, d) (self.enc of the context frames), plans (G, P, K) long, sp (G, 42, d) spatial tokens
+        of the newest frame (spatial models) -> hidden (G, P, K, d)."""
         k = plans.shape[-1]
         xc = ctx_tokens + self.ctx_pos
+        if self.spatial:
+            xc = torch.cat([xc, sp], 1)
         xa = self.act(plans) + self.act_pos[:k]
-        mask = self.mask[:k, :CTX + k]
+        mask = self.mask[:k, :self.n_ctx + k]
         for b in self.blocks:
             xc, xa = b(xc, xa, mask)
         return self.ln(xa)
