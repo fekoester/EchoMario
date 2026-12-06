@@ -92,6 +92,7 @@ class Planner:
         self.gen = torch.Generator(dev).manual_seed(seed)
         self.unknown_cells = 0
         self.prior_w = 0.0
+        self.noise: torch.Tensor | None = None  # (G, 1) tiles of random value noise per episode (stall mode)
         self.scale = torch.tensor([48.0, 64.0], device=dev)
 
     def rand(self, *shape):
@@ -157,6 +158,8 @@ class Planner:
         else:
             pd, pg, gain = pr[0, ..., 1], pr[0, ..., 2], gain[0]
         val = (1 - pd) * gain - (self.death_cost if dc is None else dc) * pd + self.goal_bonus * pg
+        if self.noise is not None:  # stall mode: random preference among plans (explore when stuck)
+            val = val + self.noise * torch.randn(val.shape, device=val.device, generator=self.gen)
         if prior is not None:
             q = prior - prior.max(1, keepdim=True).values
             val = val + self.prior_w * torch.gather(q, 1, plans[..., 0])
@@ -212,6 +215,7 @@ def main() -> None:
     p.add_argument('--stall-steps', type=int, default=0, help='stall mode: after this many steps without progress '
                    'the death cost drops to --stall-death-cost (take risks instead of waiting at a false alarm)')
     p.add_argument('--stall-death-cost', type=float, default=5.0)
+    p.add_argument('--stall-noise', type=float, default=0.0, help='stall mode: random noise (tiles) on plan values')
     p.add_argument('--max-steps', type=int, default=3600)
     p.add_argument('--tag', default='play')
     p.add_argument('--record', default='', help='on-policy data: play training levels (from random points of the '
@@ -341,9 +345,11 @@ def main() -> None:
                 sctx.append(torch.stack([q[0]] * (CTX - len(q)) + list(q)))
             prior = student.values(torch.stack(sctx))
         dc = None
+        planner.noise = None
         if a.stall_steps:
-            dc = torch.tensor([[a.stall_death_cost if state[i]['since'] >= a.stall_steps else a.death_cost]
-                               for i in ids], device=dev)
+            stuck = [state[i]['since'] >= a.stall_steps for i in ids]
+            dc = torch.tensor([[a.stall_death_cost if s else a.death_cost] for s in stuck], device=dev)
+            planner.noise = torch.tensor([[a.stall_noise if s else 0.0] for s in stuck], device=dev)
         best, pd, gain = planner.plan(torch.stack(ctx), torch.stack([state[i]['prev'] for i in ids]), sp, prior, dc)
         plans, pd, gain = best.tolist(), pd.tolist(), gain.tolist()
         t_gpu += time.time() - tg
