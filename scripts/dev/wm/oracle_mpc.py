@@ -81,6 +81,8 @@ def episode(job: dict) -> dict:
             u = rng.random(len(res))
             res = [(0 if st == 1 and u[j] < job['miss'] else 1 if st != 1 and u[j] < job['false_alarm'] else st, g)
                    for j, (st, g) in enumerate(res)]
+        if job['blind'] and rng.random() < job['blind']:  # systematic error: this situation's dangers are not seen
+            res = [(0 if st == 1 else st, g) for st, g in res]
         val = np.array([(st != 1) * g - 20.0 * (st == 1) + 5.0 * (st == 2) for st, g in res])
         if job['stall'] and env.track.since_progress >= job['stall']:  # stuck: random choice among the safe plans
             val = val + rng.normal(0, job['stall_noise'], len(val))
@@ -120,6 +122,8 @@ def main() -> None:
     p.add_argument('--miss', type=float, default=0.0, help='imperfect-model test: a plan that dies is judged alive '
                    'with this probability')
     p.add_argument('--false-alarm', type=float, default=0.0, help='... and a plan that lives is judged dead')
+    p.add_argument('--blind', type=float, default=0.0, help='imperfect-model test with correlated errors: in this '
+                   'share of decisions every dying plan is judged alive')
     p.add_argument('--max-steps', type=int, default=3600)
     p.add_argument('--out', default='')
     a = p.parse_args()
@@ -134,7 +138,8 @@ def main() -> None:
             for n in (a.starts if part == 'test' else a.train_starts).split(','):
                 jobs.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps, 'plans': a.plans,
                              'n_mut': a.mutations, 'seed': len(jobs), 'stall': a.stall,
-                             'stall_noise': a.stall_noise, 'miss': a.miss, 'false_alarm': a.false_alarm})
+                             'stall_noise': a.stall_noise, 'miss': a.miss, 'false_alarm': a.false_alarm,
+                             'blind': a.blind})
     jobs.sort(key=lambda j: j['part'] != 'test')
     print(f'{len(jobs)} episodes on {a.workers} workers, {a.plans} candidate plans per decision (real game)', flush=True)
     rows = []
