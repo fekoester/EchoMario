@@ -98,7 +98,7 @@ beats ~0.19 on held-out levels yet.
   levels, not about unknown object types.
 - **Random errors are not the problem, systematic ones are.** The oracle planner with death verdicts flipped at random
   (a dying plan judged alive with p = 0.5, a living plan judged dead with p = 0.3, independently per plan) still reaches
-  0.540 (died 56%). The world model's errors are correlated: it misjudges a whole situation, so every candidate is
+  0.540 (died 56%); with p = 0.2 / 0.1 0.494 (32 runs each, so both within noise of the perfect 0.590). The world model's errors are correlated: it misjudges a whole situation, so every candidate is
   wrong the same way and the planner cannot average it out.
 - **Mutated levels are new to the model** (wm_op2 on them: Brier 0.13 vs 0.10 on known levels; near deaths caught
   33-54%) and training on them improves the near-term danger prediction on held-out levels (Brier@8 0.125 -> 0.115).
