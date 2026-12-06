@@ -7,6 +7,9 @@ it (clamped at the episode start).
 Speed: a batch is built from runs of --chunk consecutive decisions of an episode, which share most of their 30
 frames, and each distinct frame goes through the frame CNN once per batch (the loss is the same as encoding every
 input on its own; only the batch composition changes). The data files are read by --load-threads threads.
+Measured on all 240k decisions (fold 0, RX 7800 XT): an epoch takes 43 s with runs of 16 vs 225 s with fully random
+batches (--chunk 1), but fits less per epoch: 36 epochs of runs of 16 (26 min) reach about the fit of 18 random
+epochs (75 min; val quality 0.795 vs 0.813). Play alone was the same within noise in all variants.
 
 Fit regime by default (no dropout / weight decay, keep the last epoch; 3% random decisions of the training
 levels for a validation curve). The held-out fold's teacher decisions are scored offline at the end.
