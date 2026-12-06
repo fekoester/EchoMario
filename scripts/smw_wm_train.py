@@ -170,8 +170,10 @@ def main() -> None:
     VSCALE = torch.tensor([48.0, 64.0], device=dev)  # noqa: N806
 
     def vel(g: dict, idx: torch.Tensor) -> torch.Tensor:
-        """Sprite speeds of frames idx (scaled floats on the GPU), gathered from pinned CPU memory."""
-        return g['vel'][idx.cpu()].to(dev, non_blocking=True).float() / VSCALE
+        """Sprite speeds of frames idx (scaled floats on the GPU), gathered from pinned CPU memory. The gathered copy
+        is pageable; a non-blocking copy of it made PyTorch's pinned host cache grow with every new size (the process
+        grew from 24 to 26 GB over 4 epochs and was killed by earlyoom), so the copy blocks."""
+        return g['vel'][idx.cpu()].to(dev).float() / VSCALE
 
     def bucket(n: int, step: int = 128) -> int:
         """A few fixed sizes: MIOpen tunes its conv kernels once per input shape."""
@@ -317,6 +319,8 @@ def main() -> None:
                       f'  {(bi + 1) / el:4.1f} batches/s  run left ~{int(left) // 60}:{int(left) % 60:02d}   ',
                       end='', flush=True)
         rows = {name: evaluate(name) for name in ('val', 'test') if name in G}
+        if hasattr(torch._C, '_host_emptyCache'):
+            torch._C._host_emptyCache()  # give cached pinned host blocks back
         curve.append({'epoch': ep + 1, 'loss': {k: round(v / n_b, 4) for k, v in tot.items()}, **rows})
         print(f"\repoch {ep + 1}/{a.epochs} ({time.time() - te0:.0f} s, total {(time.time() - t_train) / 60:.1f} min)  "
               + ' '.join(f'{k} {v / n_b:.3f}' for k, v in tot.items()) + ' ' * 40, flush=True)
