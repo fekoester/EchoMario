@@ -40,7 +40,7 @@ N_ACT, MOVE = 10, 8
 
 class Planner:
     def __init__(self, path: str, dev: str, n_plans: int, cem: int, elite: int, death_cost: float, goal_bonus: float,
-                 seed: int = 0):
+                 seed: int = 0, n_mut: int = 16):
         z = np.load(path, allow_pickle=True)
         kw = json.loads(str(z['kw']))
         self.model = WorldModel(**kw).to(dev).eval()
@@ -49,7 +49,7 @@ class Planner:
         self.lut[z['book']] = np.arange(len(z['book']))
         self.known = np.zeros(1 << 13, bool)
         self.known[z['book']] = True
-        self.dev, self.n_plans, self.cem, self.elite = dev, n_plans, cem, elite
+        self.dev, self.n_plans, self.cem, self.elite, self.n_mut = dev, n_plans, cem, elite, n_mut
         self.death_cost, self.goal_bonus = death_cost, goal_bonus
         self.gen = torch.Generator(dev).manual_seed(seed)
         self.unknown_cells = 0
@@ -100,7 +100,7 @@ class Planner:
         g = len(ctx)
         shifted = torch.cat([prev[:, 1:], prev[:, -1:]], 1)[:, None]
         const = torch.arange(N_ACT, device=self.dev)[None, :, None].expand(g, N_ACT, PLAN)
-        n_mut = 16
+        n_mut = self.n_mut
         cand = torch.cat([shifted, self.mutate(shifted.expand(g, n_mut, PLAN)), const,
                           self.sticky(g, self.n_plans - 1 - n_mut - N_ACT)], 1)
         val = self.value(ctx, cand)
@@ -126,6 +126,7 @@ def main() -> None:
     p.add_argument('--plans', type=int, default=256)
     p.add_argument('--cem', type=int, default=1)
     p.add_argument('--elite', type=int, default=32)
+    p.add_argument('--mutations', type=int, default=16, help='mutated copies of the shifted previous best plan')
     p.add_argument('--death-cost', type=float, default=20.0)
     p.add_argument('--goal-bonus', type=float, default=5.0)
     p.add_argument('--max-steps', type=int, default=3600)
@@ -133,7 +134,7 @@ def main() -> None:
     p.add_argument('--env-python', default='.venv/bin/python')
     a = p.parse_args()
     dev = 'cuda'
-    planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus)
+    planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations)
     m = np.load(Path(a.base) / 'student' / 'meta.npz')
     jobs = []
     fold_of = {str(lv): int(f) for lv, f in zip(m['levels'], m['fold'])}  # meta lists one row per sample
