@@ -77,6 +77,10 @@ def episode(job: dict) -> dict:
         env.through_exits = False
         res = [rollout(env, p) for p in cand]
         env.through_exits = True
+        if job['miss'] or job['false_alarm']:  # imperfect model: flip death verdicts at random (independently per plan)
+            u = rng.random(len(res))
+            res = [(0 if st == 1 and u[j] < job['miss'] else 1 if st != 1 and u[j] < job['false_alarm'] else st, g)
+                   for j, (st, g) in enumerate(res)]
         val = np.array([(st != 1) * g - 20.0 * (st == 1) + 5.0 * (st == 2) for st, g in res])
         if job['stall'] and env.track.since_progress >= job['stall']:  # stuck: random choice among the safe plans
             val = val + rng.normal(0, job['stall_noise'], len(val))
@@ -113,6 +117,9 @@ def main() -> None:
     p.add_argument('--stall', type=int, default=0, help='steps without progress after which plans get random noise '
                    '(--stall-noise tiles) on their value, so a stuck player tries other safe plans')
     p.add_argument('--stall-noise', type=float, default=4.0)
+    p.add_argument('--miss', type=float, default=0.0, help='imperfect-model test: a plan that dies is judged alive '
+                   'with this probability')
+    p.add_argument('--false-alarm', type=float, default=0.0, help='... and a plan that lives is judged dead')
     p.add_argument('--max-steps', type=int, default=3600)
     p.add_argument('--out', default='')
     a = p.parse_args()
@@ -127,7 +134,7 @@ def main() -> None:
             for n in (a.starts if part == 'test' else a.train_starts).split(','):
                 jobs.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps, 'plans': a.plans,
                              'n_mut': a.mutations, 'seed': len(jobs), 'stall': a.stall,
-                             'stall_noise': a.stall_noise})
+                             'stall_noise': a.stall_noise, 'miss': a.miss, 'false_alarm': a.false_alarm})
     jobs.sort(key=lambda j: j['part'] != 'test')
     print(f'{len(jobs)} episodes on {a.workers} workers, {a.plans} candidate plans per decision (real game)', flush=True)
     rows = []
