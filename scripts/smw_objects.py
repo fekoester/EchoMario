@@ -1,0 +1,103 @@
+"""Every object of the current SMW scene, read from the game's RAM, for the object-centric world model.
+
+Instead of a grid of hand-made categories (solid / enemy / item ...), each object keeps its real identity so the model
+can learn what it does: a Goomba vs a Boo, a key, a P-switch, a pipe vs plain ground, a ? block vs a used block.
+
+  mario     (MARIO_DIM,) float32: speeds, sub-tile position, power-up, ground / duck / climb / swim / spin / carry /
+            Yoshi / star / invulnerable, facing, P-meter, dying
+  sprites   (12, SPR_DIM) int16, one row per sprite slot (the game has 12): present, type number, status ($14C8:
+            normal, stunned, carried, kicked, dying...), x / y relative to Mario (pixels), x / y speed, facing, the
+            game's six property bytes per sprite type ("tweakers": can be jumped on, spin-jump only, hurts, immune to
+            fire, ...), blocked-by-terrain bits, a state byte, two timers
+  extended  (10, 5) int16: fireballs, hammers, bones ... (type, x, y, vx, vy)
+  cluster   (20, 3) int16: Boo rings, ... (type, x, y)
+  bounce    (4, 3) int16: blocks that were just hit (type, x, y)
+  tiles     (ROWS, COLS) uint16: Map16 tile number (0x000-0x1FF: pipe, ? block, used block, coin, door, keyhole, note
+            block, ground, slope ...) of layer 1 (and an interactive layer 2) around Mario, the same window as the grid
+            observation; 0x200 = outside the level
+  flags     (2,) uint8: level-wide water, layer 2 interacts
+
+Positions are relative to Mario's position (pixels), so the scene is described from his point of view.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from echomario.envs.smw_env import LAYER2_Y_OFFSET
+
+MARIO_DIM = 24
+SPR_DIM = 20
+N_SPR, N_EXT, N_CLU, N_BOUNCE = 12, 10, 20, 4
+OUTSIDE = 0x200
+SPR_FIELDS = ('present', 'type', 'status', 'x', 'y', 'vx', 'vy', 'facing', 'tw1656', 'tw1662', 'tw166e', 'tw167a',
+              'tw1686', 'tw190f', 'blocked', 'state', 'timer1540', 'timer154c', 'timer1558', 'slot')
+
+
+def _u16(w: np.ndarray, lo: int, hi: int) -> int:
+    v = int(w[lo]) | (int(w[hi]) << 8)
+    return v - 0x10000 if v >= 0x8000 else v
+
+
+def _s8(v) -> int:
+    v = int(v)
+    return v - 256 if v >= 128 else v
+
+
+def extract(env, w: np.ndarray | None = None) -> dict:
+    """All objects of the scene (see the module docstring). env: an SMWEnv (for its RAM, tile reader and window)."""
+    w = env._wram() if w is None else w
+    mx, my = int(w[0x94]) | (int(w[0x95]) << 8), int(w[0x96]) | (int(w[0x97]) << 8)
+    p = int(w[0x19])
+    mario = np.array([
+        _s8(w[0x7B]) / 48.0, _s8(w[0x7D]) / 64.0, ((mx + 8) % 16) / 16.0, ((my + 24) % 16) / 16.0,
+        float(p == 0), float(p == 1), float(p == 2), float(p == 3),
+        float(bool(w[0x13EF]) or bool(w[0x1471])), float(bool(w[0x72])),  # on ground, in the air
+        float(bool(w[0x73])), float(bool(w[0x74])), float(bool(w[0x75])),  # ducking, climbing, swimming
+        float(bool(w[0x140D])), float(bool(w[0x148F])), float(bool(w[0x187A])),  # spin jump, carrying, on Yoshi
+        float(int(w[0x1490]) > 0), float(int(w[0x1497]) > 0),  # star, invulnerable after a hit
+        float(int(w[0x76]) & 1), int(w[0x13E4]) / 112.0,  # facing right, P-meter
+        float(int(w[0x71]) == 9), float(int(w[0x71]) != 0),  # dying, in a special animation (pipe, door, ...)
+        float(bool(w[0x1493]) or bool(w[0x13C6])), float(int(w[0x13F9]) > 0),  # goal reached, behind a net / layer
+    ], np.float32)
+    assert len(mario) == MARIO_DIM
+
+    spr = np.zeros((N_SPR, SPR_DIM), np.int16)
+    for i in range(N_SPR):
+        st = int(w[0x14C8 + i])
+        if st == 0:
+            continue
+        sx, sy = _u16(w, 0xE4 + i, 0x14E0 + i), _u16(w, 0xD8 + i, 0x14D4 + i)
+        spr[i] = (1, int(w[0x9E + i]), st, sx - mx, sy - my, _s8(w[0xB6 + i]), _s8(w[0xAA + i]), int(w[0x157C + i]),
+                  int(w[0x1656 + i]), int(w[0x1662 + i]), int(w[0x166E + i]), int(w[0x167A + i]), int(w[0x1686 + i]),
+                  int(w[0x190F + i]), int(w[0x1588 + i]), int(w[0xC2 + i]), int(w[0x1540 + i]), int(w[0x154C + i]),
+                  int(w[0x1558 + i]), i)
+    ext = np.zeros((N_EXT, 5), np.int16)
+    for i in range(N_EXT):
+        t = int(w[0x170B + i])
+        if t:
+            ext[i] = (t, _u16(w, 0x171F + i, 0x1733 + i) - mx, _u16(w, 0x1715 + i, 0x1729 + i) - my,
+                      _s8(w[0x1747 + i]), _s8(w[0x173D + i]))
+    clu = np.zeros((N_CLU, 3), np.int16)
+    for i in range(N_CLU):
+        t = int(w[0x1892 + i])
+        if t:
+            clu[i] = (t, _u16(w, 0x1E16 + i, 0x1E3E + i) - mx, _u16(w, 0x1E02 + i, 0x1E2A + i) - my)
+    bounce = np.zeros((N_BOUNCE, 3), np.int16)
+    for i in range(N_BOUNCE):
+        t = int(w[0x1699 + i])
+        if t:
+            bounce[i] = (t, _u16(w, 0x16A5 + i, 0x16AD + i) - mx, _u16(w, 0x16A1 + i, 0x16A9 + i) - my)
+
+    feet_ty, mx_t = (my + 24) // 16, (mx + 8) // 16
+    top, left = feet_ty - env.rows_above, mx_t - env.cols_behind
+    ty, tx = np.meshgrid(np.arange(top, top + env.rows), np.arange(left, left + env.cols), indexing='ij')
+    t1 = env._tiles(w, ty, tx, False)
+    layer2 = bool(int(w[0x5B]) & 0x80)
+    if layer2:  # an interactive layer 2 (moving floors / ceilings): its non-empty tiles go on top
+        dx = (env._u16(w, 0x1466) - env._u16(w, 0x1462)) // 16
+        dy = (env._u16(w, 0x1468) - env._u16(w, 0x1464) - LAYER2_Y_OFFSET) // 16
+        t2 = env._tiles(w, ty + dy, tx + dx, True)
+        t1 = np.where((t2 > 0x025) & (t2 >= 0), t2, t1)
+    tiles = np.where(t1 < 0, OUTSIDE, t1).astype(np.uint16)
+    return {'mario': mario, 'sprites': spr, 'extended': ext, 'cluster': clu, 'bounce': bounce, 'tiles': tiles,
+            'flags': np.array([int(w[0x85]) > 0, layer2], np.uint8)}
