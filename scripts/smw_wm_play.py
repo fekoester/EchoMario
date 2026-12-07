@@ -336,13 +336,13 @@ def main() -> None:
                 if a.mutate:  # a mutated training level from its start (no teacher run to start from)
                     lv, seed = train_levels[int(rng.integers(len(train_levels)))], int(rng.integers(1 << 20))
                     yield {'level': lv, 'noop': int(rng.integers(0, 41)), 'part': 'train', 'max_steps': a.max_steps,
-                           'mutate': seed, 'seed': int(rng.integers(1 << 30)),
+                           'mutate': seed, 'seed': int(rng.integers(1 << 30)), 'objects': a.obj,
                            'record': str(rec_dir / f'{lv}~opm{run_id}_{i}.npz')}
                     continue
                 src, lv, n = srcs[int(rng.integers(len(srcs)))]
                 start = 0 if rng.random() < 0.25 else int(rng.integers(0, n - 8)) // 4 * 4
                 yield {'level': lv, 'noop': int(rng.integers(0, 41)), 'part': 'train', 'max_steps': a.max_steps,
-                       'src': src, 'start': start, 'seed': int(rng.integers(1 << 30)),
+                       'src': src, 'start': start, 'seed': int(rng.integers(1 << 30)), 'objects': a.obj,
                        'record': str(rec_dir / f'{lv}~op{run_id}_{i}.npz')}
         jobs = gen()
         n_jobs = '?'

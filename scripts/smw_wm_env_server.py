@@ -79,6 +79,8 @@ def main() -> None:
         rng = np.random.default_rng(job.get('seed', 0))
         rec = Recorder() if job.get('record') else None
         env = SMWEnv(job['level'], max_steps=job['max_steps'], **grid_kwargs(cfg))
+        if rec is not None and job.get('objects'):  # object world model data: objects of every frame and plan step
+            rec.env = env
         env.through_exits = True
         obs, info = env.reset(options={'mutate': job['mutate']}) if job.get('mutate') is not None else env.reset()
         env.set_render(False)
