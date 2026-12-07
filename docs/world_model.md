@@ -179,6 +179,23 @@ Play, all runs so far (held-out, 32 episodes each): owm1 0.253, 0.265 (mean 0.25
 Fix candidates: train on the planner's own chosen plans with their real outcomes (on-policy data: exactly the
 distribution where the model fails), pessimism (ensemble disagreement as a penalty), a cap on imagined ground.
 
+**On-policy fine-tuning (owm1_P, 2026-12-08): no effect.** owm1 played training levels for 4.7 h
+(`scripts/dev/wm/onpolicy_obj.sh`, plain + mutated levels) and recorded every 2nd decision its chosen plan + 7 sticky
+plans with objects: 307 files, 2.9M object frames. Its chosen plans there: predicted P(dead) 0.02 vs real 0.41
+(plain) / 0.53 (mutated). owm1 fine-tuned 2 epochs on old + on-policy data:
+
+| | owm1 | owm1_P |
+|---|---|---|
+| training-level val Brier@30 | 0.206 | 0.19 |
+| held-out Brier@30 (all plans) | 0.281 | 0.288 (best probe 0.277) |
+| audit, chosen plans: predicted / real P(dead) | 0.021 / 0.507 | 0.020 / 0.559 |
+| audit, chosen plans: predicted / real gain (tiles) | 19.0 / 9.7 | 19.7 / 10.9 |
+| held-out play | 0.253, 0.265, 0.276 | 0.233 (audit run) |
+
+Only 1 in 8 recorded plans is a chosen one, and the planner re-optimises against the new model: it again finds the
+plans the model is wrong about. More data of this kind does not close the gap; the planner itself has to distrust
+the model (ensemble disagreement as a penalty, a cap on imagined gain).
+
 **Play** (owm1, MPC with 128 plans, 8 mutations, no CEM, no student prior; `owm1.std.play.json`):
 
 | Model | Held-out prog | died | Training-level prog |
