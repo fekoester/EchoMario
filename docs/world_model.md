@@ -116,10 +116,29 @@ covered only Bridges1, fixed since):
 |---|---|---|---|
 | grid A (all data) | **0.116** | **0.184** | **0.327** (0.564 / 0.143) |
 | owm1, imagined 30 decisions | 0.126 | 0.281 | 0.465 (0.552 / 0.131) |
+| owm1_R (owm1 + 1 epoch rollout training) | **0.105** | 0.214 | 0.394 (0.552 / 0.131) |
 
 One decision ahead it is accurate (status 98%, Mario's movement 2.2 px, sprites 6 px off), 8 ahead close to the grid
-model, but its own predictions fed back for 30 decisions drift (Brier@30 0.28): errors compound. Next: train on its
-own multi-step rollouts.
+model, but its own predictions fed back for 30 decisions drift (Brier@30 0.28): errors compound.
+
+**Rollout training** (`--rollout 1 --init owm1.npz`, `scripts/dev/wm/rollout_ft.sh`): a pool of 512 plans is rolled
+forward on the model's own predictions (as the planner does); each imagined step is trained against the real next
+decision, with Mario / sprite movement targets measured from the imagined positions (so drift is corrected), one
+rollout batch per teacher batch, lr 1e-4, 2.2 h. At the start the death loss on imagined states was 0.14 vs 0.005 on
+real ones. Result: Brier@8 0.126 -> 0.105 (better than the grid model), Brier@30 0.281 -> 0.214, picked plan dies
+0.465 -> 0.394. A control with the same number of updates and no rollouts (owm1_C) is running.
+
+**Play** (owm1, MPC with 128 plans, 8 mutations, no CEM, no student prior; `owm1.std.play.json`):
+
+| Model | Held-out prog | died | Training-level prog |
+|---|---|---|---|
+| grid A alone | 0.083 | 0.58 | 0.151 |
+| grid A + student prior 15 | 0.174 | 0.945 | 0.302 |
+| **owm1 alone** | **0.253** | 0.906 | **0.454** (2 goals) |
+| oracle (real game as model) | 0.590 | | |
+
+The object model plays best of all world models so far without any prior, although its offline Brier@30 was worse
+than the grid model's: offline averages again do not predict play.
 
 ## Diagnosis
 
