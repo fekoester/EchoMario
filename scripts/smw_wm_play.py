@@ -193,6 +193,80 @@ class Planner:
         return torch.gather(cand, 1, b[:, None, None].expand(-1, 1, PLAN))[:, 0], pd[i, b], gain[i, b]
 
 
+class ObjPlanner(Planner):
+    """The same model-predictive control, with the object world model (smw_obj_model.py) as the simulator: every
+    candidate plan is imagined decision by decision from the current objects (each prediction fed back in)."""
+
+    def __init__(self, path: str, dev: str, n_plans: int, cem: int, elite: int, death_cost: float, goal_bonus: float,
+                 seed: int = 0, n_mut: int = 16):
+        from smw_obj_model import ObjectWorldModel  # noqa: PLC0415
+        z = np.load(path, allow_pickle=True)
+        self.omodel = ObjectWorldModel(**json.loads(str(z['kw']))).to(dev).eval()
+        self.omodel.load_state_dict({n[2:]: torch.from_numpy(z[n]) for n in z.files if n.startswith('w:')})
+        self.dev, self.n_plans, self.cem, self.elite, self.n_mut = dev, n_plans, cem, elite, n_mut
+        self.death_cost, self.goal_bonus = death_cost, goal_bonus
+        self.gen = torch.Generator(dev).manual_seed(seed)
+        self.prior_w, self.noise, self.unknown_cells, self.models = 0.0, None, 0, []
+
+    def batch(self, objs: list[dict]) -> dict:
+        """Objects of G episodes (smw_objects.extract) -> batched state tensors."""
+        def st(k, dt):
+            return torch.from_numpy(np.stack([o[k] for o in objs]).astype(dt)).to(self.dev)
+        return {'mario': st('mario', np.float32), 'spr': st('sprites', np.int64), 'ext': st('extended', np.int64),
+                'clu': st('cluster', np.int64), 'bnc': st('bounce', np.int64), 'tiles': st('tiles', np.int64)}
+
+    @torch.inference_mode()
+    def value(self, ctx: dict, plans: torch.Tensor, sp=None, prior=None, dc=None):
+        """ctx: batched object state (G episodes), plans (G, P, K) -> value, P(dead by K), ground gained (G, P)."""
+        from smw_obj_model import step_state  # noqa: PLC0415
+        g, n_p, k_n = plans.shape
+        s = {k: v.repeat_interleave(n_p, 0) for k, v in ctx.items()}
+        acts = plans.reshape(g * n_p, k_n)
+        tiles0, sub0 = s['tiles'], s['mario'][:, 2:4] * 16
+        move = torch.zeros(g * n_p, 2, device=self.dev)
+        alive = torch.ones(g * n_p, device=self.dev)
+        dead_by, goal_by, best_x = (torch.zeros(g * n_p, device=self.dev) for _ in range(3))
+        for k in range(k_n):
+            with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda'):
+                o = self.omodel(s, acts[:, k])
+            o = {kk: v.float() for kk, v in o.items()}
+            pr = o['status'].softmax(-1)
+            dead_by, goal_by = dead_by + alive * pr[:, 1], goal_by + alive * pr[:, 2]
+            alive = alive * pr[:, 0]
+            s, move = step_state(s, o, sub0, move, tiles0)
+            best_x = torch.maximum(best_x, move[:, 0] / 16)  # furthest x reached (tiles): ground gained
+        pd, pg, gain = dead_by.view(g, n_p), goal_by.view(g, n_p), best_x.view(g, n_p)
+        val = (1 - pd) * gain - (self.death_cost if dc is None else dc) * pd + self.goal_bonus * pg
+        if self.noise is not None:
+            val = val + self.noise * torch.randn(val.shape, device=val.device, generator=self.gen)
+        if prior is not None:
+            q = prior - prior.max(1, keepdim=True).values
+            val = val + self.prior_w * torch.gather(q, 1, plans[..., 0])
+        return val, pd, gain
+
+    @torch.inference_mode()
+    def plan(self, ctx: dict, prev: torch.Tensor, sp=None, prior=None, dc=None):
+        g = len(prev)
+        shifted = torch.cat([prev[:, 1:], prev[:, -1:]], 1)[:, None]
+        const = torch.arange(N_ACT, device=self.dev)[None, :, None].expand(g, N_ACT, PLAN)
+        cand = torch.cat([shifted, self.mutate(shifted.expand(g, self.n_mut, PLAN)), const,
+                          self.sticky(g, self.n_plans - 1 - self.n_mut - N_ACT)], 1)
+        val, pd, gain = self.value(ctx, cand, None, prior, dc)
+        for _ in range(self.cem):
+            top = val.topk(self.elite, 1).indices
+            elites = torch.gather(cand, 1, top[..., None].expand(-1, -1, PLAN))
+            pick = self.randint(self.elite, g, self.n_plans - self.elite)
+            new = self.mutate(torch.gather(elites, 1, pick[..., None].expand(-1, -1, PLAN)))
+            cand = torch.cat([elites, new], 1)
+            v2, pd2, g2 = self.value(ctx, new, None, prior, dc)
+            val = torch.cat([torch.gather(val, 1, top), v2], 1)
+            pd = torch.cat([torch.gather(pd, 1, top), pd2], 1)
+            gain = torch.cat([torch.gather(gain, 1, top), g2], 1)
+        b = val.argmax(1)
+        i = torch.arange(g, device=self.dev)
+        return torch.gather(cand, 1, b[:, None, None].expand(-1, 1, PLAN))[:, 0], pd[i, b], gain[i, b]
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument('weights')
@@ -223,10 +297,14 @@ def main() -> None:
     p.add_argument('--mutate', action='store_true', help='--record: play mutated training levels (new situations)')
     p.add_argument('--until', default='', help='--record: stop handing out episodes at HH:MM')
     p.add_argument('--env-python', default='.venv/bin/python')
+    p.add_argument('--obj', action='store_true', help='weights are an object world model (smw_obj_train.py)')
     a = p.parse_args()
     dev = 'cuda'
-    planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
-                      risk=a.risk)
+    if a.obj:
+        planner = ObjPlanner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations)
+    else:
+        planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
+                          risk=a.risk)
     planner.prior_w = a.prior
     student = Student(a.student, dev) if a.student else None
     base = Path(a.base)
@@ -272,7 +350,8 @@ def main() -> None:
             part = 'test' if f == a.fold else 'train'
             if part in a.parts.split(','):
                 for n in (a.starts if part == 'test' else a.train_starts).split(','):
-                    job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps})
+                    job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps,
+                                     'objects': a.obj})
         job_list.sort(key=lambda j: j['part'] != 'test')
         jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)
@@ -307,7 +386,7 @@ def main() -> None:
             i = conn_id[id(c)]
             kind, *msg = c.recv()
             if kind == 'init':
-                for tk in planner.encode(msg[0]):
+                for tk in ([] if a.obj else planner.encode(msg[0])):
                     state[i]['tokens'].append(tk)
                 if student is not None:
                     for tk in student.encode(msg[0]):
@@ -332,6 +411,7 @@ def main() -> None:
             else:
                 frame, outcome, *extra = msg
                 state[i]['since'] = extra[0] if extra else 0
+                state[i]['objs'] = extra[1] if len(extra) > 1 else None
                 if outcome is not None and state[i]['pred'] is not None:
                     calib.append((*state[i]['pred'], float(outcome[0] == 1), outcome[1]))
                 pending[i] = frame
@@ -339,12 +419,16 @@ def main() -> None:
             continue
         tg = time.time()
         ids = list(pending)
-        tok, sp = planner.encode([pending[i] for i in ids], maps=True)
-        ctx = []
-        for j, i in enumerate(ids):
-            q = state[i]['tokens']
-            q.append(tok[j])
-            ctx.append(torch.stack([q[0]] * (CTX - len(q)) + list(q)))
+        if a.obj:
+            ctx, sp = planner.batch([state[i]['objs'] for i in ids]), None
+        else:
+            tok, sp = planner.encode([pending[i] for i in ids], maps=True)
+            ctx = []
+            for j, i in enumerate(ids):
+                q = state[i]['tokens']
+                q.append(tok[j])
+                ctx.append(torch.stack([q[0]] * (CTX - len(q)) + list(q)))
+            ctx = torch.stack(ctx)
         prior = None
         if student is not None:
             stok, sctx = student.encode([pending[i] for i in ids]), []
@@ -359,7 +443,7 @@ def main() -> None:
             stuck = [state[i]['since'] >= a.stall_steps for i in ids]
             dc = torch.tensor([[a.stall_death_cost if s else a.death_cost] for s in stuck], device=dev)
             planner.noise = torch.tensor([[a.stall_noise if s else 0.0] for s in stuck], device=dev)
-        best, pd, gain = planner.plan(torch.stack(ctx), torch.stack([state[i]['prev'] for i in ids]), sp, prior, dc)
+        best, pd, gain = planner.plan(ctx, torch.stack([state[i]['prev'] for i in ids]), sp, prior, dc)
         plans, pd, gain = best.tolist(), pd.tolist(), gain.tolist()
         t_gpu += time.time() - tg
         for j, i in enumerate(ids):

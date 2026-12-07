@@ -35,6 +35,7 @@ from multiprocessing.connection import Client  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
+from smw_objects import extract  # noqa: E402
 from smw_wm_collect import BRANCH_EVERY, CTX, N_PLANS, PLAN, Recorder, pack, sticky_plan  # noqa: E402
 
 from echomario.envs.smw_env import SMWEnv, grid_kwargs  # noqa: E402
@@ -82,7 +83,10 @@ def main() -> None:
         done, steps, d, outcome = False, 0, 0, None
         while not done:
             o = np.asarray(obs, np.float32)
-            conn.send(('obs', pack(o), outcome, int(env.track.since_progress)))
+            msg = ('obs', pack(o), outcome, int(env.track.since_progress))
+            if job.get('objects'):  # object world model: every object of the scene (smw_objects.py)
+                msg = (*msg, extract(env))
+            conn.send(msg)
             outcome = None
             msg = conn.recv()
             plan = np.asarray(msg if isinstance(msg, list) else [msg] * PLAN, np.uint8)
