@@ -58,6 +58,19 @@ model picks among the 8 recorded ones, how often it really dies; random 0.564, b
 | wmall_s0 (3 of 5 epochs, killed) | + mutated levels | 0.115 | 0.197 | 0.338 |
 | wmall3 (3 epochs) | + mutated levels | 0.122 | 0.209 | 0.328 |
 
+**Predicting only the changes** (`scripts/dev/wm/change_test.sh`, all data, 3 epochs each; 98-99% of cells stay the
+same once the view is shifted with Mario, so a plain frame loss mostly rewards copying):
+
+| Variant | Brier@8 | Brier@30 | frame@1 / @8 | changed cells @1 / @8 | Picked plan dies |
+|---|---|---|---|---|---|
+| A: plain frame loss | **0.116** | **0.184** | 0.855 / 0.692 | 0.404 / 0.365 | 0.327 |
+| B: changed cells weighted x31 (`--change-w 30`) | 0.120 | 0.189 | 0.823 / 0.670 | 0.531 / 0.435 | 0.334 |
+| C: B + decoder starts from the shifted old frame (`--align-base`) | 0.117 | 0.191 | **0.941 / 0.887** | **0.636 / 0.635** | 0.333 |
+
+Change-based decoding makes the imagined frames much better (C gets 64% of the changing cells right 8 decisions ahead,
+A 37%) but the death prediction does not improve at all: the frame decoder is not where the danger judgement comes
+from, so better pictures do not make a better planner. (Wide play tests of A and C follow.)
+
 On known levels (validation) the same models reach Brier@30 ~0.095: the gap is generalisation to new levels.
 Fine-tuning round after round overfits (held-out metrics peak after ~2 epochs); training from scratch on all data is
 better. Architecture and regularisation make no difference; data does.
