@@ -84,18 +84,35 @@ def sticky_plan(rng: np.random.Generator) -> np.ndarray:
     return p
 
 
+OBJECTS = False  # --objects (set before the worker pool forks)
+
+
 class Recorder:
-    """Frames and branches of one job."""
+    """Frames and branches of one job.
+
+    Object mode (OBJECTS = True, rec.env set): every grid frame also stores the scene's objects (smw_objects.py), and
+    every branch stores the objects after EVERY decision of each plan (obj_tgt), for a step-by-step object world model."""
 
     def __init__(self):
         self.pat, self.vel, self.sc = [], [], []
         self.ctx, self.actions, self.status, self.gain, self.dx, self.dy, self.tgt, self.kind = ([] for _ in range(8))
+        self.env = None  # object mode
+        self.obj: dict[str, list] = {}
+        self.frame_obj, self.obj_tgt = [], []
 
-    def frame(self, obs: np.ndarray) -> int:
+    def obj_frame(self) -> int:
+        from smw_objects import extract  # noqa: PLC0415
+        for k, v in extract(self.env).items():
+            self.obj.setdefault(k, []).append(v)
+        return len(self.obj['mario']) - 1
+
+    def frame(self, obs: np.ndarray, with_obj: bool = True) -> int:
         p, v, s = pack(obs)
         self.pat.append(p)
         self.vel.append(v)
         self.sc.append(s)
+        if self.env is not None:
+            self.frame_obj.append(self.obj_frame() if with_obj else -1)
         return len(self.pat) - 1
 
     def branch(self, env: SMWEnv, ctx: list[int], plans: list[np.ndarray], kind: int) -> None:
@@ -109,6 +126,7 @@ class Recorder:
             st = np.zeros(PLAN, np.uint8)
             gain, dx, dy = (np.zeros(PLAN, np.int16) for _ in range(3))
             tgt = np.full(len(TARGET_K), -1, np.int32)
+            otgt = np.full(PLAN, -1, np.int32)
             status, m = 0, m0
             for k in range(PLAN):
                 if status == 0:
@@ -122,8 +140,10 @@ class Recorder:
                             status = 2
                             break
                     m = env.mario()
+                    if self.env is not None:
+                        otgt[k] = self.obj_frame()  # also the frame Mario died / left in (events are visible)
                     if status == 0 and k + 1 in TARGET_K:
-                        tgt[TARGET_K.index(k + 1)] = self.frame(env._obs(env._wram()))
+                        tgt[TARGET_K.index(k + 1)] = self.frame(env._obs(env._wram()), with_obj=False)
                 st[k] = status
                 gain[k] = np.clip(env.track.max_x - max0, -32768, 32767)
                 dx[k] = np.clip(m['x'] - x0, -32768, 32767)
@@ -137,6 +157,16 @@ class Recorder:
             self.dy.append(dy)
             self.tgt.append(tgt)
             self.kind.append(kind)
+            self.obj_tgt.append(otgt)
+
+    def _obj_arrays(self) -> dict:
+        if self.env is None or not self.obj:
+            return {}
+        out = {f'obj_{k}': np.stack(v) for k, v in self.obj.items()}
+        out['obj_mario'] = out['obj_mario'].astype(np.float16)
+        out['frame_obj'] = np.asarray(self.frame_obj, np.int32)
+        out['obj_tgt'] = np.asarray(self.obj_tgt, np.int32)
+        return out
 
     def save(self, path: Path, **meta) -> int:
         np.savez_compressed(
@@ -144,7 +174,7 @@ class Recorder:
             ctx=np.asarray(self.ctx, np.int32), actions=np.asarray(self.actions, np.uint8),
             status=np.asarray(self.status, np.uint8), gain=np.asarray(self.gain, np.int16),
             dx=np.asarray(self.dx, np.int16), dy=np.asarray(self.dy, np.int16), tgt=np.asarray(self.tgt, np.int32),
-            kind=np.asarray(self.kind, np.uint8), **meta)
+            kind=np.asarray(self.kind, np.uint8), **self._obj_arrays(), **meta)
         return len(self.actions)
 
 
@@ -163,6 +193,7 @@ def job(arg):
         obs, *_ = env.step(0)
     pol.reset()
     rec = Recorder()
+    rec.env = env if OBJECTS else None
     t0 = time.perf_counter()
     path_ctx: list[int] = []
     n_detours = 0
@@ -205,6 +236,7 @@ def job_mutated(arg):
     env.track.steps = env.track.since_progress = 0
     pol.reset()
     rec = Recorder()
+    rec.env = env if OBJECTS else None
     t0 = time.perf_counter()
     ctx: list[int] = []
     stats = {'rollouts': 0, 'override': 0, 'all_dead': 0}
@@ -268,7 +300,11 @@ def main() -> None:
     p.add_argument('--max-jobs', type=int, default=0, help='0: no limit (sources are cycled)')
     p.add_argument('--mutate', action='store_true', help='seeded variations of the training levels, lookahead driver')
     p.add_argument('--until', default='23:59')
+    p.add_argument('--objects', action='store_true', help='also record every object of the scene (smw_objects.py) and '
+                   'the objects after every decision of every plan (object world model)')
     a = p.parse_args()
+    global OBJECTS
+    OBJECTS = a.objects
     base, out = Path(a.base), Path(a.out)
     assert not (a.mutate and a.part == 'test'), 'mutated held-out levels would leak them into training'
     cfg = json.loads((base / 'results.json').read_text())['config']
