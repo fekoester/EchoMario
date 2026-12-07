@@ -128,6 +128,40 @@ def gather_vel(g: dict, idx: torch.Tensor) -> torch.Tensor:
     return out
 
 
+ROWS, COLS = 22, 28
+
+
+def shift_frames(x: torch.Tensor, dr: torch.Tensor, dc: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """x (n, CELLS, ...) frames, dr / dc (n,) whole-cell moves of the view -> x seen from the moved view, i.e.
+    out[r, c] = x[r + dr, c + dc] (n, CELLS, ...), and valid (n, CELLS): False where the cell was outside the old view."""
+    n, dev = len(x), x.device
+    r = torch.arange(ROWS, device=dev)[None] + dr[:, None]
+    c = torch.arange(COLS, device=dev)[None] + dc[:, None]
+    valid = (((r >= 0) & (r < ROWS))[:, :, None] & ((c >= 0) & (c < COLS))[:, None, :]).flatten(1)
+    src = (r.clamp(0, ROWS - 1)[:, :, None] * COLS + c.clamp(0, COLS - 1)[:, None, :]).flatten(1)
+    out = torch.gather(x, 1, src.view(n, CELLS, *([1] * (x.dim() - 2))).expand_as(x))
+    return out, valid
+
+
+def align(code_old: torch.Tensor, code_new: torch.Tensor, dx: torch.Tensor, dy: torch.Tensor, terrain: torch.Tensor
+          ) -> tuple[torch.Tensor, torch.Tensor]:
+    """The grid is aligned to Mario's tile, so between two frames the view moves by a whole number of cells: floor or
+    ceil of Mario's movement (dx, dy in tiles) on each axis. Picks the candidate under which the terrain (solid /
+    platform cells, terrain[code]) of the old frame matches the new one best (99-100% on the data) -> dr, dc (n,)."""
+    best, bdr, bdc = None, None, None
+    for dr in (torch.floor(dy), torch.ceil(dy)):
+        for dc in (torch.floor(dx), torch.ceil(dx)):
+            dr_, dc_ = dr.long(), dc.long()
+            s, v = shift_frames(code_old, dr_, dc_)
+            agree = ((terrain[s] == terrain[code_new]) & v).sum(1).float() / v.sum(1).clamp(min=1)
+            if best is None:
+                best, bdr, bdc = agree, dr_, dc_
+            else:
+                m = agree > best
+                best, bdr, bdc = torch.where(m, agree, best), torch.where(m, dr_, bdr), torch.where(m, dc_, bdc)
+    return bdr, bdc
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument('--data', default='runs/smw/wm_f0')
@@ -145,6 +179,10 @@ def main() -> None:
     p.add_argument('--dropout', type=float, default=0.0)
     p.add_argument('--spatial', action='store_true', help='patch tokens of the newest frame in the context')
     p.add_argument('--frame-w', type=float, default=1.0, help='weight of the frame prediction loss')
+    p.add_argument('--change-w', type=float, default=0.0, help='extra weight of the cells that really change (after '
+                   'shifting the old frame by the view\'s move; ~1%% of cells): cell loss weight 1 + change_w')
+    p.add_argument('--align-base', action='store_true', help='the frame decoder starts from the newest context frame '
+                   'shifted to the target\'s view, so it only has to predict what changes')
     p.add_argument('--load-threads', type=int, default=16)
     p.add_argument('--max-files', type=int, default=0)
     p.add_argument('--seed', type=int, default=0, help='model init and batch order (the validation split is fixed)')
@@ -174,6 +212,7 @@ def main() -> None:
         book = np.union1d(book, init['book'])
     assert len(book) <= 256, f'{len(book)} cell patterns'
     sprite = torch.from_numpy((book & SPRITE_BITS) > 0).to(dev)
+    terrain = torch.from_numpy((book & 3) > 0).to(dev)  # solid / platform
     lut = np.zeros(1 << 13, np.uint8)  # cell bit pattern -> code
     lut[book] = np.arange(len(book))
     G = {k: to_gpu(v, [(n_f, n_b) for _, n_f, n_b in scans[k]], lut, dev, a.load_threads) for k, v in sets.items()}
@@ -218,12 +257,25 @@ def main() -> None:
         """A few fixed sizes: MIOpen tunes its conv kernels once per input shape."""
         return -(-n // step) * step if n <= 16 * step else -(-n // (8 * step)) * (8 * step)
 
-    def decode(g: dict, hk: torch.Tensor, last: torch.Tensor) -> tuple[torch.Tensor, ...]:
-        """hk (n, d) action tokens, last (n,) frame index of the context's newest frame."""
+    def view_change(g: dict, last: torch.Tensor, ti: torch.Tensor, mot_k: torch.Tensor):
+        """Old frame (codes, speeds) shifted to the target's view, valid cells, and the cells that really changed."""
+        old, new = g['code'][last].long(), g['code'][ti].long()
+        dr, dc = align(old, new, mot_k[:, 1], mot_k[:, 2], terrain)
+        s_code, valid = shift_frames(old, dr, dc)
+        s_vel, _ = shift_frames(vel(g, last), dr, dc)
+        s_code = torch.where(valid, s_code, 0)
+        s_vel = s_vel * valid[..., None]
+        return s_code, s_vel, valid, valid & (s_code != new)
+
+    def decode(g: dict, hk: torch.Tensor, last: torch.Tensor, base: tuple | None = None) -> tuple[torch.Tensor, ...]:
+        """hk (n, d) action tokens, last (n,) frame index of the context's newest frame; base: (codes, speeds) to
+        start from instead of that frame (--align-base: the frame shifted to the target's view)."""
         n = len(hk)
         pad = bucket(n, 256) - n
-        hk, last = torch.cat([hk, hk[-1:].expand(pad, -1)]), torch.cat([last, last[-1:].expand(pad)])
-        return tuple(o[:n] for o in model.dec(hk, g['code'][last].long(), vel(g, last)))
+        code, v = (g['code'][last].long(), vel(g, last)) if base is None else base
+        hk = torch.cat([hk, hk[-1:].expand(pad, -1)])
+        code, v = torch.cat([code, code[-1:].expand(pad, -1)]), torch.cat([v, v[-1:].expand(pad, -1, -1)])
+        return tuple(o[:n] for o in model.dec(hk, code, v))
 
     def encode(g: dict, ctx_idx: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor | None]:
         """Context tokens (n, CTX, d) and, for spatial models, the newest frame's patch tokens (n, 42, d); every
@@ -255,10 +307,20 @@ def main() -> None:
         ok = tgt >= 0
         hk = torch.gather(h, 2, tk[slots][..., None].expand(-1, -1, -1, h.shape[-1]))[ok]
         last = g['ctx'][gi][:, -1][:, None, None].expand(-1, N_PLANS, n_frames)[ok]
-        code_l, vel_p, sc_p = decode(g, hk, last)
         ti = tgt[ok]
+        base, w_cell = None, None
+        if a.change_w or a.align_base:
+            mot_k = torch.gather(g['mot'][gi], 2, tk[slots][..., None].expand(-1, -1, -1, 3))[ok]
+            s_code, s_vel, _valid, changed = view_change(g, last, ti, mot_k)
+            base = (s_code, s_vel) if a.align_base else None
+            w_cell = 1.0 + a.change_w * changed.float()
+        code_l, vel_p, sc_p = decode(g, hk, last, base)
         code_t = g['code'][ti].long()
-        l_code = F.cross_entropy(code_l.flatten(0, 1).float(), code_t.flatten())
+        if w_cell is None:
+            l_code = F.cross_entropy(code_l.flatten(0, 1).float(), code_t.flatten())
+        else:
+            ce = F.cross_entropy(code_l.flatten(0, 1).float(), code_t.flatten(), reduction='none').view_as(w_cell)
+            l_code = (ce * w_cell).sum() / w_cell.sum()
         vel_t = vel(g, ti)
         spr = sprite[code_t].float()[..., None]
         l_vel = ((vel_p.float() - vel_t) ** 2 * spr).sum() / spr.sum().clamp(min=1)
@@ -272,7 +334,7 @@ def main() -> None:
         model.eval()
         g = G[name]
         n = len(g['ctx'])
-        acc = {k: [] for k in ('p30', 'd30', 'p8', 'd8', 'gain_err', 'f1', 'f8', 'c1', 'c8', 'pick_dead', 'pick_gain',
+        acc = {k: [] for k in ('p30', 'd30', 'p8', 'd8', 'gain_err', 'f1', 'f8', 'c1', 'c8', 'x1', 'x8', 'pick_dead', 'pick_gain',
                                'rand_dead', 'rand_gain', 'best_dead', 'best_gain')}
         for s in range(0, n, 64):
             gi = torch.arange(s, min(s + 64, n), device=dev)
@@ -299,15 +361,19 @@ def main() -> None:
             acc['rand_dead'].append(true_dead.mean(1))
             acc['rand_gain'].append(true_gain.mean(1))
             # frames at k = 1 (slot 0) and k = 8 (slot 5), non-empty target cells; baseline: last context frame
-            for slot, fk, ck in ((0, 'f1', 'c1'), (5, 'f8', 'c8')):
+            for slot, fk, ck, xk in ((0, 'f1', 'c1', 'x1'), (5, 'f8', 'c8', 'x8')):
                 tgt = g['tgt'][gi][..., slot]
                 ok = tgt >= 0
                 if not ok.any():
                     continue
+                last_i = g['ctx'][gi][:, -1][:, None].expand(-1, N_PLANS)[ok]
+                s_code, s_vel, _valid, changed = view_change(g, last_i, tgt[ok], mt[:, :, TARGET_K[slot] - 1][ok])
                 with torch.autocast('cuda', dtype=torch.float16):
-                    last_i = g['ctx'][gi][:, -1][:, None].expand(-1, N_PLANS)[ok]
-                    code_l, _, _ = decode(g, h[:, :, TARGET_K[slot] - 1][ok], last_i)
+                    code_l, _, _ = decode(g, h[:, :, TARGET_K[slot] - 1][ok], last_i,
+                                          (s_code, s_vel) if a.align_base else None)
                 code_t = g['code'][tgt[ok]].long()
+                if changed.any():  # cells that really change (after the view's move): the physics part
+                    acc[xk].append((code_l.argmax(-1) == code_t)[changed].float())
                 last = g['code'][g['ctx'][gi][:, -1]][:, None].expand(-1, N_PLANS, -1)[ok].long()
                 ne = code_t != 0
                 acc[fk].append((code_l.argmax(-1) == code_t)[ne].float())
@@ -319,7 +385,8 @@ def main() -> None:
     def fmt_eval(name: str, r: dict) -> str:
         return (f"{name}: dead@8 {r['d8']:.3f} (brier {r['p8']:.3f})  dead@30 {r['d30']:.3f} (brier {r['p30']:.3f})  "
                 f"gain@30 err {r['gain_err']:.2f} tiles  frame@1 {r['f1']:.3f} (static {r['c1']:.3f})  frame@8 "
-                f"{r['f8']:.3f} (static {r['c8']:.3f})  | plan: dead {r['pick_dead']:.3f} gain {r['pick_gain']:.1f} "
+                f"{r['f8']:.3f} (static {r['c8']:.3f})  changed cells @1 {r.get('x1', float('nan')):.3f} @8 "
+                f"{r.get('x8', float('nan')):.3f}  | plan: dead {r['pick_dead']:.3f} gain {r['pick_gain']:.1f} "
                 f"(random {r['rand_dead']:.3f} / {r['rand_gain']:.1f}, best {r['best_dead']:.3f} / {r['best_gain']:.1f})")
 
     # runs of --chunk consecutive branch points (same trajectory: they share context frames)
