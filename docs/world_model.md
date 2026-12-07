@@ -126,7 +126,19 @@ forward on the model's own predictions (as the planner does); each imagined step
 decision, with Mario / sprite movement targets measured from the imagined positions (so drift is corrected), one
 rollout batch per teacher batch, lr 1e-4, 2.2 h. At the start the death loss on imagined states was 0.14 vs 0.005 on
 real ones. Result: Brier@8 0.126 -> 0.105 (better than the grid model), Brier@30 0.281 -> 0.214, picked plan dies
-0.465 -> 0.394. A control with the same number of updates and no rollouts (owm1_C) is running.
+0.465 -> 0.394. The control with the same number of updates and no rollouts (owm1_C, 2 epochs) stays at owm1's level
+(0.129 / 0.284 / 0.469): the gain comes from the rollouts, not from more training.
+
+**More rollout training does not help** (owm1_R2, `scripts/dev/wm/rollout_more.sh`: from owm1_R, constant lr 5e-5,
+16k fixed held-out plans scored every quarter epoch, `owm1_R2_curve.png`): held-out Brier@30 0.216 at the start,
+then 0.222 / 0.230 / 0.222 / 0.218, training-level (val) Brier@30 0.115 -> 0.122; training losses flat (imagined-state
+status loss 0.060 vs 0.009 on real states). Stopped after one epoch without gain.
+
+**But owm1_R plays worse than owm1** (held-out, same 32 episodes and seeds): 0.176 vs 0.253; paired difference
+-0.077 (se 0.038), worse on 17, better on 8. It dies earlier (YoshiIsland1 0.68 -> 0.09, DonutPlains3, L16, Bridges2,
+LE7 start 0 from a finish to 0.46), better on ChocolateIsland3 (0.43 -> 0.62) and L54. Better imagined Brier and
+better choice among the recorded plans again did not mean better play: the planner's candidates (mutations of its own
+best plan) are not the recorded plans, and it may find the new model's errors.
 
 **Play** (owm1, MPC with 128 plans, 8 mutations, no CEM, no student prior; `owm1.std.play.json`):
 
@@ -135,6 +147,7 @@ real ones. Result: Brier@8 0.126 -> 0.105 (better than the grid model), Brier@30
 | grid A alone | 0.083 | 0.58 | 0.151 |
 | grid A + student prior 15 | 0.174 | 0.945 | 0.302 |
 | **owm1 alone** | **0.253** | 0.906 | **0.454** (2 goals) |
+| owm1_R alone | 0.176 | 0.906 | |
 | oracle (real game as model) | 0.590 | | |
 
 The object model plays best of all world models so far without any prior, although its offline Brier@30 was worse
