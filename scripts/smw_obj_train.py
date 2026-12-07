@@ -128,6 +128,16 @@ def main() -> None:
                    'of --batch plans is imagined with the model\'s own predictions (each starts at the real state of a '
                    'random decision), every imagined step trained against what really happened next')
     p.add_argument('--eval', default='', help='only evaluate these weights (.npz) on the held-out set, no training')
+    p.add_argument('--sched', default='onecycle', choices=('onecycle', 'const'),
+                   help='const: short warm-up, then a constant learning rate (open-ended training with --patience)')
+    p.add_argument('--probe-every', type=float, default=0.0, help='every this many epochs: score the imagined held-out '
+                   'rollouts on a fixed set of --probe-plans plans, log a curve row (<tag>_curve.jsonl), keep the best '
+                   'weights (<tag>_best.npz)')
+    p.add_argument('--probe-plans', type=int, default=16000)
+    p.add_argument('--log-every', type=int, default=200, help='a status line (progress bar, losses, lr, speed, ETA, '
+                   'held-out score) every this many batches')
+    p.add_argument('--patience', type=int, default=0, help='stop after this many probes without a better held-out '
+                   'Brier@30 (0 = run all --epochs)')
     a = p.parse_args()
     dev = a.dev
     torch.manual_seed(a.seed)
@@ -167,7 +177,10 @@ def main() -> None:
     tr = G.get('train', G['test'])['tr']
     n_tr = len(tr['cur'])
     steps = int(a.epochs * (n_tr // a.batch) * (1 + a.rollout))
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps + 1, pct_start=0.05)
+    if a.sched == 'const':
+        sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda i: min(1.0, (i + 1) / 500))
+    else:
+        sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps + 1, pct_start=0.05)
     scaler = torch.amp.GradScaler(enabled=dev == 'cuda')
 
     def losses(g: dict, idx: torch.Tensor) -> tuple[torch.Tensor, dict]:
@@ -328,15 +341,56 @@ def main() -> None:
                 f"{r['p8']:.3f})  dead@30 {r['d30']:.3f} (brier {r['p30']:.3f}) | plan: dead {r['pick']:.3f} (random "
                 f"{r['rand']:.3f}, best {r['best']:.3f})")
 
+    def save(path: Path) -> None:
+        state_d = {n_: t.detach().float().cpu().numpy() for n_, t in model.state_dict().items()}
+        np.savez(path, kw=json.dumps(kw), **{f'w:{k}': v for k, v in state_d.items()})
+
     print(f'{a.epochs} epochs x {n_tr // a.batch} batches of {a.batch} transitions', flush=True)
     step, curve = 0, []
     if a.eval:
         print(report('test', G['test']), flush=True)
         return
+    nb = n_tr // a.batch
+    probe_n = max(1, int(a.probe_every * nb)) if a.probe_every else 0
+    best_p30, bad, stop, n_probe, last = float('inf'), 0, False, 0, {}
+    t_run = time.time()
+    curve_f = out / f'{a.tag}_curve.jsonl'
+    if probe_n:
+        curve_f.unlink(missing_ok=True)
+
+    def probe(ep_frac: float, tot: dict, cnt: dict) -> bool:
+        """Held-out learning-curve point; True when training should stop (no gain for --patience probes)."""
+        nonlocal best_p30, bad, n_probe, last
+        tp = time.time()
+        r, r1 = rollout_eval(G['test'], a.probe_plans), onestep_eval(G['test'])
+        rv = rollout_eval(G['val'], 4000) if 'val' in G else {'p30': float('nan')}
+        better = r['p30'] < best_p30 - 1e-4
+        if better:
+            best_p30, bad = r['p30'], 0
+            save(out / f'{a.tag}_best.npz')
+        else:
+            bad += 1
+        row = {'probe': n_probe, 'epoch': round(ep_frac, 3), 'step': step, 'lr': opt.param_groups[0]['lr'],
+               'time': time.strftime('%H:%M:%S'), **{k: round(v / cnt[k], 4) for k, v in tot.items()},
+               'test_status_acc': round(r1['status_acc'], 4), 'test_mario_px': round(r1['mario_px'], 2),
+               'test_brier8': round(r['p8'], 4), 'test_brier30': round(r['p30'], 4), 'test_pick': round(r['pick'], 4),
+               'val_brier30': round(rv['p30'], 4), 'best': better, 'probe_s': round(time.time() - tp)}
+        with curve_f.open('a') as f:
+            f.write(json.dumps(row) + '\n')
+        if n_probe == 0:
+            print('\n   PROBE  epoch   time      test: brier@8 brier@30 picked-dies status-acc | val brier@30', flush=True)
+        print(f"\n   PROBE {n_probe:3d} {ep_frac:6.2f}  {row['time']}       {r['p8']:.4f}  {r['p30']:.4f}    "
+              f"{r['pick']:.4f}     {r1['status_acc']:.4f}   |  {rv['p30']:.4f}  "
+              f"{'* best' if better else f'(no gain {bad}/{a.patience or chr(8734)})'}", flush=True)
+        n_probe += 1
+        last = {'p30': r['p30'], 'pick': r['pick']}
+        return bool(a.patience) and bad >= a.patience
+
+    if probe_n:
+        probe(0.0, {}, {})
     for ep in range(a.epochs):
         perm = torch.randperm(n_tr, device=dev)
         tot, cnt, seen, t_ep, r_due = {}, {}, 0, time.time(), 0.0
-        nb = n_tr // a.batch
         for bi in range(nb):
             jobs = [lambda bi=bi, perm=perm: losses(G['train'], perm[bi * a.batch:(bi + 1) * a.batch])]
             r_due += a.rollout
@@ -358,22 +412,41 @@ def main() -> None:
                     tot[k] = tot.get(k, 0.0) + v
                     cnt[k] = cnt.get(k, 0) + 1
             seen += 1
-            if bi % 50 == 0 or bi == nb - 1:
+            if bi % a.log_every == 0 or bi == nb - 1:
+                # one status line: progress, losses (teacher-forced / on imagined states), lr, speed, ETA, held-out score
                 done = (bi + 1) / nb
                 el = time.time() - t_ep
                 rate = (bi + 1) / max(el, 1e-6)
                 left = (nb - bi - 1) / rate + (a.epochs - ep - 1) * nb / rate
-                bar = '#' * int(30 * done) + '-' * (30 - int(30 * done))
-                print(f"\r  epoch {ep + 1}/{a.epochs} [{bar}] {100 * done:5.1f}%  " +
-                      '  '.join(f'{k} {v / cnt[k]:.3f}' for k, v in tot.items()) +
-                      f'  {rate:.1f} batches/s  run left ~{int(left // 60)}:{int(left % 60):02d}   ', end='', flush=True)
+                bar = '#' * int(20 * done) + '-' * (20 - int(20 * done))
+                ab = {'status': 'st', 'move': 'mv', 'mario': 'mar', 'sprites': 'spr', 'small': 'sml'}
+                tf = ' '.join(f'{ab.get(k, k)} {v / cnt[k]:.3f}' for k, v in tot.items() if not k.startswith('r_'))
+                ro = ' '.join(f'{ab.get(k[2:], k)} {v / cnt[k]:.3f}' for k, v in tot.items() if k.startswith('r_'))
+                fmt = lambda x: f'{int(x // 3600)}:{int(x % 3600 // 60):02d}:{int(x % 60):02d}'  # noqa: E731
+                ln = (f" ep {ep + done:.2f}/{a.epochs} [{bar}] {100 * done:3.0f}% | loss {tf}"
+                      + (f' | imagined {ro}' if ro else '')
+                      + f" | lr {opt.param_groups[0]['lr']:.1e} | {rate:.1f} b/s {rate * a.batch * (1 + a.rollout):.0f}"
+                      f" tr/s | {fmt(time.time() - t_run)} run, {fmt(left)} left max")
+                if probe_n:
+                    nxt = (probe_n - (bi + 1) % probe_n) / rate
+                    ln += (f" | held-out B@30 {last.get('p30', float('nan')):.4f} best {best_p30:.4f} "
+                           f"picked-dies {last.get('pick', float('nan')):.3f} no-gain {bad}/{a.patience or '-'}"
+                           f" next probe {fmt(nxt)}")
+                print(ln, flush=True)
+            if probe_n and (bi + 1) % probe_n == 0:
+                stop = probe(ep + (bi + 1) / nb, tot, cnt)
+                if stop:
+                    print(f'   no held-out gain for {a.patience} probes: stopping (best brier@30 {best_p30:.4f})',
+                          flush=True)
+                    break
         print(flush=True)
         lines = [report(name, G[name]) for name in ('val', 'test') if name in G]
         for ln in lines:
             print(ln, flush=True)
         curve.append({'epoch': ep + 1, **{k: round(v / cnt[k], 4) for k, v in tot.items()}, 'report': lines})
-    state_d = {n_: t.detach().float().cpu().numpy() for n_, t in model.state_dict().items()}
-    np.savez(out / f'{a.tag}.npz', kw=json.dumps(kw), **{f'w:{k}': v for k, v in state_d.items()})
+        if stop:
+            break
+    save(out / f'{a.tag}.npz')
     (out / f'{a.tag}.json').write_text(json.dumps({'args': vars(a), 'curve': curve}, indent=1))
     print(f'saved {out / a.tag}.npz ({time.time() - t0:.0f} s)', flush=True)
 
