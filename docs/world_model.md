@@ -140,6 +140,22 @@ LE7 start 0 from a finish to 0.46), better on ChocolateIsland3 (0.43 -> 0.62) an
 better choice among the recorded plans again did not mean better play: the planner's candidates (mutations of its own
 best plan) are not the recorded plans, and it may find the new model's errors.
 
+**Diagnosis, step 1** (`scripts/dev/wm/obj_gain_check.py`, 24 held-out files, 42k recorded plans, the planner's value
+(1 - pd) * gain - 20 * pd on each branch point's 8 plans):
+
+| Model | predicted gain (real 6.1 tiles) | gain bias (survivors) | Brier@30 | value-picked plan dies (real gain) |
+|---|---|---|---|---|
+| owm1 | 6.8 | -1.1 | 0.278 | 0.481 (8.5) |
+| owm1_R | 10.0 | +1.0 | 0.206 | **0.362 (11.9)** |
+| owm1_C | 6.8 | -1.2 | 0.279 | 0.473 (8.7) |
+| best real plan of 8 | | | | 0.148 (14.7) |
+
+On recorded plans owm1_R is better in everything, including the planner's own value. But in play the chosen plans'
+predicted gains were 40-45 tiles for owm1_R (owm1 20-30), while no recorded 30-decision plan gains more than ~26.4
+tiles (full run): the planner picks plans whose imagined run is impossible, i.e. it exploits the model's errors on its
+own candidates (mutations of its best plan, constant buttons), which recorded random plans don't show.
+Step 2: `scripts/dev/wm/audit_play.sh` plays every chosen plan out in a copy of the real game (`--audit`).
+
 **Play** (owm1, MPC with 128 plans, 8 mutations, no CEM, no student prior; `owm1.std.play.json`):
 
 | Model | Held-out prog | died | Training-level prog |
