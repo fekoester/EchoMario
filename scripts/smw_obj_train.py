@@ -36,64 +36,66 @@ def load(files: list[Path], dev: str, threads: int) -> dict:
     """All object frames on the GPU plus a transition table. Frames: mario (N, 24) fp16, spr (N, 12, 20) int16, ext,
     clu, bnc int16; tiles only of branch starts (R, 22, 28) int16."""
     def one(f):
+        """One file, reduced right away to what training needs (host memory: the tile windows of all frames would be
+        ~1.2 KB per frame, only the branch starts' are kept); indices are file-local (offsets added below)."""
         z = np.load(f)
         if 'obj_tgt' not in z.files:
             return None
-        return {k: z[k] for k in ('obj_mario', 'obj_sprites', 'obj_extended', 'obj_cluster', 'obj_bounce', 'obj_tiles',
-                                  'frame_obj', 'obj_tgt', 'ctx', 'actions', 'status', 'dx', 'dy')}
-    with ThreadPoolExecutor(threads) as pool:
-        parts = [p for p in pool.map(one, files) if p is not None]
-    fr = {k: [] for k in ('mario', 'spr', 'ext', 'clu', 'bnc')}
-    roots_tiles, tr = [], {k: [] for k in ('root', 'cur', 'nxt', 'act', 'st', 'mmove', 'sub0', 'move', 'plan', 'k')}
-    plans = {k: [] for k in ('root', 'act', 'st')}
-    off, n_root, n_plan = 0, 0, 0
-    for z in parts:
-        n = len(z['obj_mario'])
-        for k, src in (('mario', 'obj_mario'), ('spr', 'obj_sprites'), ('ext', 'obj_extended'), ('clu', 'obj_cluster'),
-                       ('bnc', 'obj_bounce')):
-            fr[k].append(z[src])
+        out = {k: z[src] for k, src in (('mario', 'obj_mario'), ('spr', 'obj_sprites'), ('ext', 'obj_extended'),
+                                        ('clu', 'obj_cluster'), ('bnc', 'obj_bounce'))}
         root_obj = z['frame_obj'][z['ctx'][:, -1]]  # (Nb,) object frame of each branch's start
         ok_b = root_obj >= 0
         uniq, inv = np.unique(root_obj[ok_b], return_inverse=True)
-        roots_tiles.append(z['obj_tiles'][uniq].astype(np.int16))
+        out['tiles'] = z['obj_tiles'][uniq].astype(np.int16)
         rid = np.full(len(root_obj), -1)
-        rid[ok_b] = inv + n_root
-        n_root += len(uniq)
-        sub = np.stack([z['obj_mario'][:, 2], z['obj_mario'][:, 3]], -1).astype(np.float32) * 16  # (x+8)%16, (y+24)%16
+        rid[ok_b] = inv
+        sub = np.stack([out['mario'][:, 2], out['mario'][:, 3]], -1).astype(np.float32) * 16  # (x+8)%16, (y+24)%16
         dxy = np.stack([z['dx'], z['dy']], -1).astype(np.float32)  # (Nb, 30, 2) pixels since the branch start
-        ot = z['obj_tgt']
-        for b in np.nonzero(ok_b)[0]:
-            plans['root'].append((rid[b], root_obj[b] + off))
-            plans['act'].append(z['actions'][b])
-            plans['st'].append(z['status'][b])
-            prev, prev_move = root_obj[b], np.zeros(2, np.float32)
-            for k in range(PLAN):
-                nxt = ot[b, k]
-                if nxt < 0:
-                    break
-                move = dxy[b, k]
-                tr['root'].append(rid[b])
-                tr['cur'].append(prev + off)
-                tr['nxt'].append(nxt + off)
-                tr['act'].append(z['actions'][b, k])
-                tr['st'].append(z['status'][b, k])
-                tr['mmove'].append((move - prev_move) / 16)
-                tr['sub0'].append(sub[root_obj[b]])
-                tr['move'].append(prev_move)
-                tr['plan'].append(n_plan)
-                tr['k'].append(k)
-                prev, prev_move = nxt, move
-                if z['status'][b, k] != 0:
-                    break
-            n_plan += 1
-        off += n
-    g = {k: torch.from_numpy(np.concatenate(v)).to(dev) for k, v in fr.items()}
-    g['tiles'] = torch.from_numpy(np.concatenate(roots_tiles)).to(dev)
-    g['tr'] = {k: torch.from_numpy(np.asarray(v)).to(dev) for k, v in tr.items()}
-    g['plans'] = {'root_t': torch.tensor([r[0] for r in plans['root']], device=dev),
-                  'root_f': torch.tensor([r[1] for r in plans['root']], device=dev),
-                  'act': torch.from_numpy(np.stack(plans['act']).astype(np.int64)).to(dev),
-                  'st': torch.from_numpy(np.stack(plans['st']).astype(np.int64)).to(dev)}
+        ot, st, actions = z['obj_tgt'], z['status'], z['actions']
+        # transition k of a plan is used while all targets up to k exist and Mario was alive before decision k
+        alive_before = np.concatenate([np.ones((len(st), 1), bool), np.cumprod(st[:, :-1] == 0, 1).astype(bool)], 1)
+        valid = ok_b[:, None] & np.cumprod(ot >= 0, 1).astype(bool) & alive_before
+        cur = np.concatenate([root_obj[:, None], ot[:, :-1]], 1)
+        prev_move = np.concatenate([np.zeros((len(st), 1, 2), np.float32), dxy[:, :-1]], 1)
+        plan_of = np.cumsum(ok_b) - 1  # plan index of each valid branch
+        bb, kk = np.nonzero(valid)
+        out['tr'] = {'root': rid[bb], 'cur': cur[bb, kk].astype(np.int64), 'nxt': ot[bb, kk].astype(np.int64),
+                     'act': actions[bb, kk], 'st': st[bb, kk], 'mmove': (dxy[bb, kk] - prev_move[bb, kk]) / 16,
+                     'sub0': sub[root_obj[bb]], 'move': prev_move[bb, kk], 'plan': plan_of[bb].astype(np.int64),
+                     'k': kk.astype(np.int64)}
+        out['plans'] = {'root_t': rid[ok_b], 'root_f': root_obj[ok_b].astype(np.int64),
+                        'act': actions[ok_b].astype(np.int64), 'st': st[ok_b].astype(np.int64)}
+        out['n'], out['n_root'], out['n_plan'] = len(out['mario']), len(uniq), int(ok_b.sum())
+        return out
+    with ThreadPoolExecutor(threads) as pool:
+        parts = [p for p in pool.map(one, files) if p is not None]
+    off, n_root, n_plan = 0, 0, 0
+    for z in parts:  # file-local indices -> global
+        t, pl = z['tr'], z['plans']
+        t['root'] += n_root
+        t['cur'] += off
+        t['nxt'] += off
+        t['plan'] += n_plan
+        pl['root_t'] += n_root
+        pl['root_f'] += off
+        off, n_root, n_plan = off + z['n'], n_root + z['n_root'], n_plan + z['n_plan']
+
+    def cat(dicts):  # straight into a preallocated tensor, freeing each file's array (no second host copy)
+        first = dicts[0]
+        out = {}
+        for k in list(first):
+            x = torch.empty((sum(len(d[k]) for d in dicts), *first[k].shape[1:]),
+                            dtype=torch.from_numpy(first[k][:0]).dtype, device=dev)
+            i = 0
+            for d in dicts:
+                a = d.pop(k)
+                x[i:i + len(a)] = torch.from_numpy(np.ascontiguousarray(a)).to(dev)
+                i += len(a)
+            out[k] = x
+        return out
+    g = cat([{k: z.pop(k) for k in ('mario', 'spr', 'ext', 'clu', 'bnc', 'tiles')} for z in parts])
+    g['tr'] = cat([z.pop('tr') for z in parts])
+    g['plans'] = cat([z.pop('plans') for z in parts])
     return g
 
 
