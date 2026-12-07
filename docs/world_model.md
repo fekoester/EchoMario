@@ -101,6 +101,26 @@ The world model alone avoids death better than the student (71-82% vs 96% of run
 (28% of runs end after 300 steps without progress); the student prior trades that caution for progress. Nothing
 beats ~0.19 on held-out levels yet.
 
+## Object-centric world model (owm1, 2026-12-07)
+
+`scripts/smw_objects.py` reads every object from RAM (Mario's state; 12 sprite slots with type, status, the game's
+property bytes, position, speed; projectiles, Boo rings, bounce blocks; terrain as Map16 tile ids);
+`scripts/smw_obj_model.py` makes each a token and predicts the change over one decision; rollouts feed the predictions
+back in (terrain = start view shifted). Data `runs/smw/obj_f0` (5h collection, 8.6M training transitions); owm1:
+d 256, 6 layers, 3 epochs, batch 512 (2.9 h).
+
+All held-out levels (`scripts/dev/wm/obj_eval.sh`, 17.3k branch points; the trainer's own test line in this run
+covered only Bridges1, fixed since):
+
+| Model | Brier@8 | Brier@30 | Picked plan dies (random / best) |
+|---|---|---|---|
+| grid A (all data) | **0.116** | **0.184** | **0.327** (0.564 / 0.143) |
+| owm1, imagined 30 decisions | 0.126 | 0.281 | 0.465 (0.552 / 0.131) |
+
+One decision ahead it is accurate (status 98%, Mario's movement 2.2 px, sprites 6 px off), 8 ahead close to the grid
+model, but its own predictions fed back for 30 decisions drift (Brier@30 0.28): errors compound. Next: train on its
+own multi-step rollouts.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
