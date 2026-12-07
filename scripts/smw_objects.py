@@ -23,8 +23,6 @@ from __future__ import annotations
 
 import numpy as np
 
-from echomario.envs.smw_env import LAYER2_Y_OFFSET
-
 MARIO_DIM = 24
 SPR_DIM = 20
 N_SPR, N_EXT, N_CLU, N_BOUNCE = 12, 10, 20, 4
@@ -45,6 +43,8 @@ def _s8(v) -> int:
 
 def extract(env, w: np.ndarray | None = None) -> dict:
     """All objects of the scene (see the module docstring). env: an SMWEnv (for its RAM, tile reader and window)."""
+    from echomario.envs.smw_env import LAYER2_Y_OFFSET  # noqa: PLC0415 (the GPU venv imports this module without it)
+
     w = env._wram() if w is None else w
     mx, my = int(w[0x94]) | (int(w[0x95]) << 8), int(w[0x96]) | (int(w[0x97]) << 8)
     p = int(w[0x19])

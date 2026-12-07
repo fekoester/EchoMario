@@ -1,0 +1,300 @@
+#!/usr/bin/env python
+"""Trains the object world model (smw_obj_model.py) on object data from smw_wm_collect.py --objects (GPU, ~/venvs/rocm).
+
+A transition = the objects before a decision (the branch start, or the state after the previous decision of the same
+plan), the button, and the objects after it (plus Mario's status and movement). The terrain input is the branch
+start's view shifted by Mario's movement so far, exactly as in a rollout.
+
+Test (held-out levels): every plan of a branch point is imagined from the branch start for 30 decisions with the
+model's own predictions (rollout); P(dead by decision k) = 1 - prod(1 - P(dies in decision j)) is scored like the
+grid world model's test line (Brier@8 / @30, picked plan of 8).
+
+    PYTHONPATH=scripts ~/venvs/rocm/bin/python scripts/smw_obj_train.py --data runs/smw/obj_f0 --epochs 3
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+import warnings
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from smw_obj_model import MARIO_FLAGS, ObjectWorldModel, shift_tiles, step_state
+from smw_objects import N_BOUNCE, N_CLU, N_EXT
+
+warnings.filterwarnings('ignore', message='.*attention on Current AMD GPU is still experimental.*')
+PLAN, N_PLANS, DEATH_COST = 30, 8, 20.0
+MARIO_CONT = [0, 1, 2, 3, 19]
+MARIO_BIN = [i for i in MARIO_FLAGS if i != 19]
+
+
+def load(files: list[Path], dev: str, threads: int) -> dict:
+    """All object frames on the GPU plus a transition table. Frames: mario (N, 24) fp16, spr (N, 12, 20) int16, ext,
+    clu, bnc int16; tiles only of branch starts (R, 22, 28) int16."""
+    def one(f):
+        z = np.load(f)
+        if 'obj_tgt' not in z.files:
+            return None
+        return {k: z[k] for k in ('obj_mario', 'obj_sprites', 'obj_extended', 'obj_cluster', 'obj_bounce', 'obj_tiles',
+                                  'frame_obj', 'obj_tgt', 'ctx', 'actions', 'status', 'dx', 'dy')}
+    with ThreadPoolExecutor(threads) as pool:
+        parts = [p for p in pool.map(one, files) if p is not None]
+    fr = {k: [] for k in ('mario', 'spr', 'ext', 'clu', 'bnc')}
+    roots_tiles, tr = [], {k: [] for k in ('root', 'cur', 'nxt', 'act', 'st', 'mmove', 'sub0', 'move', 'plan', 'k')}
+    plans = {k: [] for k in ('root', 'act', 'st')}
+    off, n_root, n_plan = 0, 0, 0
+    for z in parts:
+        n = len(z['obj_mario'])
+        for k, src in (('mario', 'obj_mario'), ('spr', 'obj_sprites'), ('ext', 'obj_extended'), ('clu', 'obj_cluster'),
+                       ('bnc', 'obj_bounce')):
+            fr[k].append(z[src])
+        root_obj = z['frame_obj'][z['ctx'][:, -1]]  # (Nb,) object frame of each branch's start
+        ok_b = root_obj >= 0
+        uniq, inv = np.unique(root_obj[ok_b], return_inverse=True)
+        roots_tiles.append(z['obj_tiles'][uniq].astype(np.int16))
+        rid = np.full(len(root_obj), -1)
+        rid[ok_b] = inv + n_root
+        n_root += len(uniq)
+        sub = np.stack([z['obj_mario'][:, 2], z['obj_mario'][:, 3]], -1).astype(np.float32) * 16  # (x+8)%16, (y+24)%16
+        dxy = np.stack([z['dx'], z['dy']], -1).astype(np.float32)  # (Nb, 30, 2) pixels since the branch start
+        ot = z['obj_tgt']
+        for b in np.nonzero(ok_b)[0]:
+            plans['root'].append((rid[b], root_obj[b] + off))
+            plans['act'].append(z['actions'][b])
+            plans['st'].append(z['status'][b])
+            prev, prev_move = root_obj[b], np.zeros(2, np.float32)
+            for k in range(PLAN):
+                nxt = ot[b, k]
+                if nxt < 0:
+                    break
+                move = dxy[b, k]
+                tr['root'].append(rid[b])
+                tr['cur'].append(prev + off)
+                tr['nxt'].append(nxt + off)
+                tr['act'].append(z['actions'][b, k])
+                tr['st'].append(z['status'][b, k])
+                tr['mmove'].append((move - prev_move) / 16)
+                tr['sub0'].append(sub[root_obj[b]])
+                tr['move'].append(prev_move)
+                tr['plan'].append(n_plan)
+                tr['k'].append(k)
+                prev, prev_move = nxt, move
+                if z['status'][b, k] != 0:
+                    break
+            n_plan += 1
+        off += n
+    g = {k: torch.from_numpy(np.concatenate(v)).to(dev) for k, v in fr.items()}
+    g['tiles'] = torch.from_numpy(np.concatenate(roots_tiles)).to(dev)
+    g['tr'] = {k: torch.from_numpy(np.asarray(v)).to(dev) for k, v in tr.items()}
+    g['plans'] = {'root_t': torch.tensor([r[0] for r in plans['root']], device=dev),
+                  'root_f': torch.tensor([r[1] for r in plans['root']], device=dev),
+                  'act': torch.from_numpy(np.stack(plans['act']).astype(np.int64)).to(dev),
+                  'st': torch.from_numpy(np.stack(plans['st']).astype(np.int64)).to(dev)}
+    return g
+
+
+def state(g: dict, cur: torch.Tensor, root: torch.Tensor, sub0: torch.Tensor, move: torch.Tensor) -> dict:
+    tot = sub0 + move
+    dc = torch.div(tot[:, 0], 16, rounding_mode='floor').long()
+    dr = torch.div(tot[:, 1], 16, rounding_mode='floor').long()
+    return {'mario': g['mario'][cur].float(), 'spr': g['spr'][cur].long(), 'ext': g['ext'][cur].long(),
+            'clu': g['clu'][cur].long(), 'bnc': g['bnc'][cur].long(),
+            'tiles': shift_tiles(g['tiles'][root].long(), dr, dc)}
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument('--data', default='runs/smw/obj_f0')
+    p.add_argument('--out', default='runs/smw/obj_f0/models')
+    p.add_argument('--tag', default='owm')
+    p.add_argument('--epochs', type=int, default=3)
+    p.add_argument('--batch', type=int, default=1024)
+    p.add_argument('--lr', type=float, default=3e-4)
+    p.add_argument('--d', type=int, default=256)
+    p.add_argument('--layers', type=int, default=6)
+    p.add_argument('--max-files', type=int, default=0)
+    p.add_argument('--test-plans', type=int, default=8000, help='held-out plans imagined for the test line')
+    p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--dev', default='cuda')
+    a = p.parse_args()
+    dev = a.dev
+    torch.manual_seed(a.seed)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    files = sorted(Path(a.data, 'train').glob('*.npz'))
+    rng = np.random.default_rng(0)
+    if a.max_files and len(files) > a.max_files:
+        files = sorted(rng.choice(files, a.max_files, replace=False).tolist())
+    is_val = rng.random(len(files)) < 0.04
+    sets = {'train': [f for f, v in zip(files, is_val) if not v], 'val': [f for f, v in zip(files, is_val) if v],
+            'test': sorted(Path(a.data, 'test').glob('*.npz'))}
+    G = {k: load(v, dev, 16) for k, v in sets.items() if v}
+    gb = sum(t.numel() * t.element_size() for g in G.values() for t in list(g.values()) if torch.is_tensor(t)) / 1e9
+    print(' | '.join(f"{k}: {len(g['tr']['cur'])} transitions, {len(g['plans']['act'])} plans" for k, g in G.items())
+          + f' | {gb:.1f} GB on the GPU | loaded in {time.time() - t0:.0f} s', flush=True)
+
+    kw = {'d': a.d, 'layers': a.layers, 'heads': 8}
+    model = ObjectWorldModel(**kw).to(dev)
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
+    tr = G['train']['tr']
+    n_tr = len(tr['cur'])
+    steps = a.epochs * (n_tr // a.batch)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps + 1, pct_start=0.05)
+    scaler = torch.amp.GradScaler(enabled=dev == 'cuda')
+
+    def losses(g: dict, idx: torch.Tensor) -> tuple[torch.Tensor, dict]:
+        t = {k: v[idx] for k, v in g['tr'].items()}
+        s = state(g, t['cur'], t['root'], t['sub0'], t['move'])
+        with torch.autocast('cuda', dtype=torch.float16, enabled=dev == 'cuda'):
+            o = model(s, t['act'].long())
+        o = {k: v.float() for k, v in o.items()}
+        nm = g['mario'][t['nxt']].float()
+        ns, cs = g['spr'][t['nxt']].long(), s['spr']
+        l_st = F.cross_entropy(o['status'], t['st'].long())
+        l_mv = F.smooth_l1_loss(o['mmove'], t['mmove'].float())
+        l_m = F.mse_loss(o['mario'][:, MARIO_CONT], nm[:, MARIO_CONT]) + \
+            F.binary_cross_entropy_with_logits(o['mario'][:, MARIO_BIN], nm[:, MARIO_BIN])
+        pres = ns[..., 0] > 0
+        l_sp = F.binary_cross_entropy_with_logits(o['spr_present'], pres.float())
+        if pres.any():
+            dpos = (ns[..., 3:5] - cs[..., 3:5]).float() / 16
+            l_sp = l_sp + F.cross_entropy(o['spr_type'][pres], ns[..., 1][pres]) \
+                + F.cross_entropy(o['spr_status'][pres], ns[..., 2][pres].clamp(0, 15)) \
+                + F.smooth_l1_loss(o['spr_dpos'][pres], dpos[pres]) \
+                + F.smooth_l1_loss(o['spr_vel'][pres], ns[..., 5:7][pres].float() / torch.tensor([48.0, 64.0], device=dev)) \
+                + F.binary_cross_entropy_with_logits(o['spr_facing'][pres], (ns[..., 7][pres] & 1).float())
+        l_sm = 0.0
+        i = 0
+        for key, n in (('ext', N_EXT), ('clu', N_CLU), ('bnc', N_BOUNCE)):
+            nx, cx = g[key][t['nxt']].long(), s[key]
+            ob = o['small'][:, i:i + n]
+            i += n
+            pr = nx[..., 0] > 0
+            l_sm = l_sm + F.binary_cross_entropy_with_logits(ob[..., 0], pr.float())
+            if pr.any():
+                l_sm = l_sm + F.cross_entropy(ob[..., 1:33][pr], nx[..., 0][pr].clamp(0, 31)) \
+                    + F.smooth_l1_loss(ob[..., 33:35][pr], (nx[..., 1:3] - cx[..., 1:3]).float()[pr] / 16)
+        total = l_st + l_mv + l_m + l_sp + 0.3 * l_sm
+        return total, {'status': l_st.item(), 'move': l_mv.item(), 'mario': l_m.item(), 'sprites': float(l_sp),
+                       'small': float(l_sm)}
+
+    @torch.no_grad()
+    def rollout_eval(g: dict, n_plans: int) -> dict:
+        """Imagine plans from their branch start with the model's own predictions; score P(dead by k)."""
+        model.eval()
+        pl = g['plans']
+        sel = torch.arange(min(n_plans, len(pl['act'])), device=dev)
+        p8, p30, d8, d30, pick, rnd, best = [], [], [], [], [], [], []
+        for c in range(0, len(sel), 512):
+            ix = sel[c:c + 512]
+            root_f, root_t = pl['root_f'][ix], pl['root_t'][ix]
+            tiles0 = g['tiles'][root_t].long()
+            s = {'mario': g['mario'][root_f].float(), 'spr': g['spr'][root_f].long(), 'ext': g['ext'][root_f].long(),
+                 'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': tiles0}
+            sub0 = s['mario'][:, 2:4] * 16
+            move = torch.zeros(len(ix), 2, device=dev)
+            alive = torch.ones(len(ix), device=dev)  # P(still playing: neither dead nor at a goal / door)
+            dead_by = torch.zeros(len(ix), device=dev)
+            pdead = torch.zeros(len(ix), PLAN, device=dev)
+            for k in range(PLAN):
+                with torch.autocast('cuda', dtype=torch.float16, enabled=dev == 'cuda'):
+                    o = model(s, pl['act'][ix, k])
+                o = {kk: v.float() for kk, v in o.items()}
+                pr = o['status'].softmax(-1)
+                dead_by = dead_by + alive * pr[:, 1]
+                alive = alive * pr[:, 0]
+                pdead[:, k] = dead_by
+                s, move = step_state(s, o, sub0, move, tiles0)
+            st = pl['st'][ix]
+            dead = (st == 1).float()
+            p8.append((pdead[:, 7] - dead[:, 7]) ** 2)
+            p30.append((pdead[:, -1] - dead[:, -1]) ** 2)
+            d8.append(((pdead[:, 7] > 0.5).float() == dead[:, 7]).float())
+            d30.append(((pdead[:, -1] > 0.5).float() == dead[:, -1]).float())
+            # plan choice among the 8 plans of a branch point (plans are stored in groups of 8)
+            if len(ix) % N_PLANS == 0:
+                pdg, dg = pdead[:, -1].view(-1, N_PLANS), dead[:, -1].view(-1, N_PLANS)
+                pick.append(dg.gather(1, pdg.argmin(1, keepdim=True))[:, 0])
+                rnd.append(dg.mean(1))
+                best.append(dg.min(1).values)
+        model.train()
+        cat = lambda v: float(torch.cat(v).mean())  # noqa: E731
+        return {'p8': cat(p8), 'p30': cat(p30), 'd8': cat(d8), 'd30': cat(d30), 'pick': cat(pick), 'rand': cat(rnd),
+                'best': cat(best)}
+
+    @torch.no_grad()
+    def onestep_eval(g: dict) -> dict:
+        model.eval()
+        n = len(g['tr']['cur'])
+        idx = torch.randperm(n, device=dev)[:20000]
+        acc_st, err_mv, err_sp = [], [], []
+        for c in range(0, len(idx), 2048):
+            i = idx[c:c + 2048]
+            t = {k: v[i] for k, v in g['tr'].items()}
+            s = state(g, t['cur'], t['root'], t['sub0'], t['move'])
+            with torch.autocast('cuda', dtype=torch.float16, enabled=dev == 'cuda'):
+                o = model(s, t['act'].long())
+            acc_st.append((o['status'].argmax(-1) == t['st']).float())
+            err_mv.append((o['mmove'].float() - t['mmove']).abs().sum(-1) * 16)
+            ns = g['spr'][t['nxt']].long()
+            both = (ns[..., 0] > 0) & (s['spr'][..., 0] > 0)
+            if both.any():
+                err_sp.append(((o['spr_dpos'].float() * 16 - (ns[..., 3:5] - s['spr'][..., 3:5]).float()).abs()
+                               .sum(-1))[both])
+        model.train()
+        return {'status_acc': float(torch.cat(acc_st).mean()), 'mario_px': float(torch.cat(err_mv).mean()),
+                'sprite_px': float(torch.cat(err_sp).mean()) if err_sp else float('nan')}
+
+    def report(name: str, g: dict) -> str:
+        r1, r = onestep_eval(g), rollout_eval(g, a.test_plans)
+        return (f"   {name}: one step: status acc {r1['status_acc']:.3f}, Mario move err {r1['mario_px']:.1f} px, "
+                f"sprite move err {r1['sprite_px']:.1f} px | imagined 30 decisions: dead@8 {r['d8']:.3f} (brier "
+                f"{r['p8']:.3f})  dead@30 {r['d30']:.3f} (brier {r['p30']:.3f}) | plan: dead {r['pick']:.3f} (random "
+                f"{r['rand']:.3f}, best {r['best']:.3f})")
+
+    print(f'{a.epochs} epochs x {n_tr // a.batch} batches of {a.batch} transitions', flush=True)
+    step, curve = 0, []
+    for ep in range(a.epochs):
+        perm = torch.randperm(n_tr, device=dev)
+        tot, seen, t_ep = {}, 0, time.time()
+        nb = n_tr // a.batch
+        for bi in range(nb):
+            loss, parts = losses(G['train'], perm[bi * a.batch:(bi + 1) * a.batch])
+            opt.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            scaler.step(opt)
+            scaler.update()
+            sched.step()
+            step += 1
+            seen += 1
+            for k, v in parts.items():
+                tot[k] = tot.get(k, 0.0) + v
+            if bi % 50 == 0 or bi == nb - 1:
+                done = (bi + 1) / nb
+                el = time.time() - t_ep
+                rate = (bi + 1) / max(el, 1e-6)
+                left = (nb - bi - 1) / rate + (a.epochs - ep - 1) * nb / rate
+                bar = '#' * int(30 * done) + '-' * (30 - int(30 * done))
+                print(f"\r  epoch {ep + 1}/{a.epochs} [{bar}] {100 * done:5.1f}%  " +
+                      '  '.join(f'{k} {v / seen:.3f}' for k, v in tot.items()) +
+                      f'  {rate:.1f} batches/s  run left ~{int(left // 60)}:{int(left % 60):02d}   ', end='', flush=True)
+        print(flush=True)
+        lines = [report(name, G[name]) for name in ('val', 'test') if name in G]
+        for ln in lines:
+            print(ln, flush=True)
+        curve.append({'epoch': ep + 1, **{k: round(v / seen, 4) for k, v in tot.items()}, 'report': lines})
+    state_d = {n_: t.detach().float().cpu().numpy() for n_, t in model.state_dict().items()}
+    np.savez(out / f'{a.tag}.npz', kw=json.dumps(kw), **{f'w:{k}': v for k, v in state_d.items()})
+    (out / f'{a.tag}.json').write_text(json.dumps({'args': vars(a), 'curve': curve}, indent=1))
+    print(f'saved {out / a.tag}.npz ({time.time() - t0:.0f} s)', flush=True)
+
+
+if __name__ == '__main__':
+    main()
