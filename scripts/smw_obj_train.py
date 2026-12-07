@@ -123,6 +123,10 @@ def main() -> None:
     p.add_argument('--test-plans', type=int, default=8000, help='held-out plans imagined for the test line')
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--dev', default='cuda')
+    p.add_argument('--init', default='', help='start from these weights (.npz), e.g. to fine-tune with --rollout')
+    p.add_argument('--rollout', type=float, default=0.0, help='imagined-rollout batches per teacher-forced batch: a pool '
+                   'of --batch plans is imagined with the model\'s own predictions (each starts at the real state of a '
+                   'random decision), every imagined step trained against what really happened next')
     p.add_argument('--eval', default='', help='only evaluate these weights (.npz) on the held-out set, no training')
     a = p.parse_args()
     dev = a.dev
@@ -153,29 +157,34 @@ def main() -> None:
           + f' | {gb:.1f} GB on the GPU | loaded in {time.time() - t0:.0f} s', flush=True)
 
     kw = {'d': a.d, 'layers': a.layers, 'heads': 8}
-    if a.eval:
-        z = np.load(a.eval)
+    if a.eval or a.init:
+        z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
     model = ObjectWorldModel(**kw).to(dev)
-    if a.eval:
+    if a.eval or a.init:
         model.load_state_dict({k[2:]: torch.from_numpy(z[k]) for k in z.files if k.startswith('w:')})
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     tr = G.get('train', G['test'])['tr']
     n_tr = len(tr['cur'])
-    steps = a.epochs * (n_tr // a.batch)
+    steps = int(a.epochs * (n_tr // a.batch) * (1 + a.rollout))
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps + 1, pct_start=0.05)
     scaler = torch.amp.GradScaler(enabled=dev == 'cuda')
 
     def losses(g: dict, idx: torch.Tensor) -> tuple[torch.Tensor, dict]:
         t = {k: v[idx] for k, v in g['tr'].items()}
         s = state(g, t['cur'], t['root'], t['sub0'], t['move'])
+        return step_loss(g, s, t, t['mmove'].float())[:2]
+
+    def step_loss(g: dict, s: dict, t: dict, mmove_tgt: torch.Tensor) -> tuple[torch.Tensor, dict, dict]:
+        """Loss of one decision from state s (real or imagined) against the real next frame t['nxt']; positions are
+        targets relative to s, so from an imagined state they pull the drift back to reality."""
         with torch.autocast('cuda', dtype=torch.float16, enabled=dev == 'cuda'):
             o = model(s, t['act'].long())
         o = {k: v.float() for k, v in o.items()}
         nm = g['mario'][t['nxt']].float()
         ns, cs = g['spr'][t['nxt']].long(), s['spr']
         l_st = F.cross_entropy(o['status'], t['st'].long())
-        l_mv = F.smooth_l1_loss(o['mmove'], t['mmove'].float())
+        l_mv = F.smooth_l1_loss(o['mmove'], mmove_tgt)
         l_m = F.mse_loss(o['mario'][:, MARIO_CONT], nm[:, MARIO_CONT]) + \
             F.binary_cross_entropy_with_logits(o['mario'][:, MARIO_BIN], nm[:, MARIO_BIN])
         pres = ns[..., 0] > 0
@@ -200,7 +209,46 @@ def main() -> None:
                     + F.smooth_l1_loss(ob[..., 33:35][pr], (nx[..., 1:3] - cx[..., 1:3]).float()[pr] / 16)
         total = l_st + l_mv + l_m + l_sp + 0.3 * l_sm
         return total, {'status': l_st.item(), 'move': l_mv.item(), 'mario': l_m.item(), 'sprites': float(l_sp),
-                       'small': float(l_sm)}
+                       'small': float(l_sm)}, o
+
+    # ---------------------------------------------------------------- imagined-rollout training (--rollout)
+    gt = G.get('train', G['test'])
+    n_pl = len(gt['plans']['act'])
+    plan_tr = torch.full((n_pl, PLAN + 1), -1, dtype=torch.long, device=dev)  # transition of (plan, decision k)
+    plan_tr[gt['tr']['plan'], gt['tr']['k']] = torch.arange(n_tr, device=dev)
+    pool: dict = {}
+
+    def pool_reset(rows: torch.Tensor) -> None:
+        """Rows of the pool restart at the real state of random transitions (any decision of any plan)."""
+        j = torch.randint(n_tr, (len(rows),), device=dev)
+        t = {k: v[j] for k, v in gt['tr'].items()}
+        s = state(gt, t['cur'], t['root'], t['sub0'], t['move'])
+        new = {'plan': t['plan'], 'k': t['k'], 'sub0': t['sub0'].float(), 'move': t['move'].float(),
+               'tiles0': gt['tiles'][t['root']].long(), **{'s_' + k: v for k, v in s.items()}}
+        for k, v in new.items():
+            if k not in pool:
+                pool[k] = torch.zeros((a.batch, *v.shape[1:]), dtype=v.dtype, device=dev)
+            pool[k][rows] = v
+
+    def rollout_loss() -> tuple[torch.Tensor, dict]:
+        if not pool:
+            pool_reset(torch.arange(a.batch, device=dev))
+        j = plan_tr[pool['plan'], pool['k']]
+        t = {k: v[j] for k, v in gt['tr'].items()}
+        s = {k[2:]: v for k, v in pool.items() if k.startswith('s_')}
+        real_after = t['move'].float() + 16 * t['mmove'].float()  # Mario's real movement after this decision
+        loss, parts, o = step_loss(gt, s, t, (real_after - pool['move']) / 16)
+        with torch.no_grad():
+            s2, mv2 = step_state(s, {k: v.detach() for k, v in o.items()}, pool['sub0'], pool['move'], pool['tiles0'])
+            for k, v in s2.items():
+                pool['s_' + k] = v
+            pool['move'] = mv2
+            pool['k'] = pool['k'] + 1
+            nxt = plan_tr[pool['plan'], pool['k'].clamp(max=PLAN)]
+            end = (t['st'] != 0) | (pool['k'] >= PLAN) | (nxt < 0)
+            if end.any():
+                pool_reset(end.nonzero()[:, 0])
+        return loss, {'r_' + k: v for k, v in parts.items() if k in ('status', 'move', 'sprites')}
 
     @torch.no_grad()
     def rollout_eval(g: dict, n_plans: int) -> dict:
@@ -287,21 +335,29 @@ def main() -> None:
         return
     for ep in range(a.epochs):
         perm = torch.randperm(n_tr, device=dev)
-        tot, seen, t_ep = {}, 0, time.time()
+        tot, cnt, seen, t_ep, r_due = {}, {}, 0, time.time(), 0.0
         nb = n_tr // a.batch
         for bi in range(nb):
-            loss, parts = losses(G['train'], perm[bi * a.batch:(bi + 1) * a.batch])
-            opt.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            scaler.step(opt)
-            scaler.update()
-            sched.step()
-            step += 1
+            jobs = [lambda bi=bi, perm=perm: losses(G['train'], perm[bi * a.batch:(bi + 1) * a.batch])]
+            r_due += a.rollout
+            while r_due >= 1:
+                jobs.append(rollout_loss)
+                r_due -= 1
+            for job in jobs:
+                loss, parts = job()
+                opt.zero_grad(set_to_none=True)
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                scaler.step(opt)
+                scaler.update()
+                if step < steps:
+                    sched.step()
+                step += 1
+                for k, v in parts.items():
+                    tot[k] = tot.get(k, 0.0) + v
+                    cnt[k] = cnt.get(k, 0) + 1
             seen += 1
-            for k, v in parts.items():
-                tot[k] = tot.get(k, 0.0) + v
             if bi % 50 == 0 or bi == nb - 1:
                 done = (bi + 1) / nb
                 el = time.time() - t_ep
@@ -309,13 +365,13 @@ def main() -> None:
                 left = (nb - bi - 1) / rate + (a.epochs - ep - 1) * nb / rate
                 bar = '#' * int(30 * done) + '-' * (30 - int(30 * done))
                 print(f"\r  epoch {ep + 1}/{a.epochs} [{bar}] {100 * done:5.1f}%  " +
-                      '  '.join(f'{k} {v / seen:.3f}' for k, v in tot.items()) +
+                      '  '.join(f'{k} {v / cnt[k]:.3f}' for k, v in tot.items()) +
                       f'  {rate:.1f} batches/s  run left ~{int(left // 60)}:{int(left % 60):02d}   ', end='', flush=True)
         print(flush=True)
         lines = [report(name, G[name]) for name in ('val', 'test') if name in G]
         for ln in lines:
             print(ln, flush=True)
-        curve.append({'epoch': ep + 1, **{k: round(v / seen, 4) for k, v in tot.items()}, 'report': lines})
+        curve.append({'epoch': ep + 1, **{k: round(v / cnt[k], 4) for k, v in tot.items()}, 'report': lines})
     state_d = {n_: t.detach().float().cpu().numpy() for n_, t in model.state_dict().items()}
     np.savez(out / f'{a.tag}.npz', kw=json.dumps(kw), **{f'w:{k}': v for k, v in state_d.items()})
     (out / f'{a.tag}.json').write_text(json.dumps({'args': vars(a), 'curve': curve}, indent=1))
