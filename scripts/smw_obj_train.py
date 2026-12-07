@@ -123,6 +123,7 @@ def main() -> None:
     p.add_argument('--test-plans', type=int, default=8000, help='held-out plans imagined for the test line')
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--dev', default='cuda')
+    p.add_argument('--eval', default='', help='only evaluate these weights (.npz) on the held-out set, no training')
     a = p.parse_args()
     dev = a.dev
     torch.manual_seed(a.seed)
@@ -144,15 +145,22 @@ def main() -> None:
     is_val = rng.random(len(files)) < 0.04
     sets = {'train': [f for f, v in zip(files, is_val) if not v], 'val': [f for f, v in zip(files, is_val) if v],
             'test': sorted(Path(a.data, 'test').glob('*.npz'))}
+    if a.eval:
+        sets = {'test': sets['test']}
     G = {k: load(v, dev, 16) for k, v in sets.items() if v}
     gb = sum(t.numel() * t.element_size() for g in G.values() for t in list(g.values()) if torch.is_tensor(t)) / 1e9
     print(' | '.join(f"{k}: {len(g['tr']['cur'])} transitions, {len(g['plans']['act'])} plans" for k, g in G.items())
           + f' | {gb:.1f} GB on the GPU | loaded in {time.time() - t0:.0f} s', flush=True)
 
     kw = {'d': a.d, 'layers': a.layers, 'heads': 8}
+    if a.eval:
+        z = np.load(a.eval)
+        kw = json.loads(str(z['kw']))
     model = ObjectWorldModel(**kw).to(dev)
+    if a.eval:
+        model.load_state_dict({k[2:]: torch.from_numpy(z[k]) for k in z.files if k.startswith('w:')})
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
-    tr = G['train']['tr']
+    tr = G.get('train', G['test'])['tr']
     n_tr = len(tr['cur'])
     steps = a.epochs * (n_tr // a.batch)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps + 1, pct_start=0.05)
@@ -199,7 +207,11 @@ def main() -> None:
         """Imagine plans from their branch start with the model's own predictions; score P(dead by k)."""
         model.eval()
         pl = g['plans']
-        sel = torch.arange(min(n_plans, len(pl['act'])), device=dev)
+        # whole branch points (groups of 8 plans) drawn at random over all files, so every level is represented
+        # (the first n plans would be the first few files = a few levels in alphabetical order)
+        n_grp = len(pl['act']) // N_PLANS
+        gsel = torch.randperm(n_grp, generator=torch.Generator().manual_seed(0))[:max(1, n_plans // N_PLANS)].sort().values
+        sel = (gsel[:, None] * N_PLANS + torch.arange(N_PLANS)).flatten().to(dev)
         p8, p30, d8, d30, pick, rnd, best = [], [], [], [], [], [], []
         for c in range(0, len(sel), 512):
             ix = sel[c:c + 512]
@@ -270,6 +282,9 @@ def main() -> None:
 
     print(f'{a.epochs} epochs x {n_tr // a.batch} batches of {a.batch} transitions', flush=True)
     step, curve = 0, []
+    if a.eval:
+        print(report('test', G['test']), flush=True)
+        return
     for ep in range(a.epochs):
         perm = torch.randperm(n_tr, device=dev)
         tot, seen, t_ep = {}, 0, time.time()
