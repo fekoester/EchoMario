@@ -154,7 +154,30 @@ On recorded plans owm1_R is better in everything, including the planner's own va
 predicted gains were 40-45 tiles for owm1_R (owm1 20-30), while no recorded 30-decision plan gains more than ~26.4
 tiles (full run): the planner picks plans whose imagined run is impossible, i.e. it exploits the model's errors on its
 own candidates (mutations of its best plan, constant buttons), which recorded random plans don't show.
-Step 2: `scripts/dev/wm/audit_play.sh` plays every chosen plan out in a copy of the real game (`--audit`).
+
+**Diagnosis, step 2: the planner picks the model's mistakes** (`scripts/dev/wm/audit_play.sh`: held-out play with
+`--audit`, every chosen plan also played out in a copy of the real game; `audit_report.py`):
+
+| Chosen plans | owm1 (2926) | owm1_R (1904) |
+|---|---|---|
+| predicted P(dead) / real | 0.021 / **0.507** | 0.177 / **0.560** |
+| predicted / real ground (tiles) | 19.0 / 9.7 | 21.3 / 9.2 |
+| predicted ground impossible (> 27 tiles) | 22% | 39% |
+| really deadly chosen plans predicted P(dead) < 0.2 | 97% | 59% |
+| last 8 decisions before a death: predicted P(dead) / real | 0.18 / 0.90 | 0.28 / 0.94 |
+
+On random recorded plans the same models are calibrated (owm1: mean P(dead) 0.597 vs real 0.577). Among the 128
+candidates the planner takes the one with the best predicted value, i.e. the one the model is most wrong about
+(optimiser's curse / model exploitation): half of the chosen plans really die while the model says 2%, and their
+predicted ground is twice the real one. This, not the average accuracy, is the gap to the oracle planner (0.590).
+It also explains why offline Brier on recorded plans does not predict play. owm1_R is less overconfident but still
+far off. The audit numbers (thousands of chosen plans) are a much steadier measure than play progress.
+
+Play, all runs so far (held-out, 32 episodes each): owm1 0.253, 0.265 (mean 0.259); owm1_R 0.176, 0.265, 0.206 (mean
+0.216); paired per episode owm1_R - owm1 = -0.044 (se 0.028): not significant.
+
+Fix candidates: train on the planner's own chosen plans with their real outcomes (on-policy data: exactly the
+distribution where the model fails), pessimism (ensemble disagreement as a penalty), a cap on imagined ground.
 
 **Play** (owm1, MPC with 128 plans, 8 mutations, no CEM, no student prior; `owm1.std.play.json`):
 
