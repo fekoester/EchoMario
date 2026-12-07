@@ -298,6 +298,8 @@ def main() -> None:
     p.add_argument('--until', default='', help='--record: stop handing out episodes at HH:MM')
     p.add_argument('--env-python', default='.venv/bin/python')
     p.add_argument('--obj', action='store_true', help='weights are an object world model (smw_obj_train.py)')
+    p.add_argument('--audit', action='store_true', help='every chosen plan is also played out in a copy of the real '
+                   'game: predicted vs real P(dead) / ground of the chosen plans (<out>.audit.json)')
     a = p.parse_args()
     dev = 'cuda'
     if a.obj:
@@ -351,7 +353,7 @@ def main() -> None:
             if part in a.parts.split(','):
                 for n in (a.starts if part == 'test' else a.train_starts).split(','):
                     job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps,
-                                     'objects': a.obj})
+                                     'objects': a.obj, 'audit': a.audit})
         job_list.sort(key=lambda j: j['part'] != 'test')
         jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)
@@ -393,7 +395,8 @@ def main() -> None:
                         state[i]['stok'].append(tk)
             elif kind == 'end':
                 r = msg[0]
-                rows.append({**r, 'policy': 'wm', 'trace': list(state[i]['trace'])})  # last 8 chosen (P(dead), gain)
+                rows.append({**r, 'policy': 'wm', 'trace': list(state[i]['trace']),
+                             **({'audit': state[i].get('audit', [])} if a.audit else {})})  # last 8 chosen (P(dead), gain)
                 branches += r.get('branches', 0)
                 cal = np.asarray(calib[-2000:]) if calib else np.zeros((1, 4))
                 print(time.strftime('%H:%M:%S ') + f"{len(rows):4d}/{n_jobs} {r['part']:5s} {r['level']:18s} "
@@ -414,6 +417,7 @@ def main() -> None:
                 state[i]['objs'] = extra[1] if len(extra) > 1 else None
                 if outcome is not None and state[i]['pred'] is not None:
                     calib.append((*state[i]['pred'], float(outcome[0] == 1), outcome[1]))
+                    state[i].setdefault('audit', []).append((*state[i]['pred'], int(outcome[0]), outcome[1]))
                 pending[i] = frame
         if not pending:
             continue
@@ -450,7 +454,7 @@ def main() -> None:
             state[i]['prev'] = best[j]
             state[i]['pred'] = (pd[j], gain[j])
             state[i]['trace'].append((round(pd[j], 3), round(gain[j], 1)))
-            pipes[i].send(plans[j] if a.record else plans[j][0])
+            pipes[i].send(plans[j] if a.record or a.audit else plans[j][0])
         decisions += len(ids)
         rounds += 1
     for pr in procs:

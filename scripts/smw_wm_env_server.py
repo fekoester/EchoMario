@@ -44,6 +44,29 @@ warnings.filterwarnings('ignore')
 DECIDE = 4
 
 
+def audit(env: SMWEnv, plan: np.ndarray) -> tuple[int, float]:
+    """Plays the whole chosen plan in the real game from here (state restored afterwards) -> (status 0 alive / 1 dead /
+    2 goal-or-exit, ground gained in tiles), to compare with what the world model predicted for it."""
+    state, max0, status = env.get_sim_state(), env.track.max_x, 0
+    env.through_exits = False
+    for k in range(PLAN):
+        for _ in range(DECIDE):
+            env.emulate(int(plan[k]))
+            _o, _r, _te, _tr, info = env._after_step(compute_obs=False)
+            if info['died']:
+                status = 1
+            elif info['reached_goal'] or info['exit'] or info['left_level']:
+                status = 2
+            if status:
+                break
+        if status:
+            break
+    gain = (env.track.max_x - max0) / 16
+    env.set_sim_state(state)
+    env.through_exits = True
+    return status, gain
+
+
 def main() -> None:
     port, key, cfg_path = sys.argv[1:4]
     cfg = json.loads(open(cfg_path).read())['config']
@@ -98,6 +121,8 @@ def main() -> None:
                     rec.branch(env, ctx_idx, [plan] + [sticky_plan(rng) for _ in range(N_PLANS - 1)], 2)
                     env.through_exits = True
                     outcome = (int(rec.status[n0][-1]), float(rec.gain[n0][-1]) / 16)
+            elif job.get('audit'):
+                outcome = audit(env, plan)
             d += 1
             for _ in range(DECIDE):
                 obs, _r, te, tr, info = env.step(int(plan[0]))
