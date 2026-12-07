@@ -117,6 +117,7 @@ def main() -> None:
     p.add_argument('--d', type=int, default=256)
     p.add_argument('--layers', type=int, default=6)
     p.add_argument('--max-files', type=int, default=0)
+    p.add_argument('--max-frames', type=int, default=0, help='use files up to this many object frames')
     p.add_argument('--test-plans', type=int, default=8000, help='held-out plans imagined for the test line')
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--dev', default='cuda')
@@ -130,6 +131,14 @@ def main() -> None:
     rng = np.random.default_rng(0)
     if a.max_files and len(files) > a.max_files:
         files = sorted(rng.choice(files, a.max_files, replace=False).tolist())
+    if a.max_frames:  # a random subset of files up to this many object frames (GPU memory: ~0.8 KB per frame)
+        keep, n_fr = [], 0
+        for f in rng.permutation(files):
+            n_fr += int(np.load(f, mmap_mode='r')['obj_mario'].shape[0]) if f.stat().st_size else 0
+            keep.append(f)
+            if n_fr >= a.max_frames:
+                break
+        files = sorted(keep)
     is_val = rng.random(len(files)) < 0.04
     sets = {'train': [f for f, v in zip(files, is_val) if not v], 'val': [f for f, v in zip(files, is_val) if v],
             'test': sorted(Path(a.data, 'test').glob('*.npz'))}
