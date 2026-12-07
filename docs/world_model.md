@@ -134,7 +134,7 @@ real ones. Result: Brier@8 0.126 -> 0.105 (better than the grid model), Brier@30
 then 0.222 / 0.230 / 0.222 / 0.218, training-level (val) Brier@30 0.115 -> 0.122; training losses flat (imagined-state
 status loss 0.060 vs 0.009 on real states). Stopped after one epoch without gain.
 
-**But owm1_R plays worse than owm1** (held-out, same 32 episodes and seeds): 0.176 vs 0.253; paired difference
+**Play noise is as large as the effect.** The same owm1_R weights played again (owm1_R2_best = owm1_R, max weight difference 0): 0.265 instead of 0.176; only 2 of 32 episodes identical, mean |difference| per episode 0.099 (owm1 vs owm1_R: 0.135). Candidate plans are random and episodes are batched in a varying order, and one different choice changes the whole run (YoshiIsland1 0.09 -> 0.62, LE7 0.46 -> 0.92). So single 32-episode play tests cannot tell these models apart; comparisons need repeated runs. First run: owm1_R 0.176 vs owm1 0.253; paired difference
 -0.077 (se 0.038), worse on 17, better on 8. It dies earlier (YoshiIsland1 0.68 -> 0.09, DonutPlains3, L16, Bridges2,
 LE7 start 0 from a finish to 0.46), better on ChocolateIsland3 (0.43 -> 0.62) and L54. Better imagined Brier and
 better choice among the recorded plans again did not mean better play: the planner's candidates (mutations of its own
@@ -163,7 +163,7 @@ Step 2: `scripts/dev/wm/audit_play.sh` plays every chosen plan out in a copy of 
 | grid A alone | 0.083 | 0.58 | 0.151 |
 | grid A + student prior 15 | 0.174 | 0.945 | 0.302 |
 | **owm1 alone** | **0.253** | 0.906 | **0.454** (2 goals) |
-| owm1_R alone | 0.176 | 0.906 | |
+| owm1_R alone (2 runs of the same weights) | 0.176 / 0.265 | 0.906 / 0.844 | |
 | oracle (real game as model) | 0.590 | | |
 
 The object model plays best of all world models so far without any prior, although its offline Brier@30 was worse
