@@ -67,7 +67,6 @@ def to_gpu(files: list[Path], sizes: list[tuple[int, int]], lut: np.ndarray, dev
     n_f, n_b = sum(s[0] for s in sizes), sum(s[1] for s in sizes)
     assert n_b % N_PLANS == 0
     g = {'code': torch.empty(n_f, CELLS, dtype=torch.uint8, device=dev),
-         'vel': torch.empty(n_f, CELLS, 2, dtype=torch.int8).pin_memory(),  # CPU: 2/3 of a frame's bytes
          'sc': torch.empty(n_f, 19, dtype=torch.float16, device=dev),
          'ctx': torch.empty(n_b // N_PLANS, CTX, dtype=torch.int64, device=dev),
          'act': torch.empty(n_b // N_PLANS, N_PLANS, PLAN, dtype=torch.int64, device=dev),
@@ -77,6 +76,7 @@ def to_gpu(files: list[Path], sizes: list[tuple[int, int]], lut: np.ndarray, dev
     fo = np.cumsum([0] + [s[0] for s in sizes])
     bo = np.cumsum([0] + [s[1] // N_PLANS for s in sizes])
     kinds = [None] * len(files)
+    vparts = [None] * len(files)  # sprite speeds, sparse: (global frame, cell, speeds) of the cells that move
 
     def one(i):
         z = np.load(files[i])
@@ -84,7 +84,9 @@ def to_gpu(files: list[Path], sizes: list[tuple[int, int]], lut: np.ndarray, dev
         ctx, tgt = z['ctx'].astype(np.int64), z['tgt'].astype(np.int64)
         assert (ctx[::N_PLANS] == ctx[N_PLANS - 1::N_PLANS]).all(), f'{files[i]}: plans not grouped'
         g['code'][f0:f1] = torch.from_numpy(lut[z['pat']]).to(dev)
-        g['vel'][f0:f1] = torch.from_numpy(z['vel'])
+        v = z['vel']
+        fr, cell = np.nonzero((v != 0).any(-1))
+        vparts[i] = (fr + f0, cell.astype(np.int16), v[fr, cell])
         g['sc'][f0:f1] = torch.from_numpy(z['sc']).to(dev)
         g['ctx'][b0:b1] = torch.from_numpy(ctx[::N_PLANS] + f0).to(dev)
         g['act'][b0:b1] = torch.from_numpy(z['actions'].reshape(-1, N_PLANS, PLAN).astype(np.int64)).to(dev)
@@ -98,7 +100,32 @@ def to_gpu(files: list[Path], sizes: list[tuple[int, int]], lut: np.ndarray, dev
         list(pool.map(one, range(len(files))))
     torch.cuda.synchronize()
     g['kind'] = np.concatenate(kinds)
+    fr = np.concatenate([x[0] for x in vparts])
+    g['voff'] = torch.from_numpy(np.r_[0, np.cumsum(np.bincount(fr, minlength=n_f))]).to(dev)
+    g['vcell'] = torch.from_numpy(np.concatenate([x[1] for x in vparts])).to(dev)
+    g['vval'] = torch.from_numpy(np.concatenate([x[2] for x in vparts])).to(dev)
     return g
+
+
+VSCALE_CPU = torch.tensor([48.0, 64.0])
+
+
+def gather_vel(g: dict, idx: torch.Tensor) -> torch.Tensor:
+    """Sprite speeds of frames idx (GPU long) as dense scaled floats (n, CELLS, 2) on the GPU. Only ~0.6% of cells
+    move (~4 per frame), so to_gpu keeps them sparse on the GPU (frame offsets, cell, speeds): ~0.3 GB for 13M frames
+    instead of 16 GB of dense int8 in pinned host memory, which filled RAM and swap."""
+    dev = idx.device
+    off = g['voff']
+    start = off[idx]
+    cnt = off[idx + 1] - start
+    out = torch.zeros(len(idx), CELLS, 2, device=dev)
+    tot = int(cnt.sum())
+    if tot:
+        row = torch.repeat_interleave(torch.arange(len(idx), device=dev), cnt, output_size=tot)
+        pos = torch.arange(tot, device=dev) + torch.repeat_interleave(start - (torch.cumsum(cnt, 0) - cnt), cnt,
+                                                                      output_size=tot)
+        out[row, g['vcell'][pos].long()] = g['vval'][pos].float() / VSCALE_CPU.to(dev)
+    return out
 
 
 def main() -> None:
@@ -151,9 +178,8 @@ def main() -> None:
     lut[book] = np.arange(len(book))
     G = {k: to_gpu(v, [(n_f, n_b) for _, n_f, n_b in scans[k]], lut, dev, a.load_threads) for k, v in sets.items()}
     gb = sum(t.numel() * t.element_size() for g in G.values() for t in g.values() if torch.is_tensor(t) and t.is_cuda) / 1e9
-    cpu_gb = sum(g['vel'].numel() for g in G.values()) / 1e9
     print(' | '.join(f"{k}: {len(g['ctx'])} branch points, {len(g['code'])} frames" for k, g in G.items()) +
-          f' | {len(book)} cell patterns | {gb:.1f} GB on the GPU, {cpu_gb:.1f} GB sprite speeds in pinned CPU memory | loaded in {time.time() - t0:.0f} s', flush=True)
+          f' | {len(book)} cell patterns | {gb:.1f} GB on the GPU (sprite speeds sparse) | loaded in {time.time() - t0:.0f} s', flush=True)
 
     kw = {'n_codes': len(book), 'n_act': 10, 'd': a.d, 'layers': a.layers, 'heads': a.heads, 'width': a.width,
           'dropout': a.dropout, 'spatial': a.spatial}
@@ -183,13 +209,10 @@ def main() -> None:
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=0.05)
     scaler = torch.amp.GradScaler()
     tk = torch.tensor(TARGET_K, device=dev) - 1
-    VSCALE = torch.tensor([48.0, 64.0], device=dev)  # noqa: N806
 
     def vel(g: dict, idx: torch.Tensor) -> torch.Tensor:
-        """Sprite speeds of frames idx (scaled floats on the GPU), gathered from pinned CPU memory. The gathered copy
-        is pageable; a non-blocking copy of it made PyTorch's pinned host cache grow with every new size (the process
-        grew from 24 to 26 GB over 4 epochs and was killed by earlyoom), so the copy blocks."""
-        return g['vel'][idx.cpu()].to(dev).float() / VSCALE
+        """Sprite speeds of frames idx (scaled floats on the GPU)."""
+        return gather_vel(g, idx)
 
     def bucket(n: int, step: int = 128) -> int:
         """A few fixed sizes: MIOpen tunes its conv kernels once per input shape."""

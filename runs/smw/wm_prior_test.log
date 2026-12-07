@@ -11,3 +11,5 @@
 02:50 base.npz wide prior 0_stall: test: wm prog 0.153 goal 0.000 died 0.828 (n 256) train: wm prog 0.272 goal 0.021 died 0.750 (n 96) 
 03:01 base.npz wide prior 15_stall: test: wm prog 0.182 goal 0.000 died 0.953 (n 256) train: wm prog 0.307 goal 0.021 died 0.812 (n 96) 
 03:18 base.npz wide prior 0_trace: test: wm prog 0.158 goal 0.000 died 0.816 (n 256) train: wm prog 0.249 goal 0.010 died 0.667 (n 96) 
+04:12 base.npz+ens wide prior 0_ens: test: wm prog 0.126 goal 0.000 died 0.785 (n 256) train: wm prog 0.224 goal 0.000 died 0.510 (n 96) 
+04:38 base.npz+ens wide prior 15_ens: test: wm prog 0.188 goal 0.000 died 0.961 (n 256) train: wm prog 0.300 goal 0.010 died 0.812 (n 96) 

@@ -111,10 +111,12 @@ beats ~0.19 on held-out levels yet.
 
 ## Memory
 
-`smw_wm_train.py` on all data (163k branch points) holds ~23 GB of host memory (sprite speeds in pinned memory) and
-used to grow ~1 GB per epoch from glibc heap fragmentation (per-batch gathers of varying size); earlyoom killed all
-three 5-epoch final runs in epoch 4. Fixed with `mallopt` (mmap / trim threshold 128 KB) at the trainer's start: a small
-run grows +2 MB instead of +80 MB per 36 s. Still run it alone: earlyoom acts when RAM and swap are both under 10%.
+The sprite speeds (2 bytes per cell) used to be held dense in pinned host memory: 16-18 GB for all data, which filled
+RAM and swap (and earlyoom killed the long runs). Only ~0.6% of cells move (~4 per frame), so `to_gpu` now keeps them
+sparse on the GPU (frame offsets, cell, speeds; `gather_vel` rebuilds the dense input per batch, identical values).
+All data (230k branch points, 13.5M frames): host memory 2.6 GB instead of 21-27 GB, 11.7 GB on the GPU, same speed
+(~9 batches/s). The trainer also sets glibc's mmap / trim threshold to 128 KB (heap fragmentation from per-batch
+buffers grew the process ~2 MB/s).
 
 ## How to reproduce
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from smw_wm_train import scan, to_gpu
+from smw_wm_train import gather_vel, scan, to_gpu
 from smw_world_model import PLAN, WorldModel
 
 dev = 'cuda'
@@ -25,7 +25,6 @@ model.load_state_dict({n[2:]: torch.from_numpy(z[n]) for n in z.files if n.start
 book = z['book']
 lut = np.zeros(1 << 13, np.uint8)
 lut[book] = np.arange(len(book))
-VS = torch.tensor([48.0, 64.0], device=dev)
 data = Path(sys.argv[2] if len(sys.argv) > 2 else 'runs/smw/wm_f0')
 files = sorted((data / 'train').glob('*.npz'))
 rng = np.random.default_rng(0)
@@ -49,7 +48,7 @@ def predict(g):
         size = -(-nu // 128) * 128 if nu <= 2048 else -(-nu // 1024) * 1024
         u = torch.cat([u, u[-1:].expand(size - nu)])
         with torch.autocast('cuda', dtype=torch.float16):
-            tok = model.enc(g['code'][u].long(), g['vel'][u.cpu()].to(dev).float() / VS, g['sc'][u].float(),
+            tok = model.enc(g['code'][u].long(), gather_vel(g, u), g['sc'][u].float(),
                             maps=model.spatial)
             sp = None
             if model.spatial:

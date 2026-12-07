@@ -7,3 +7,10 @@ wm_op2 nocem: test: wm prog 0.100 goal 0.000 died 0.812 (n 32) train: wm prog 0.
 月 00:37:25 variant base: 
 base    test: dead@8 0.840 (brier 0.125)  dead@30 0.704 (brier 0.193)  gain@30 err 2.42 tiles  frame@1 0.844 (static 0.781)  frame@8 0.687 (static 0.587)  | plan: dead 0.323 gain 10.9 (random 0.564 / 5.8, best 0.143 / 13.6)
 月 02:08:27 variant spatial: --spatial
+spatial    test: dead@8 0.832 (brier 0.131)  dead@30 0.704 (brier 0.197)  gain@30 err 2.39 tiles  frame@1 0.839 (static 0.781)  frame@8 0.683 (static 0.587)  | plan: dead 0.336 gain 10.9 (random 0.564 / 5.8, best 0.143 / 13.6)
+月 03:34:00 variant reg: --dropout 0.1 --wd 0.05
+reg    test: dead@8 0.835 (brier 0.127)  dead@30 0.698 (brier 0.197)  gain@30 err 2.41 tiles  frame@1 0.842 (static 0.781)  frame@8 0.684 (static 0.587)  | plan: dead 0.326 gain 10.9 (random 0.564 / 5.8, best 0.143 / 13.6)
+scripts/dev/wm/night2.sh: line 38: runs/smw/wm_f0/variants/spreg.log: No such file or directory
+spreg 
+月 04:55:11 NIGHT2 GPU QUEUE DONE
+月 04:55:11 NIGHT2 DONE (collection: STOPPED)
