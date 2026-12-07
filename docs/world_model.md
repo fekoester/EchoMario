@@ -69,7 +69,15 @@ same once the view is shifted with Mario, so a plain frame loss mostly rewards c
 
 Change-based decoding makes the imagined frames much better (C gets 64% of the changing cells right 8 decisions ahead,
 A 37%) but the death prediction does not improve at all: the frame decoder is not where the danger judgement comes
-from, so better pictures do not make a better planner. (Wide play tests of A and C follow.)
+from, so better pictures do not make a better planner. Wide play (held-out 256 runs / training 96 runs):
+
+| Player | Held-out | Died | Training |
+|---|---|---|---|
+| A alone / prior 15 | 0.083 / 0.174 | 0.58 / 0.95 | 0.151 / 0.302 |
+| C alone / prior 15 | 0.092 / 0.174 | 0.62 / 0.97 | 0.168 / 0.297 |
+
+A and C (all data, best offline Brier so far) play *worse* alone than the earlier models (0.15): more cautious, they
+die less but get stuck; with the prior they equal the others. A small gain in average Brier does not carry over to play.
 
 On known levels (validation) the same models reach Brier@30 ~0.095: the gap is generalisation to new levels.
 Fine-tuning round after round overfits (held-out metrics peak after ~2 epochs); training from scratch on all data is
