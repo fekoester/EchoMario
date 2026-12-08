@@ -195,16 +195,23 @@ class Planner:
 
 class ObjPlanner(Planner):
     """The same model-predictive control, with the object world model (smw_obj_model.py) as the simulator: every
-    candidate plan is imagined decision by decision from the current objects (each prediction fed back in)."""
+    candidate plan is imagined decision by decision from the current objects (each prediction fed back in).
+    Cautious planning against model exploitation (the planner picks the plans the model is most wrong about):
+    path = several comma-separated models -> each imagines every plan on its own; the value uses P(dead) mean + risk *
+    std and ground mean - risk * std over the models. gain_cap: imagined ground is capped (tiles; real ground over 30
+    decisions is at most ~27, the models sometimes imagine 40+)."""
 
     def __init__(self, path: str, dev: str, n_plans: int, cem: int, elite: int, death_cost: float, goal_bonus: float,
-                 seed: int = 0, n_mut: int = 16):
+                 seed: int = 0, n_mut: int = 16, risk: float = 1.0, gain_cap: float = 0.0):
         from smw_obj_model import ObjectWorldModel  # noqa: PLC0415
-        z = np.load(path, allow_pickle=True)
-        self.omodel = ObjectWorldModel(**json.loads(str(z['kw']))).to(dev).eval()
-        self.omodel.load_state_dict({n[2:]: torch.from_numpy(z[n]) for n in z.files if n.startswith('w:')})
+        self.omodels = []
+        for w in path.split(','):
+            z = np.load(w, allow_pickle=True)
+            m = ObjectWorldModel(**json.loads(str(z['kw']))).to(dev).eval()
+            m.load_state_dict({n[2:]: torch.from_numpy(z[n]) for n in z.files if n.startswith('w:')})
+            self.omodels.append(m)
         self.dev, self.n_plans, self.cem, self.elite, self.n_mut = dev, n_plans, cem, elite, n_mut
-        self.death_cost, self.goal_bonus = death_cost, goal_bonus
+        self.death_cost, self.goal_bonus, self.risk, self.gain_cap = death_cost, goal_bonus, risk, gain_cap
         self.gen = torch.Generator(dev).manual_seed(seed)
         self.prior_w, self.noise, self.unknown_cells, self.models = 0.0, None, 0, []
 
@@ -216,8 +223,8 @@ class ObjPlanner(Planner):
                 'clu': st('cluster', np.int64), 'bnc': st('bounce', np.int64), 'tiles': st('tiles', np.int64)}
 
     @torch.inference_mode()
-    def value(self, ctx: dict, plans: torch.Tensor, sp=None, prior=None, dc=None):
-        """ctx: batched object state (G episodes), plans (G, P, K) -> value, P(dead by K), ground gained (G, P)."""
+    def imagine(self, model, ctx: dict, plans: torch.Tensor):
+        """One model: plans (G, P, K) imagined from the objects ctx -> P(dead by K), P(goal by K), ground (tiles)."""
         from smw_obj_model import step_state  # noqa: PLC0415
         g, n_p, k_n = plans.shape
         s = {k: v.repeat_interleave(n_p, 0) for k, v in ctx.items()}
@@ -228,15 +235,29 @@ class ObjPlanner(Planner):
         dead_by, goal_by, best_x = (torch.zeros(g * n_p, device=self.dev) for _ in range(3))
         for k in range(k_n):
             with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda'):
-                o = self.omodel(s, acts[:, k])
+                o = model(s, acts[:, k])
             o = {kk: v.float() for kk, v in o.items()}
             pr = o['status'].softmax(-1)
             dead_by, goal_by = dead_by + alive * pr[:, 1], goal_by + alive * pr[:, 2]
             alive = alive * pr[:, 0]
             s, move = step_state(s, o, sub0, move, tiles0)
             best_x = torch.maximum(best_x, move[:, 0] / 16)  # furthest x reached (tiles): ground gained
-        pd, pg, gain = dead_by.view(g, n_p), goal_by.view(g, n_p), best_x.view(g, n_p)
-        val = (1 - pd) * gain - (self.death_cost if dc is None else dc) * pd + self.goal_bonus * pg
+        return dead_by.view(g, n_p), goal_by.view(g, n_p), best_x.view(g, n_p)
+
+    @torch.inference_mode()
+    def value(self, ctx: dict, plans: torch.Tensor, sp=None, prior=None, dc=None):
+        """ctx: batched object state (G episodes), plans (G, P, K) -> value, P(dead by K), ground gained (G, P).
+        The returned P(dead) and ground are the models' mean (what the audit compares with the real game); the value
+        uses the cautious ones."""
+        pds, pgs, gains = map(torch.stack, zip(*[self.imagine(m, ctx, plans) for m in self.omodels]))
+        pd, pg, gain = pds.mean(0), pgs.mean(0), gains.mean(0)
+        pd_v, gain_v = pd, gain
+        if len(self.omodels) > 1:
+            pd_v = (pd + self.risk * pds.std(0)).clamp(0, 1)
+            gain_v = gain - self.risk * gains.std(0)
+        if self.gain_cap > 0:
+            gain_v = gain_v.clamp(max=self.gain_cap)
+        val = (1 - pd_v) * gain_v - (self.death_cost if dc is None else dc) * pd_v + self.goal_bonus * pg
         if self.noise is not None:
             val = val + self.noise * torch.randn(val.shape, device=val.device, generator=self.gen)
         if prior is not None:
@@ -281,6 +302,7 @@ def main() -> None:
     p.add_argument('--elite', type=int, default=32)
     p.add_argument('--mutations', type=int, default=16, help='mutated copies of the shifted previous best plan')
     p.add_argument('--risk', type=float, default=1.0, help='ensemble: weight of the models\' disagreement')
+    p.add_argument('--gain-cap', type=float, default=0.0, help='--obj: cap on imagined ground (tiles; 0 = none)')
     p.add_argument('--death-cost', type=float, default=20.0)
     p.add_argument('--goal-bonus', type=float, default=5.0)
     p.add_argument('--student', default='', help='student weights (smw_transformer_train.py) as a prior on the '
@@ -303,7 +325,8 @@ def main() -> None:
     a = p.parse_args()
     dev = 'cuda'
     if a.obj:
-        planner = ObjPlanner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations)
+        planner = ObjPlanner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
+                             risk=a.risk, gain_cap=a.gain_cap)
     else:
         planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
                           risk=a.risk)

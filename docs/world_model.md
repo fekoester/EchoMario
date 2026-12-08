@@ -196,6 +196,23 @@ Only 1 in 8 recorded plans is a chosen one, and the planner re-optimises against
 plans the model is wrong about. More data of this kind does not close the gap; the planner itself has to distrust
 the model (ensemble disagreement as a penalty, a cap on imagined gain).
 
+**Cautious planner (2026-12-08).** `smw_wm_play.py --obj` takes several comma-separated models: each imagines every
+plan, the value uses P(dead) mean + risk * std and ground mean - risk * std over the models, and `--gain-cap` caps
+imagined ground (real ground over 30 decisions is at most ~27 tiles). Offline (`scripts/dev/wm/cautious_check.py`,
+42k recorded held-out plans, value picks 1 of 8 per branch point; real: random plan dies 0.577, best plan 0.148):
+
+| Planner value | picked plan dies | real gain |
+|---|---|---|
+| owm1 | 0.481 | 8.5 |
+| owm1_R | **0.362** | **11.9** |
+| owm1 + owm1_R, risk 0 / 1 / 4 | 0.411 / 0.445 / 0.420 | 9.8 / 8.3 / 8.8 |
+| owm1 + R + P + C, risk 0 / 1 / 4 | 0.427 / 0.455 / 0.354 | 9.0 / 7.6 / 10.1 |
+| gain cap 27 (any of the above) | +0.003 to +0.007 | about the same |
+
+The ensemble members are fine-tunes of owm1, so their disagreement is small and noisy; only risk 4 helps. With 8 random
+candidates the cap has nothing to do. The exploitation happens when the planner searches 128 plans, so the audited
+plays decide (`scripts/dev/wm/cautious_play.sh`: owm1 + cap 27, owm1_R + cap 27, 4-model ensemble risk 4 + cap 27).
+
 **Play** (owm1, MPC with 128 plans, 8 mutations, no CEM, no student prior; `owm1.std.play.json`):
 
 | Model | Held-out prog | died | Training-level prog |
