@@ -126,6 +126,12 @@ def main() -> None:
     p.add_argument('--test-plans', type=int, default=8000, help='held-out plans imagined for the test line')
     p.add_argument('--arch', default='slots', choices=('slots', 'sparse'), help='slots: a token for every object '
                    'slot (owm1..3); sparse: only present objects + spawn tokens, terrain as a fixed reference')
+    p.add_argument('--amp', default='fp16', choices=('fp16', 'bf16'), help='mixed precision of training; bf16 '
+                   'needs no loss scaling (no GPU->CPU sync per step)')
+    p.add_argument('--compile', action='store_true', help='torch.compile the forward + loss (and its backward)')
+    p.add_argument('--conv-search', action='store_true', help='let MIOpen search the conv algorithms')
+    p.add_argument('--profile', type=int, default=0, help='profile this many batches (after 20), print the top '
+                   'GPU kernels and stop')
     p.add_argument('--seed', type=int, default=0, help='weights init, and with --max-frames the data subset')
     p.add_argument('--dev', default='cuda')
     p.add_argument('--init', default='', help='start from these weights (.npz), e.g. to fine-tune with --rollout')
@@ -146,6 +152,7 @@ def main() -> None:
     a = p.parse_args()
     dev = a.dev
     torch.manual_seed(a.seed)
+    torch.backends.cudnn.benchmark = a.conv_search  # MIOpen: search conv algorithms (the default ran wrw per sample)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
@@ -183,7 +190,7 @@ def main() -> None:
     model = ObjectWorldModel(**kw).to(dev)
     if a.eval or a.init:
         model.load_state_dict({k[2:]: torch.from_numpy(z[k]) for k in z.files if k.startswith('w:')})
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01, fused=dev == 'cuda')  # one kernel
     tr = G.get('train', G['test'])['tr']
     n_tr = len(tr['cur'])
     steps = int(a.epochs * (n_tr // a.batch) * (1 + a.rollout))
@@ -191,19 +198,31 @@ def main() -> None:
         sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda i: min(1.0, (i + 1) / 500))
     else:
         sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps + 1, pct_start=0.05)
-    scaler = torch.amp.GradScaler(enabled=dev == 'cuda')
+    amp_dt = torch.bfloat16 if a.amp == 'bf16' else torch.float16
+    scaler = torch.amp.GradScaler(enabled=dev == 'cuda' and a.amp == 'fp16')  # bf16 needs no loss scaling (no sync)
+    vel_scale = torch.tensor([48.0, 64.0], device=dev)
+    sparse = getattr(model, 'arch', 'slots') == 'sparse'
 
     def losses(g: dict, idx: torch.Tensor) -> tuple[torch.Tensor, dict]:
         t = {k: v[idx] for k, v in g['tr'].items()}
         s = state(g, t['cur'], t['root'], t['sub0'], t['move'])
-        return step_loss(g, s, t, t['mmove'].float())[:2]
+        lay = None
+        if sparse:  # packed token layout from the present objects (one GPU->CPU sync, outside the compiled step)
+            lay = model.layout(torch.cat([s[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1))
+        return step_fn(g, s, t, t['mmove'].float(), lay)[:2]
 
-    def step_loss(g: dict, s: dict, t: dict, mmove_tgt: torch.Tensor) -> tuple[torch.Tensor, dict, dict]:
+    def masked_mean(x: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
+        """Mean of x over the entries where w (same leading shape) is 1, without a GPU->CPU sync (0 if none)."""
+        x = x.reshape(*w.shape, -1).mean(-1)
+        return (x * w).sum() / w.sum().clamp(min=1)
+
+    def step_loss(g: dict, s: dict, t: dict, mmove_tgt: torch.Tensor, lay: dict | None = None):
         """Loss of one decision from state s (real or imagined) against the real next frame t['nxt']; positions are
-        targets relative to s, so from an imagined state they pull the drift back to reality."""
-        with torch.autocast('cuda', dtype=torch.float16, enabled=dev == 'cuda'):
-            o = model(s, t['act'].long())
-        o = {k: v.float() for k, v in o.items()}
+        targets relative to s, so from an imagined state they pull the drift back to reality. No GPU->CPU syncs:
+        per-object losses are masked means over the present objects, the loss parts are returned as GPU tensors."""
+        with torch.autocast('cuda', dtype=amp_dt, enabled=dev == 'cuda'):
+            o = model(s, t['act'].long(), lay) if lay is not None else model(s, t['act'].long())
+        o = {k: v.float() for k, v in o.items() if k != 'overflow'}
         nm = g['mario'][t['nxt']].float()
         ns, cs = g['spr'][t['nxt']].long(), s['spr']
         l_st = F.cross_entropy(o['status'], t['st'].long())
@@ -211,28 +230,33 @@ def main() -> None:
         l_m = F.mse_loss(o['mario'][:, MARIO_CONT], nm[:, MARIO_CONT]) + \
             F.binary_cross_entropy_with_logits(o['mario'][:, MARIO_BIN], nm[:, MARIO_BIN])
         pres = ns[..., 0] > 0
-        l_sp = F.binary_cross_entropy_with_logits(o['spr_present'], pres.float())
-        if pres.any():
-            dpos = (ns[..., 3:5] - cs[..., 3:5]).float() / 16
-            l_sp = l_sp + F.cross_entropy(o['spr_type'][pres], ns[..., 1][pres]) \
-                + F.cross_entropy(o['spr_status'][pres], ns[..., 2][pres].clamp(0, 15)) \
-                + F.smooth_l1_loss(o['spr_dpos'][pres], dpos[pres]) \
-                + F.smooth_l1_loss(o['spr_vel'][pres], ns[..., 5:7][pres].float() / torch.tensor([48.0, 64.0], device=dev)) \
-                + F.binary_cross_entropy_with_logits(o['spr_facing'][pres], (ns[..., 7][pres] & 1).float())
+        w = pres.float()
+        l_sp = F.binary_cross_entropy_with_logits(o['spr_present'], w)
+        dpos = (ns[..., 3:5] - cs[..., 3:5]).float() / 16
+        l_sp = l_sp + masked_mean(F.cross_entropy(o['spr_type'].transpose(1, 2), ns[..., 1], reduction='none'), w) \
+            + masked_mean(F.cross_entropy(o['spr_status'].transpose(1, 2), ns[..., 2].clamp(0, 15), reduction='none'),
+                          w) \
+            + masked_mean(F.smooth_l1_loss(o['spr_dpos'], dpos, reduction='none'), w) \
+            + masked_mean(F.smooth_l1_loss(o['spr_vel'], ns[..., 5:7].float() / vel_scale, reduction='none'), w) \
+            + masked_mean(F.binary_cross_entropy_with_logits(o['spr_facing'], (ns[..., 7] & 1).float(),
+                                                             reduction='none'), w)
         l_sm = 0.0
         i = 0
         for key, n in (('ext', N_EXT), ('clu', N_CLU), ('bnc', N_BOUNCE)):
             nx, cx = g[key][t['nxt']].long(), s[key]
             ob = o['small'][:, i:i + n]
             i += n
-            pr = nx[..., 0] > 0
-            l_sm = l_sm + F.binary_cross_entropy_with_logits(ob[..., 0], pr.float())
-            if pr.any():
-                l_sm = l_sm + F.cross_entropy(ob[..., 1:33][pr], nx[..., 0][pr].clamp(0, 31)) \
-                    + F.smooth_l1_loss(ob[..., 33:35][pr], (nx[..., 1:3] - cx[..., 1:3]).float()[pr] / 16)
+            wr = (nx[..., 0] > 0).float()
+            l_sm = l_sm + F.binary_cross_entropy_with_logits(ob[..., 0], wr) \
+                + masked_mean(F.cross_entropy(ob[..., 1:33].transpose(1, 2), nx[..., 0].clamp(0, 31), reduction='none'),
+                              wr) \
+                + masked_mean(F.smooth_l1_loss(ob[..., 33:35], (nx[..., 1:3] - cx[..., 1:3]).float() / 16,
+                                               reduction='none'), wr)
         total = l_st + l_mv + l_m + l_sp + 0.3 * l_sm
-        return total, {'status': l_st.item(), 'move': l_mv.item(), 'mario': l_m.item(), 'sprites': float(l_sp),
-                       'small': float(l_sm)}, o
+        parts = {'status': l_st, 'move': l_mv, 'mario': l_m, 'sprites': l_sp, 'small': l_sm}
+        return total, {k: v.detach() for k, v in parts.items()}, o
+
+    step_fn = torch.compile(step_loss, dynamic=True) if a.compile else step_loss
 
     # ---------------------------------------------------------------- imagined-rollout training (--rollout)
     gt = G.get('train', G['test'])
@@ -381,7 +405,7 @@ def main() -> None:
         else:
             bad += 1
         row = {'probe': n_probe, 'epoch': round(ep_frac, 3), 'step': step, 'lr': opt.param_groups[0]['lr'],
-               'time': time.strftime('%H:%M:%S'), **{k: round(v / cnt[k], 4) for k, v in tot.items()},
+               'time': time.strftime('%H:%M:%S'), **{k: round(float(v) / cnt[k], 4) for k, v in tot.items()},
                'test_status_acc': round(r1['status_acc'], 4), 'test_mario_px': round(r1['mario_px'], 2),
                'test_brier8': round(r['p8'], 4), 'test_brier30': round(r['p30'], 4), 'test_pick': round(r['pick'], 4),
                'val_brier30': round(rv['p30'], 4), 'best': better, 'probe_s': round(time.time() - tp)}
@@ -402,6 +426,24 @@ def main() -> None:
         perm = torch.randperm(n_tr, device=dev)
         tot, cnt, seen, t_ep, r_due = {}, {}, 0, time.time(), 0.0
         for bi in range(nb):
+            if a.profile and bi == 20:  # after warm-up: profile a.profile batches, print the top GPU kernels, stop
+                torch.cuda.synchronize()
+                prof = torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU,
+                                                          torch.profiler.ProfilerActivity.CUDA])
+                prof.start()
+                t_prof = time.perf_counter()
+            if a.profile and bi == 20 + a.profile:
+                torch.cuda.synchronize()
+                wall = (time.perf_counter() - t_prof) * 1e3 / a.profile
+                prof.stop()
+                gpu = [e for e in prof.key_averages() if e.device_type.name == 'CUDA']
+                kern = sum(e.self_device_time_total for e in gpu) / 1e3 / a.profile
+                syncs = sum(e.count for e in prof.key_averages() if e.key == 'aten::_local_scalar_dense')
+                print(f'profile: {wall:.1f} ms per batch of {a.batch}, GPU kernels {kern:.1f} ms ({kern / wall:.0%} busy), '
+                      f'{sum(e.count for e in gpu) / a.profile:.0f} kernels and {syncs / a.profile:.1f} syncs per batch')
+                for e in sorted(gpu, key=lambda e: -e.self_device_time_total)[:25]:
+                    print(f'  {e.self_device_time_total / 1e3 / a.profile:7.2f} ms {e.count // a.profile:4d}x  {e.key[:100]}')
+                return
             jobs = [lambda bi=bi, perm=perm: losses(G['train'], perm[bi * a.batch:(bi + 1) * a.batch])]
             r_due += a.rollout
             while r_due >= 1:
@@ -430,8 +472,9 @@ def main() -> None:
                 left = (nb - bi - 1) / rate + (a.epochs - ep - 1) * nb / rate
                 bar = '#' * int(20 * done) + '-' * (20 - int(20 * done))
                 ab = {'status': 'st', 'move': 'mv', 'mario': 'mar', 'sprites': 'spr', 'small': 'sml'}
-                tf = ' '.join(f'{ab.get(k, k)} {v / cnt[k]:.3f}' for k, v in tot.items() if not k.startswith('r_'))
-                ro = ' '.join(f'{ab.get(k[2:], k)} {v / cnt[k]:.3f}' for k, v in tot.items() if k.startswith('r_'))
+                tf = ' '.join(f'{ab.get(k, k)} {float(v) / cnt[k]:.3f}' for k, v in tot.items() if not k.startswith('r_'))
+                ro = ' '.join(f'{ab.get(k[2:], k)} {float(v) / cnt[k]:.3f}' for k, v in tot.items()
+                              if k.startswith('r_'))
                 fmt = lambda x: f'{int(x // 3600)}:{int(x % 3600 // 60):02d}:{int(x % 60):02d}'  # noqa: E731
                 ln = (f" ep {ep + done:.2f}/{a.epochs} [{bar}] {100 * done:3.0f}% | loss {tf}"
                       + (f' | imagined {ro}' if ro else '')
@@ -453,7 +496,7 @@ def main() -> None:
         lines = [report(name, G[name]) for name in ('val', 'test') if name in G]
         for ln in lines:
             print(ln, flush=True)
-        curve.append({'epoch': ep + 1, **{k: round(v / cnt[k], 4) for k, v in tot.items()}, 'report': lines})
+        curve.append({'epoch': ep + 1, **{k: round(float(v) / cnt[k], 4) for k, v in tot.items()}, 'report': lines})
         if stop:
             break
     save(out / f'{a.tag}.npz')

@@ -56,6 +56,37 @@ def bits(x: torch.Tensor, n: int = 8) -> torch.Tensor:
     return ((x[..., None].long() >> torch.arange(n, device=x.device)) & 1).float()
 
 
+@torch.compiler.disable
+def tile_lookup(emb: nn.Embedding, tiles: torch.Tensor) -> torch.Tensor:
+    """The tile embedding outside torch.compile: compiled, its backward became an atomic scatter over ~300k lookups
+    into ~500 rows (75 ms per batch); eager PyTorch sorts the indices first (1.5 ms)."""
+    return emb(tiles)
+
+
+def conv_gemm(seq: nn.Sequential, x: torch.Tensor) -> torch.Tensor:
+    """The terrain conv stack (Conv2d / GELU) as unfold + one matrix product per conv: the same weights and result as
+    seq(x). For training: MIOpen computed the conv weight gradient one sample at a time (2 x 512 small GEMMs and
+    1024 im2col kernels per batch of 512)."""
+    for m in seq:
+        if isinstance(m, nn.Conv2d):
+            b, _, h, w = x.shape
+            kh, kw = m.kernel_size
+            ho = (h + 2 * m.padding[0] - kh) // m.stride[0] + 1
+            wo = (w + 2 * m.padding[1] - kw) // m.stride[1] + 1
+            # all patches as one strided view (Tensor.unfold, no per-sample im2col kernels: F.unfold launches one
+            # per sample on ROCm), then one copy and one matrix product for the whole batch
+            xp = F.pad(x, (m.padding[1], m.padding[1], m.padding[0], m.padding[0]))
+            cols = xp.unfold(2, kh, m.stride[0]).unfold(3, kw, m.stride[1])  # (B, Cin, Ho, Wo, kh, kw)
+            cols = cols.permute(0, 2, 3, 1, 4, 5).reshape(b * ho * wo, -1)  # (B * L, Cin * kh * kw)
+            y = cols @ m.weight.reshape(m.out_channels, -1).t().to(cols.dtype)
+            if m.bias is not None:
+                y = y + m.bias.to(y.dtype)
+            x = y.view(b, ho, wo, m.out_channels).permute(0, 3, 1, 2)
+        else:
+            x = m(x)
+    return x
+
+
 def split_attention(q, k, v, tk, tv, mask, dropout: float = 0.0):
     """Attention of q (B, H, L, hd) over two key / value sets, the objects k, v (B, H, L, hd) (mask (B, 1, 1, L) bool:
     which may be attended to) and the terrain tk, tv (B, H, M, hd), without concatenating them: both score blocks
@@ -160,7 +191,8 @@ class ObjectWorldModel(nn.Module):
     # ------------------------------------------------------------------ tokens
     def terrain_tokens(self, tiles: torch.Tensor) -> torch.Tensor:
         """Terrain view (B, ROWS, COLS) tile ids -> 42 patch tokens (B, 42, d)."""
-        f = self.conv(self.tile(tiles).permute(0, 3, 1, 2))  # (B, 2w, 6, 7)
+        x = tile_lookup(self.tile, tiles).permute(0, 3, 1, 2)
+        f = conv_gemm(self.conv, x) if self.training else self.conv(x)  # (B, 2w, 6, 7)
         return self.tile_proj(f.flatten(2).transpose(1, 2)) + self.tile_pos + self.kind.weight[6]
 
     def parts(self, s: dict, act: torch.Tensor, terrain: bool = True):
