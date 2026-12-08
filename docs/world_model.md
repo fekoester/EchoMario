@@ -213,6 +213,23 @@ The ensemble members are fine-tunes of owm1, so their disagreement is small and 
 candidates the cap has nothing to do. The exploitation happens when the planner searches 128 plans, so the audited
 plays decide (`scripts/dev/wm/cautious_play.sh`: owm1 + cap 27, owm1_R + cap 27, 4-model ensemble risk 4 + cap 27).
 
+Audited held-out plays (32 episodes each):
+
+| Planner | prog | chosen plans: predicted / real P(dead) | predicted / real gain |
+|---|---|---|---|
+| owm1 | 0.253, 0.265, 0.276 | 0.021 / 0.507 | 19.0 / 9.7 |
+| owm1 + gain cap 27 | 0.247 | 0.024 / 0.529 | 20.4 / 11.8 |
+| owm1_R | 0.176, 0.265, 0.206 | 0.177 / 0.560 | 21.3 / 9.2 |
+| owm1_R + gain cap 27 | 0.252 | 0.160 / 0.524 | 20.0 / 9.5 |
+
+The gain cap changes nothing: the chosen plans' death is still predicted near 0. The blind spot is P(dead), not the
+ground. The three owm1_P runs (audit, p2, p3) were identical episode for episode, while owm1's runs differ: repeat
+runs are not always independent samples, so the source of the run-to-run variation is still open.
+
+Independent ensemble members (`scripts/dev/wm/train_seeds.sh`): owm2 and owm3 from scratch with other seeds (other
+initial weights and another random 5M-frame subset; `smw_obj_train.py --seed` now also picks the data subset),
+2 epochs each; then the offline ensemble check and an audited play with the best independent ensemble.
+
 **Play** (owm1, MPC with 128 plans, 8 mutations, no CEM, no student prior; `owm1.std.play.json`):
 
 | Model | Held-out prog | died | Training-level prog |

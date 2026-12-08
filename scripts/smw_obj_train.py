@@ -123,7 +123,7 @@ def main() -> None:
     p.add_argument('--extra', default='', help='more training data (comma-separated dirs of *.npz, e.g. on-policy '
                    'recordings of the planner): always used in full; --max-frames fills up with --data files')
     p.add_argument('--test-plans', type=int, default=8000, help='held-out plans imagined for the test line')
-    p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--seed', type=int, default=0, help='weights init, and with --max-frames the data subset')
     p.add_argument('--dev', default='cuda')
     p.add_argument('--init', default='', help='start from these weights (.npz), e.g. to fine-tune with --rollout')
     p.add_argument('--rollout', type=float, default=0.0, help='imagined-rollout batches per teacher-forced batch: a pool '
@@ -151,7 +151,7 @@ def main() -> None:
     n_extra = sum(int(np.load(f, mmap_mode='r')['obj_mario'].shape[0]) for f in extra)
     if extra:
         print(f'extra data: {len(extra)} files, {n_extra} object frames', flush=True)
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(a.seed)  # data subset and val split follow the seed (ensembles: different subsets)
     if a.max_files and len(files) > a.max_files:
         files = sorted(rng.choice(files, a.max_files, replace=False).tolist())
     if a.max_frames:  # a random subset of files up to this many object frames (GPU memory: ~0.8 KB per frame)
