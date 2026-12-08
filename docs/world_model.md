@@ -221,8 +221,9 @@ Audited held-out plays (32 episodes each):
 | owm1 + gain cap 27 | 0.247 | 0.024 / 0.529 | 20.4 / 11.8 |
 | owm1_R | 0.176, 0.265, 0.206 | 0.177 / 0.560 | 21.3 / 9.2 |
 | owm1_R + gain cap 27 | 0.252 | 0.160 / 0.524 | 20.0 / 9.5 |
+| owm1 + R + P + C, risk 4, cap 27 | 0.210 (died 0.62) | 0.035 / **0.303** | 9.1 / 6.2 |
 
-The gain cap changes nothing: the chosen plans' death is still predicted near 0. The blind spot is P(dead), not the
+The fine-tune ensemble at risk 4 is much more careful: its chosen plans really die 30% instead of 51%, episodes die 62% instead of ~85%, impossible predicted gains drop from 22% to 5%. But it is too timid: real gain per plan 6.2 instead of 9.7 tiles, more episodes run out of time, progress 0.210 vs 0.265 (paired -0.055, se 0.033). The gain cap changes nothing: the chosen plans' death is still predicted near 0. The blind spot is P(dead), not the
 ground. The three owm1_P runs (audit, p2, p3) were identical episode for episode, while owm1's runs differ: repeat
 runs are not always independent samples, so the source of the run-to-run variation is still open.
 
