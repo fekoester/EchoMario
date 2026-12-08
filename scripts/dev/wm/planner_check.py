@@ -25,13 +25,14 @@ def main() -> None:
     p.add_argument('--data', default='runs/smw/obj_f0/test')
     p.add_argument('--files', type=int, default=24)
     p.add_argument('--compile', action='store_true')
+    p.add_argument('--fp32', action='store_true', help='reference path: fp32 weights + autocast, no Triton kernel')
     p.add_argument('--chunk', type=int, default=16, help='branch points planned together (episodes per GPU round)')
     a = p.parse_args()
     files = sorted(Path(a.data).glob('*.npz'))
     rng = np.random.default_rng(0)
     files = sorted(rng.choice(files, min(a.files, len(files)), replace=False).tolist())
     data = load_plans(files)
-    pl = ObjPlanner(a.weights, 'cuda', 128, 0, 32, DEATH_COST, 5.0, n_mut=8, compile=a.compile)
+    pl = ObjPlanner(a.weights, 'cuda', 128, 0, 32, DEATH_COST, 5.0, n_mut=8, compile=a.compile, half=not a.fp32)
     model = pl.omodels[0]
     pds, gains, t_plan, n_rounds = [], [], 0.0, 0
     t0 = time.time()
@@ -62,7 +63,7 @@ def main() -> None:
     val = ((1 - pd) * gain - DEATH_COST * pd).reshape(-1, N_PLANS)
     b = val.argmax(1)
     i = np.arange(len(b))
-    print(f"{Path(a.weights).stem} {'compiled' if a.compile else 'eager'}: {len(pd)} plans | Brier@30 "
+    print(f"{Path(a.weights).stem} {'compiled' if a.compile else 'eager'}{' fp32' if a.fp32 else ''}: {len(pd)} plans | Brier@30 "
           f"{((pd - dead) ** 2).mean():.4f} | P(dead) mean {pd.mean():.3f} (real {dead.mean():.3f}) | value-picked plan "
           f"dies {dead.reshape(-1, N_PLANS)[i, b].mean():.3f}, real gain {rg.reshape(-1, N_PLANS)[i, b].mean():.2f} | "
           f"{1000 * t_plan / max(1, n_rounds - 3):.0f} ms per round of {a.chunk} branch points, total "

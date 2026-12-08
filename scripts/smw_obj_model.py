@@ -39,6 +39,8 @@ N_TILE = 0x202  # 0x000-0x1FF Map16 ids, 0x200 outside the level, 0x201 unknown 
 MARIO_FLAGS = list(range(4, MARIO_DIM))  # 0/1 flags (P-meter 19 is a fraction, treated alike)
 N_ACT = 10
 N_SLOT = N_SPR + N_EXT + N_CLU + N_BOUNCE  # 46 object slots
+DEDUP_MIN = 512  # planner: terrain deduplicated from this many plans per batch
+KERNEL_MIN = 256  # planner: Triton attention kernel from this many plans (below: compiled SDPA path, faster)
 SLOT_KIND = [0] * N_SPR + [1] * N_EXT + [2] * N_CLU + [3] * N_BOUNCE
 
 
@@ -91,7 +93,13 @@ class TerrainLayer(nn.Module):
         b, n = lay['b'], lay['lmax']
         hd = d // self.heads
         h = self.n1(x)
-        qkv = torch.cat([self.q(h), self.kv(h)], 1)  # (T, 3d)
+        qkv = F.linear(h, torch.cat([self.q.weight, self.kv.weight]), torch.cat([self.q.bias, self.kv.bias]))
+        if lay.get('kernel'):  # planner: Triton kernel straight on the packed tokens, terrain by view index
+            from obj_attn_kernel import obj_attention  # noqa: PLC0415
+            att = obj_attention(qkv, lay['first'], lay['len'], lay['valid'], tk, tv, lay['view'], self.heads,
+                                lay['lmax'])
+            x = x + self.o(att)
+            return x + self.mlp(self.n2(x))
         grid = qkv.new_zeros(b * n, 3 * d).index_copy(0, lay['grid'], qkv).view(b, n, 3, self.heads, hd)
         q, k, v = grid.permute(2, 0, 3, 1, 4)  # each (B, heads, Lmax, hd)
         p_drop = self.dropout if self.training else 0.0
@@ -136,6 +144,11 @@ class ObjectWorldModel(nn.Module):
             self.slot = nn.Embedding(N_SLOT, d)  # which slot an empty-slot prediction is for
             self.spawn_dec = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, d))
             self.register_buffer('slot_kind', torch.tensor(SLOT_KIND), persistent=False)
+            # 64-bit random hash of a terrain view (22 x 28 tile ids): plans with equal views share the terrain work
+            self.register_buffer('tile_hash', torch.randint(-2 ** 62, 2 ** 62, (ROWS * COLS,),
+                                                            generator=torch.Generator().manual_seed(0)),
+                                 persistent=False)
+        self.fast = False  # planner (inference, fp16, GPU): Triton attention kernel + terrain once per distinct view
         self.ln = nn.LayerNorm(d)
         self.h_status = nn.Linear(d, 3)
         self.h_mmove = nn.Linear(d, 2)
@@ -145,7 +158,12 @@ class ObjectWorldModel(nn.Module):
         self.h_small = nn.Linear(d, 1 + 32 + 2)  # present, type, dpos
 
     # ------------------------------------------------------------------ tokens
-    def parts(self, s: dict, act: torch.Tensor):
+    def terrain_tokens(self, tiles: torch.Tensor) -> torch.Tensor:
+        """Terrain view (B, ROWS, COLS) tile ids -> 42 patch tokens (B, 42, d)."""
+        f = self.conv(self.tile(tiles).permute(0, 3, 1, 2))  # (B, 2w, 6, 7)
+        return self.tile_proj(f.flatten(2).transpose(1, 2)) + self.tile_pos + self.kind.weight[6]
+
+    def parts(self, s: dict, act: torch.Tensor, terrain: bool = True):
         """s: state dict of tensors (batch first): mario (B, MARIO_DIM) float, spr (B, 12, 20) long, ext (B, 10, 5),
         clu (B, 20, 3), bnc (B, 4, 3) long (positions in pixels relative to Mario), tiles (B, ROWS, COLS) long;
         act (B,) long -> Mario token (B, 1, d), button token (B, 1, d), slot tokens (B, 46, d), terrain (B, 42, d)."""
@@ -173,8 +191,7 @@ class ObjectWorldModel(nn.Module):
         t_e = small(s['ext'], self.ext_type, 3, 32)
         t_c = small(s['clu'], self.clu_type, 4, 16)
         t_b = small(s['bnc'], self.bnc_type, 5, 16)
-        f = self.conv(self.tile(s['tiles']).permute(0, 3, 1, 2))  # (B, 2w, 6, 7)
-        t_t = self.tile_proj(f.flatten(2).transpose(1, 2)) + self.tile_pos + k[6]
+        t_t = self.terrain_tokens(s['tiles']) if terrain else None
         return t_m, t_a, torch.cat([t_s, t_e, t_c, t_b], 1), t_t
 
     def tokens(self, s: dict, act: torch.Tensor) -> torch.Tensor:
@@ -209,7 +226,7 @@ class ObjectWorldModel(nn.Module):
         first = torch.cumsum(n_tok, 0) - n_tok
         pos = torch.arange(t, device=dev) - first[row]
         return {'b': b, 'lmax': lmax, 't': t, 'budget': budget.long(), 'row': row, 'pos': pos, 'first': first,
-                'grid': row * lmax + pos}
+                'grid': row * lmax + pos, 'len': n_tok}
 
     def hidden_sparse(self, s: dict, act: torch.Tensor, lay: dict | None = None):
         """Sparse architecture -> (Mario / button hidden (B, d), per-slot hidden (B, 46, d), overflow): present objects
@@ -217,7 +234,8 @@ class ObjectWorldModel(nn.Module):
         padding (layout(): one row = 6 fixed tokens + its object budget). lay None: each row's budget is its present
         objects (one GPU->CPU sync); a given lay (planner: fixed per rollout, no sync) may be exceeded by imagined
         spawns -> overflow (bool tensor), the caller then redoes the rollout with larger budgets."""
-        t_m, t_a, t_o, t_t = self.parts(s, act)
+        fast = self.fast and not self.training and len(act) >= KERNEL_MIN
+        t_m, t_a, t_o, t_t = self.parts(s, act, terrain=not fast)
         b, d = len(act), self.d
         pres = torch.cat([s['spr'][..., 0] > 0, s['ext'][..., 0] > 0, s['clu'][..., 0] > 0, s['bnc'][..., 0] > 0], 1)
         n_pres = pres.sum(1)
@@ -232,9 +250,21 @@ class ObjectWorldModel(nn.Module):
         valid = ~is_obj | (oi < n_pres[row])  # object positions beyond the row's present objects are padding
         fixed = torch.cat([t_m, t_a, self.spawn.weight[None].expand(b, -1, -1).to(t_o.dtype)], 1)  # (B, 6, d)
         x = torch.where(is_obj[:, None], t_o[row, slot], fixed[row, pos.clamp(max=5)])  # (T, d)
-        lay = {**lay, 'mask': x.new_zeros(b * lay['lmax'], dtype=torch.bool).index_copy(0, lay['grid'], valid)
-               .view(b, 1, 1, lay['lmax'])}
-        tk, tv = self.terrain_kv(t_t)
+        if fast:  # terrain encoded once per distinct view; the kernel looks a plan's view up by index
+            if b >= DEDUP_MIN:  # finding the distinct views costs a GPU->CPU sync: only worth it for many plans
+                key = (s['tiles'].reshape(b, -1).long() * self.tile_hash).sum(1)
+                uniq, view = torch.unique(key, return_inverse=True)
+                rep = torch.full((len(uniq),), b, device=key.device).scatter_reduce(
+                    0, view, torch.arange(b, device=key.device), 'amin')  # a plan showing each view
+                tk, tv = self.terrain_kv(self.terrain_tokens(s['tiles'][rep]))
+            else:
+                view = torch.arange(b, device=act.device)
+                tk, tv = self.terrain_kv(self.terrain_tokens(s['tiles']))
+            lay = {**lay, 'kernel': True, 'valid': valid, 'view': view}
+        else:
+            lay = {**lay, 'mask': x.new_zeros(b * lay['lmax'], dtype=torch.bool).index_copy(0, lay['grid'], valid)
+                   .view(b, 1, 1, lay['lmax'])}
+            tk, tv = self.terrain_kv(t_t)
         for i, blk in enumerate(self.blocks):
             x = blk(x, tk[i].to(x.dtype), tv[i].to(x.dtype), lay)
         h = self.ln(x)

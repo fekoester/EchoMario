@@ -241,6 +241,7 @@ class ObjPlanner(Planner):
         if self.half:  # pure fp16 weights: no per-op casts, half the memory traffic (features computed in fp32)
             for m in self.omodels:
                 m.half()
+                m.fast = getattr(m, 'arch', 'slots') == 'sparse'  # Triton attention, terrain once per distinct view
         self.step_fn = {id(m): torch.compile(partial(obj_step, m)) if compile else partial(obj_step, m)
                         for m in self.omodels}
         self.overflows = 0  # rollouts redone with a larger object budget (sparse models)
