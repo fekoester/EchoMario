@@ -27,10 +27,12 @@ import subprocess
 import time
 import warnings
 from collections import deque
+from functools import partial
 from multiprocessing.connection import Listener, wait
 from pathlib import Path
 
 import numpy as np
+import rocm_fast  # noqa: F401  (before torch: fast attention on RDNA3)
 import torch
 from smw_transformer import TemporalTransformer
 from smw_world_model import CTX, PLAN, WorldModel
@@ -193,6 +195,19 @@ class Planner:
         return torch.gather(cand, 1, b[:, None, None].expand(-1, 1, PLAN))[:, 0], pd[i, b], gain[i, b]
 
 
+def obj_step(model, s: dict, act: torch.Tensor, sub0, move, tiles0, alive, dead_by, goal_by, best_x):
+    """One imagined decision of a batch of plans: model prediction, death / goal probabilities accumulated, next state,
+    furthest x so far (tiles: ground gained)."""
+    from smw_obj_model import step_state  # noqa: PLC0415
+    o = model(s, act)
+    o = {kk: v.float() for kk, v in o.items()}
+    pr = o['status'].softmax(-1)
+    dead_by, goal_by = dead_by + alive * pr[:, 1], goal_by + alive * pr[:, 2]
+    alive = alive * pr[:, 0]
+    s, move = step_state(s, o, sub0, move, tiles0)
+    return s, move, alive, dead_by, goal_by, torch.maximum(best_x, move[:, 0] / 16)
+
+
 class ObjPlanner(Planner):
     """The same model-predictive control, with the object world model (smw_obj_model.py) as the simulator: every
     candidate plan is imagined decision by decision from the current objects (each prediction fed back in).
@@ -202,7 +217,7 @@ class ObjPlanner(Planner):
     decisions is at most ~27, the models sometimes imagine 40+)."""
 
     def __init__(self, path: str, dev: str, n_plans: int, cem: int, elite: int, death_cost: float, goal_bonus: float,
-                 seed: int = 0, n_mut: int = 16, risk: float = 1.0, gain_cap: float = 0.0):
+                 seed: int = 0, n_mut: int = 16, risk: float = 1.0, gain_cap: float = 0.0, compile: bool = False):
         from smw_obj_model import ObjectWorldModel  # noqa: PLC0415
         self.omodels = []
         for w in path.split(','):
@@ -214,6 +229,11 @@ class ObjPlanner(Planner):
         self.death_cost, self.goal_bonus, self.risk, self.gain_cap = death_cost, goal_bonus, risk, gain_cap
         self.gen = torch.Generator(dev).manual_seed(seed)
         self.prior_w, self.noise, self.unknown_cells, self.models = 0.0, None, 0, []
+        # compile: one rollout step (model + state update) fused by torch.compile, ~2x faster; the episode batch is
+        # padded to 1, 2, 4, 8, ... so each model compiles only a few shapes (cached on disk for later runs)
+        self.compile = compile
+        self.step_fn = {id(m): torch.compile(partial(obj_step, m), dynamic=False) if compile else partial(obj_step, m)
+                        for m in self.omodels}
 
     def batch(self, objs: list[dict]) -> dict:
         """Objects of G episodes (smw_objects.extract) -> batched state tensors."""
@@ -225,24 +245,25 @@ class ObjPlanner(Planner):
     @torch.inference_mode()
     def imagine(self, model, ctx: dict, plans: torch.Tensor):
         """One model: plans (G, P, K) imagined from the objects ctx -> P(dead by K), P(goal by K), ground (tiles)."""
-        from smw_obj_model import step_state  # noqa: PLC0415
+        g0 = len(plans)
+        if self.compile and g0 & (g0 - 1):  # pad the batch to a power of two (fewer shapes to compile)
+            pad = torch.full(((1 << g0.bit_length()) - g0,), g0 - 1, device=self.dev)
+            ctx = {k: torch.cat([v, v[pad]]) for k, v in ctx.items()}
+            plans = torch.cat([plans, plans[pad]])
         g, n_p, k_n = plans.shape
+        step = self.step_fn[id(model)]
         s = {k: v.repeat_interleave(n_p, 0) for k, v in ctx.items()}
         acts = plans.reshape(g * n_p, k_n)
         tiles0, sub0 = s['tiles'], s['mario'][:, 2:4] * 16
         move = torch.zeros(g * n_p, 2, device=self.dev)
         alive = torch.ones(g * n_p, device=self.dev)
         dead_by, goal_by, best_x = (torch.zeros(g * n_p, device=self.dev) for _ in range(3))
-        for k in range(k_n):
-            with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda'):
-                o = model(s, acts[:, k])
-            o = {kk: v.float() for kk, v in o.items()}
-            pr = o['status'].softmax(-1)
-            dead_by, goal_by = dead_by + alive * pr[:, 1], goal_by + alive * pr[:, 2]
-            alive = alive * pr[:, 0]
-            s, move = step_state(s, o, sub0, move, tiles0)
-            best_x = torch.maximum(best_x, move[:, 0] / 16)  # furthest x reached (tiles): ground gained
-        return dead_by.view(g, n_p), goal_by.view(g, n_p), best_x.view(g, n_p)
+        # one autocast region for the whole rollout: the fp16 copies of the weights are made once, not every step
+        with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda'):
+            for k in range(k_n):
+                s, move, alive, dead_by, goal_by, best_x = step(s, acts[:, k].contiguous(), sub0, move, tiles0, alive,
+                                                                 dead_by, goal_by, best_x)
+        return dead_by.view(g, n_p)[:g0], goal_by.view(g, n_p)[:g0], best_x.view(g, n_p)[:g0]
 
     @torch.inference_mode()
     def value(self, ctx: dict, plans: torch.Tensor, sp=None, prior=None, dc=None):
@@ -302,6 +323,8 @@ def main() -> None:
     p.add_argument('--elite', type=int, default=32)
     p.add_argument('--mutations', type=int, default=16, help='mutated copies of the shifted previous best plan')
     p.add_argument('--risk', type=float, default=1.0, help='ensemble: weight of the models\' disagreement')
+    p.add_argument('--compile', action='store_true', help='--obj: torch.compile the rollout step (~2x faster '
+                   'planning after a few minutes of compiling on the first run; results differ like fp16 noise)')
     p.add_argument('--gain-cap', type=float, default=0.0, help='--obj: cap on imagined ground (tiles; 0 = none)')
     p.add_argument('--death-cost', type=float, default=20.0)
     p.add_argument('--goal-bonus', type=float, default=5.0)
@@ -326,7 +349,7 @@ def main() -> None:
     dev = 'cuda'
     if a.obj:
         planner = ObjPlanner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
-                             risk=a.risk, gain_cap=a.gain_cap)
+                             risk=a.risk, gain_cap=a.gain_cap, compile=a.compile)
     else:
         planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
                           risk=a.risk)

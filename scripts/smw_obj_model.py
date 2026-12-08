@@ -137,7 +137,8 @@ def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles
     x then y) at the rollout start, move (B, 2): his total movement so far (pixels). Returns (state, new move)."""
     mv = move + out['mmove'].float() * 16
     mario = out['mario'].float().clone()
-    mario[:, MARIO_FLAGS] = (mario[:, MARIO_FLAGS] > 0).float()
+    f0 = MARIO_FLAGS[0]  # the flags are the columns f0.. (a slice, not a list index: capturable as a GPU graph)
+    mario[:, f0:] = (mario[:, f0:] > 0).float()
     mario[:, 19] = out['mario'][:, 19].float().clamp(0, 1)
     sp = s['spr'].clone()
     pres = out['spr_present'] > 0
@@ -145,7 +146,9 @@ def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles
     sp[..., 1] = torch.where(pres, out['spr_type'].argmax(-1), 0)
     sp[..., 2] = torch.where(pres, out['spr_status'].argmax(-1), 0)
     sp[..., 3:5] = sp[..., 3:5] + (out['spr_dpos'].float() * 16).round().long()
-    sp[..., 5:7] = (out['spr_vel'].float() * torch.tensor([48.0, 64.0], device=sp.device)).round().long()
+    vel = out['spr_vel'].float()  # no tensor built from Python numbers here: keeps the step capturable as a GPU graph
+    sp[..., 5] = (vel[..., 0] * 48.0).round().long()
+    sp[..., 6] = (vel[..., 1] * 64.0).round().long()
     sp[..., 7] = (out['spr_facing'] > 0).long()
     sp = sp * pres[..., None].long()
     sm = out['small'].float()

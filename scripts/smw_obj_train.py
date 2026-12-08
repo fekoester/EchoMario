@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+import rocm_fast  # noqa: F401  (before torch: fast attention on RDNA3)
 import torch
 import torch.nn.functional as F
 from smw_obj_model import MARIO_FLAGS, ObjectWorldModel, shift_tiles, step_state
