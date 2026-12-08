@@ -27,6 +27,9 @@ def main() -> None:
     for arg in sys.argv[1:]:
         name, runs = arg.split('=')
         eps = [episodes(r) for r in runs.split(',') if (M / f'{r}.play.json').exists()]
+        if not eps:
+            print(f'{name:10s} no finished runs')
+            continue
         keys = sorted(set.intersection(*(set(e) for e in eps)))
         models[name] = {k: np.mean([e[k] for e in eps]) for k in keys}
         print(f"{name:10s} runs {' '.join(f'{np.mean(list(e.values())):.3f}' for e in eps)}  mean "
