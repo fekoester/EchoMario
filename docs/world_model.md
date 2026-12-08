@@ -222,10 +222,18 @@ Audited held-out plays (32 episodes each):
 | owm1_R | 0.176, 0.265, 0.206 | 0.177 / 0.560 | 21.3 / 9.2 |
 | owm1_R + gain cap 27 | 0.252 | 0.160 / 0.524 | 20.0 / 9.5 |
 | owm1 + R + P + C, risk 4, cap 27 | 0.210 (died 0.62) | 0.035 / **0.303** | 9.1 / 6.2 |
+| **owm1 + owm2 + owm3 (independent), risk 1, cap 27** | **0.331** (died 0.66) | 0.027 / 0.379 | 13.8 / 8.9 |
+| owm1 + owm2 + owm3, risk 2, cap 27 | 0.307 (died 0.66) | 0.050 / 0.366 | 12.6 / 8.1 |
 
 The fine-tune ensemble at risk 4 is much more careful: its chosen plans really die 30% instead of 51%, episodes die 62% instead of ~85%, impossible predicted gains drop from 22% to 5%. But it is too timid: real gain per plan 6.2 instead of 9.7 tiles, more episodes run out of time, progress 0.210 vs 0.265 (paired -0.055, se 0.033). The gain cap changes nothing: the chosen plans' death is still predicted near 0. The blind spot is P(dead), not the
 ground. The three owm1_P runs (audit, p2, p3) were identical episode for episode, while owm1's runs differ: repeat
 runs are not always independent samples, so the source of the run-to-run variation is still open.
+
+The independent ensemble (owm2, owm3: below) is the first planner that plays better than owm1: risk 1 gives 0.331
+(paired vs owm1 +0.067, se 0.039; 4 of the 32 episodes reach the goal: goal 0.062) with chosen plans dying 38% instead
+of 51% while still moving 8.9 tiles per plan. Single runs; repeats and risk 0.5 / 4 are running
+(`ens3_r1b`, `ens3_r05`, `ens3_r4`). The death prediction of chosen plans is still far off (0.03 vs 0.38): the gain
+comes from avoiding plans the models disagree on, not from seeing the danger.
 
 Independent ensemble members (`scripts/dev/wm/train_seeds.sh`): owm2 and owm3 from scratch with other seeds (other
 initial weights and another random 5M-frame subset; `smw_obj_train.py --seed` now also picks the data subset),

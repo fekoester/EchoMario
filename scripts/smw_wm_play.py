@@ -380,7 +380,9 @@ def main() -> None:
         job_list.sort(key=lambda j: j['part'] != 'test')
         jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)
-    listener = Listener(('127.0.0.1', 0), authkey=key)
+    # backlog: with the default of 1, a burst of 8 connecting emulators can lose one under load (seen 12-08: the
+    # planner waited in accept() for 5 h)
+    listener = Listener(('127.0.0.1', 0), authkey=key, backlog=64)
     env = dict(os.environ, PYTHONPATH='scripts', OMP_NUM_THREADS='1')
     n_proc = a.workers if a.record else min(a.workers, n_jobs)
     procs = [subprocess.Popen([a.env_python, '-W', 'ignore', 'scripts/smw_wm_env_server.py',

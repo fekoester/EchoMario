@@ -123,7 +123,7 @@ def main() -> None:
 
     # the env workers run in the project venv (emulator, echomario: smw_env_server.py); this process in the GPU venv
     key = os.urandom(16)
-    listener = Listener(('127.0.0.1', 0), authkey=key)
+    listener = Listener(('127.0.0.1', 0), authkey=key, backlog=64)  # default 1 can lose a connecting worker
     port = listener.address[1]
     env = {k: v for k, v in os.environ.items() if k != 'HSA_OVERRIDE_GFX_VERSION'}
     env['PYTHONPATH'] = 'scripts'
