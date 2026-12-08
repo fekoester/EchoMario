@@ -239,6 +239,41 @@ Independent ensemble members (`scripts/dev/wm/train_seeds.sh`): owm2 and owm3 fr
 initial weights and another random 5M-frame subset; `smw_obj_train.py --seed` now also picks the data subset),
 2 epochs each; then the offline ensemble check and an audited play with the best independent ensemble.
 
+
+### Speed of the object-WM planner and the sparse model (2026-12-08)
+
+Imagining 128 plans x 30 decisions per episode, one model, clean GPU (RX 7800 XT), ms per episode-decision
+(`scripts/dev/wm/bench_sparse.py`: wall vs GPU-kernel time, kernels and syncs per step, top kernels):
+
+| Version | 1 episode | 8 episodes | 32 episodes |
+|---|---|---|---|
+| original (slot model, math attention, casts every step) | 511 | 566 | |
+| slot model + flash attention + pure fp16 | 244 | 203 | 190 |
+| sparse model, packed tokens, eager | 210 | 78 | 80 |
+| **sparse, packed, `torch.compile`** | **69** | **54** | **58** |
+
+- Flash attention: PyTorch on ROCm used the math fallback for RDNA3 (60% of GPU time); `scripts/rocm_fast.py` sets
+  `TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1` before torch is imported. Statistically identical (40k held-out plans).
+- Pure fp16 weights in the planner (`--fp32` for the old path, bit-identical), one autocast region per rollout.
+- Sparse model (`--arch sparse`): only ~3 of the 46 object slots are occupied on average; tokens are Mario, the
+  button, the present objects and 4 spawn tokens, packed without padding (norms, projections and MLP only on real
+  tokens, attention on a masked per-row grid). The terrain is a fixed reference: its LayerNorm affine is folded into
+  every layer's key/value weights, so all layers' terrain keys/values are one matrix product. Per-plan object budgets
+  fixed per rollout (no GPU->CPU sync per step); a rollout whose imagined spawns overflow is redone exactly.
+- `--compile`: `torch.compile` of one rollout step (dynamic shapes; compiled kernels cached on disk).
+- Tried and dropped: HIP graph capture (segfaults), prefix sharing of plans (13%), split attention (slower compiled).
+- Remaining at 32 episodes: terrain keys/values 31% (12% product, 19% concatenation per layer), token matmuls 25%,
+  index/gather 11%, attention 9%. Next: own attention kernel over object + terrain keys without concatenation, terrain
+  computed once per distinct view (about 60 of 128 plans).
+
+Sparse vs slot model on all held-out plans (same seed / data / epochs as owm2; trains 6.4-6.9k transitions/s vs 2.4k):
+
+| | Brier@8 | Brier@30 | Mario move err | sprite move err | picked plan dies |
+|---|---|---|---|---|---|
+| owm1 (slot, 9M frames, 3 epochs) | 0.126 | 0.281 | 2.2 px | 6.0 px | 0.465 |
+| owm2 (slot, 5M, 2 epochs) | 0.129 | 0.285 | 2.6 px | 6.6 px | 0.457 |
+| osp2 (sparse, 5M, 2 epochs, 42 min) | 0.132 | **0.278** | 2.6 px | 7.1 px | 0.459 |
+
 **Play** (owm1, MPC with 128 plans, 8 mutations, no CEM, no student prior; `owm1.std.play.json`):
 
 | Model | Held-out prog | died | Training-level prog |
