@@ -54,6 +54,22 @@ def bits(x: torch.Tensor, n: int = 8) -> torch.Tensor:
     return ((x[..., None].long() >> torch.arange(n, device=x.device)) & 1).float()
 
 
+def split_attention(q, k, v, tk, tv, mask, dropout: float = 0.0):
+    """Attention of q (B, H, L, hd) over two key / value sets, the objects k, v (B, H, L, hd) (mask (B, 1, 1, L) bool:
+    which may be attended to) and the terrain tk, tv (B, H, M, hd), without concatenating them: both score blocks
+    share one softmax (fp32), then the two weighted sums are added. Same result as attention over the concatenation."""
+    scale = q.shape[-1] ** -0.5
+    s_o = (q @ k.transpose(-1, -2)).float() * scale
+    s_t = (q @ tk.transpose(-1, -2)).float() * scale
+    s_o = s_o.masked_fill(~mask, float('-inf'))
+    m = torch.maximum(s_o.amax(-1, keepdim=True), s_t.amax(-1, keepdim=True))
+    e_o, e_t = (s_o - m).exp(), (s_t - m).exp()
+    z = e_o.sum(-1, keepdim=True) + e_t.sum(-1, keepdim=True)
+    if dropout:
+        e_o, e_t = F.dropout(e_o, dropout), F.dropout(e_t, dropout)
+    return ((e_o / z).to(v.dtype) @ v + (e_t / z).to(tv.dtype) @ tv)
+
+
 class TerrainLayer(nn.Module):
     """Pre-norm transformer layer of the sparse model: the object tokens attend to each other and to the terrain
     patches (keys / values of the terrain, which itself is not updated), then an MLP on the object tokens only."""
@@ -61,19 +77,26 @@ class TerrainLayer(nn.Module):
     def __init__(self, d: int, heads: int, dropout: float):
         super().__init__()
         self.heads, self.dropout = heads, dropout
+        self.split = False  # split_attention instead of SDPA over the concatenated keys / values
         self.n1, self.nt, self.n2 = nn.LayerNorm(d), nn.LayerNorm(d), nn.LayerNorm(d)
         self.q, self.kv, self.o = nn.Linear(d, d), nn.Linear(d, 2 * d), nn.Linear(d, d)
         self.mlp = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Dropout(dropout), nn.Linear(4 * d, d))
 
-    def forward(self, x: torch.Tensor, terrain: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-        """x (B, L, d) object tokens, terrain (B, M, d), mask (B, 1, 1, L + M) bool: True = may be attended to."""
+    def forward(self, x: torch.Tensor, tk: torch.Tensor, tv: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """x (B, L, d) object tokens; tk, tv (B, heads, M, d / heads) the terrain's keys / values for this layer
+        (ObjectWorldModel.terrain_kv: all layers in one matrix product); mask (B, 1, 1, L + M) bool: True = may be
+        attended to."""
         b, n, d = x.shape
         hd = d // self.heads
         h = self.n1(x)
         q = self.q(h).view(b, n, self.heads, hd).transpose(1, 2)
-        kv = self.kv(torch.cat([h, self.nt(terrain)], 1)).view(b, -1, 2, self.heads, hd).permute(2, 0, 3, 1, 4)
-        att = F.scaled_dot_product_attention(q, kv[0], kv[1], attn_mask=mask,
-                                             dropout_p=self.dropout if self.training else 0.0)
+        kv = self.kv(h).view(b, n, 2, self.heads, hd).permute(2, 0, 3, 1, 4)
+        p_drop = self.dropout if self.training else 0.0
+        if self.split:  # no concatenation of keys / values: one softmax over both score blocks
+            att = split_attention(q, kv[0], kv[1], tk, tv, mask[..., :n], p_drop)
+        else:
+            att = F.scaled_dot_product_attention(q, torch.cat([kv[0], tk], 2), torch.cat([kv[1], tv], 2),
+                                                 attn_mask=mask, dropout_p=p_drop)
         x = x + self.o(att.transpose(1, 2).reshape(b, n, d))
         return x + self.mlp(self.n2(x))
 
@@ -122,22 +145,23 @@ class ObjectWorldModel(nn.Module):
         clu (B, 20, 3), bnc (B, 4, 3) long (positions in pixels relative to Mario), tiles (B, ROWS, COLS) long;
         act (B,) long -> Mario token (B, 1, d), button token (B, 1, d), slot tokens (B, 46, d), terrain (B, 42, d)."""
         k = self.kind.weight
-        t_m = (self.mario(s['mario']) + k[0])[:, None]
+        wdt = k.dtype  # fp32 (training, autocast) or fp16 (planner): features are computed in fp32, then cast
+        t_m = (self.mario(s['mario'].to(wdt)) + k[0])[:, None]
         t_a = (self.act(act) + k[1])[:, None]
         sp = s['spr']
-        pres = sp[..., 0].float()
+        pres = sp[..., 0].to(wdt)
         pos = sp[..., 3:5].float() / 16
         cont = torch.cat([fourier(pos), sp[..., 5:6].float() / 48, sp[..., 6:7].float() / 64, (sp[..., 7:8] & 1).float(),
                           pres[..., None], bits(sp[..., 8:14]).flatten(-2), bits(sp[..., 14]),
-                          (sp[..., 16:19] > 0).float(), (sp[..., 15:16] > 0).float()], -1)
+                          (sp[..., 16:19] > 0).float(), (sp[..., 15:16] > 0).float()], -1).to(wdt)
         t_s = (self.spr_lin(cont) + self.spr_type(sp[..., 1].clamp(0, 255)) + self.spr_status(sp[..., 2].clamp(0, 15))
                + self.spr_state(sp[..., 15].clamp(0, 255)) + self.spr_slot.weight + k[2])
         t_s = t_s * pres[..., None] + (self.spr_slot.weight + k[2]) * (1 - pres[..., None])  # empty slot: slot + kind
 
         def small(x, emb, kind, n_type):
-            pr = (x[..., 0] > 0).float()
+            pr = (x[..., 0] > 0).to(wdt)
             spd = x[..., 3:5].float() / 48 if x.shape[-1] >= 5 else torch.zeros_like(x[..., 1:3].float())
-            c = torch.cat([fourier(x[..., 1:3].float() / 16), spd[..., :2], pr[..., None]], -1)
+            c = torch.cat([fourier(x[..., 1:3].float() / 16), spd[..., :2], pr[..., None]], -1).to(wdt)
             t = self.small_lin(c) + emb(x[..., 0].clamp(0, n_type - 1)) + k[kind]
             return t * pr[..., None] + k[kind] * (1 - pr[..., None])
 
@@ -153,39 +177,64 @@ class ObjectWorldModel(nn.Module):
         t_m, t_a, t_o, t_t = self.parts(s, act)
         return torch.cat([t_m, t_a, t_o, t_t], 1)
 
-    def hidden_sparse(self, s: dict, act: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """Sparse architecture -> (Mario / button hidden (B, d), per-slot hidden (B, 46, d)): present objects from the
-        layers, empty slots from the spawn token of their kind + the slot embedding."""
+    def terrain_kv(self, t_t: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Keys / values of the terrain patches (B, M, d) for every layer in one matrix product: each layer's
+        LayerNorm affine is folded into its key / value weights (W (g * x_hat + b) + c = (W g) x_hat + (W b + c)), so
+        the patches are normalized once -> (layers, B, heads, M, hd) twice."""
+        b, m, d = t_t.shape
+        heads = self.blocks[0].heads
+        w = torch.cat([blk.kv.weight * blk.nt.weight[None] for blk in self.blocks])  # (layers * 2d, d)
+        c = torch.cat([blk.kv.weight @ blk.nt.bias + blk.kv.bias for blk in self.blocks])
+        x_hat = F.layer_norm(t_t, (d,), eps=self.blocks[0].nt.eps)
+        kv = F.linear(x_hat, w.to(x_hat.dtype), c.to(x_hat.dtype)).view(b, m, len(self.blocks), 2, heads, d // heads)
+        kv = kv.permute(2, 3, 0, 4, 1, 5)  # (layers, 2, B, heads, M, hd)
+        return kv[:, 0], kv[:, 1]
+
+    def hidden_sparse(self, s: dict, act: torch.Tensor, n_obj: int | None = None):
+        """Sparse architecture -> (Mario / button hidden (B, d), per-slot hidden (B, 46, d), overflow): present objects
+        from the layers, empty slots from the spawn token of their kind + the slot embedding. n_obj: object budget
+        (token slots for present objects); None = the most in the batch (one GPU->CPU sync). With a fixed budget there
+        is no sync; overflow (bool tensor) says whether some row had more objects than the budget (the caller then
+        redoes the batch with a larger one)."""
         t_m, t_a, t_o, t_t = self.parts(s, act)
         b = len(act)
         pres = torch.cat([s['spr'][..., 0] > 0, s['ext'][..., 0] > 0, s['clu'][..., 0] > 0, s['bnc'][..., 0] > 0], 1)
-        n_obj = max(4, -(-int(pres.sum(1).max()) // 4) * 4)  # most objects in the batch, rounded up to 4 (few shapes)
+        n_pres = pres.sum(1)
+        if n_obj is None:
+            n_obj = max(4, -(-int(n_pres.max()) // 4) * 4)  # most objects in the batch, rounded up to 4 (few shapes)
+        overflow = (n_pres > n_obj).any()
         order = torch.argsort((~pres).to(torch.int8), dim=1, stable=True)[:, :n_obj]  # present slots first
         valid = torch.gather(pres, 1, order)
         x = torch.cat([t_m, t_a, self.spawn.weight[None].expand(b, -1, -1).to(t_o.dtype),
                        torch.gather(t_o, 1, order[..., None].expand(-1, -1, self.d))], 1)
         mask = torch.cat([torch.ones(b, 6, dtype=torch.bool, device=x.device), valid,
                           torch.ones(b, t_t.shape[1], dtype=torch.bool, device=x.device)], 1)[:, None, None]
-        for blk in self.blocks:
-            x = blk(x, t_t, mask)
+        tk, tv = self.terrain_kv(t_t)
+        for i, blk in enumerate(self.blocks):
+            x = blk(x, tk[i].to(x.dtype), tv[i].to(x.dtype), mask)
         h = self.ln(x)
         dec = self.spawn_dec(h[:, 2:6][:, self.slot_kind] + self.slot.weight).to(h.dtype)  # (B, 46, d)
         h_obj = torch.where(valid[..., None], h[:, 6:], torch.gather(dec, 1, order[..., None].expand(-1, -1, self.d)))
-        return h[:, 0] + h[:, 1], dec.scatter(1, order[..., None].expand(-1, -1, self.d), h_obj)
+        return h[:, 0] + h[:, 1], dec.scatter(1, order[..., None].expand(-1, -1, self.d), h_obj), overflow
 
-    def forward(self, s: dict, act: torch.Tensor) -> dict:
+    def forward(self, s: dict, act: torch.Tensor, n_obj: int | None = None) -> dict:
+        """-> per-slot predictions (see the module docstring); sparse with a fixed n_obj also 'overflow'."""
+        overflow = None
         if self.arch == 'sparse':
-            hm, hslot = self.hidden_sparse(s, act)
+            hm, hslot, overflow = self.hidden_sparse(s, act, n_obj)
             hs, hsm = hslot[:, :N_SPR], hslot[:, N_SPR:]
         else:
             h = self.ln(self.tf(self.tokens(s, act)))
             hs, hsm = h[:, 2:2 + N_SPR], h[:, 2 + N_SPR:2 + N_SLOT]
             hm = h[:, 0] + h[:, 1]
         o = self.h_spr(hs)
-        return {'status': self.h_status(hm), 'mmove': self.h_mmove(hm), 'mario': self.h_mario(hm),
-                'spr_present': o[..., 0], 'spr_type': o[..., 1:257], 'spr_status': o[..., 257:273],
-                'spr_dpos': o[..., 273:275], 'spr_vel': o[..., 275:277], 'spr_facing': o[..., 277],
-                'small': self.h_small(hsm)}
+        out = {'status': self.h_status(hm), 'mmove': self.h_mmove(hm), 'mario': self.h_mario(hm),
+               'spr_present': o[..., 0], 'spr_type': o[..., 1:257], 'spr_status': o[..., 257:273],
+               'spr_dpos': o[..., 273:275], 'spr_vel': o[..., 275:277], 'spr_facing': o[..., 277],
+               'small': self.h_small(hsm)}
+        if n_obj is not None and overflow is not None:
+            out['overflow'] = overflow
+        return out
 
 
 # ---------------------------------------------------------------------- state update (rollouts)

@@ -195,17 +195,21 @@ class Planner:
         return torch.gather(cand, 1, b[:, None, None].expand(-1, 1, PLAN))[:, 0], pd[i, b], gain[i, b]
 
 
-def obj_step(model, s: dict, act: torch.Tensor, sub0, move, tiles0, alive, dead_by, goal_by, best_x):
+def obj_step(model, s: dict, act: torch.Tensor, sub0, move, tiles0, alive, dead_by, goal_by, best_x, ovf,
+             n_obj: int | None = None):
     """One imagined decision of a batch of plans: model prediction, death / goal probabilities accumulated, next state,
-    furthest x so far (tiles: ground gained)."""
+    furthest x so far (tiles: ground gained). Sparse models get a fixed object budget n_obj (no GPU->CPU sync); ovf
+    collects whether any row had more objects than that."""
     from smw_obj_model import step_state  # noqa: PLC0415
-    o = model(s, act)
+    o = model(s, act, n_obj) if n_obj is not None else model(s, act)
+    if 'overflow' in o:
+        ovf = ovf | o.pop('overflow')
     o = {kk: v.float() for kk, v in o.items()}
     pr = o['status'].softmax(-1)
     dead_by, goal_by = dead_by + alive * pr[:, 1], goal_by + alive * pr[:, 2]
     alive = alive * pr[:, 0]
     s, move = step_state(s, o, sub0, move, tiles0)
-    return s, move, alive, dead_by, goal_by, torch.maximum(best_x, move[:, 0] / 16)
+    return s, move, alive, dead_by, goal_by, torch.maximum(best_x, move[:, 0] / 16), ovf
 
 
 class ObjPlanner(Planner):
@@ -217,7 +221,8 @@ class ObjPlanner(Planner):
     decisions is at most ~27, the models sometimes imagine 40+)."""
 
     def __init__(self, path: str, dev: str, n_plans: int, cem: int, elite: int, death_cost: float, goal_bonus: float,
-                 seed: int = 0, n_mut: int = 16, risk: float = 1.0, gain_cap: float = 0.0, compile: bool = False):
+                 seed: int = 0, n_mut: int = 16, risk: float = 1.0, gain_cap: float = 0.0, compile: bool = False,
+                 half: bool = True):
         from smw_obj_model import ObjectWorldModel  # noqa: PLC0415
         self.omodels = []
         for w in path.split(','):
@@ -231,9 +236,13 @@ class ObjPlanner(Planner):
         self.prior_w, self.noise, self.unknown_cells, self.models = 0.0, None, 0, []
         # compile: one rollout step (model + state update) fused by torch.compile, ~2x faster; the episode batch is
         # padded to 1, 2, 4, 8, ... so each model compiles only a few shapes (cached on disk for later runs)
-        self.compile = compile
-        self.step_fn = {id(m): torch.compile(partial(obj_step, m), dynamic=False) if compile else partial(obj_step, m)
+        self.compile, self.half = compile, half and dev == 'cuda'
+        if self.half:  # pure fp16 weights: no per-op casts, half the memory traffic (features computed in fp32)
+            for m in self.omodels:
+                m.half()
+        self.step_fn = {id(m): torch.compile(partial(obj_step, m)) if compile else partial(obj_step, m)
                         for m in self.omodels}
+        self.overflows = 0  # rollouts redone with a larger object budget (sparse models)
 
     def batch(self, objs: list[dict]) -> dict:
         """Objects of G episodes (smw_objects.extract) -> batched state tensors."""
@@ -245,11 +254,17 @@ class ObjPlanner(Planner):
     @torch.inference_mode()
     def imagine(self, model, ctx: dict, plans: torch.Tensor):
         """One model: plans (G, P, K) imagined from the objects ctx -> P(dead by K), P(goal by K), ground (tiles)."""
-        g0 = len(plans)
-        if self.compile and g0 & (g0 - 1):  # pad the batch to a power of two (fewer shapes to compile)
-            pad = torch.full(((1 << g0.bit_length()) - g0,), g0 - 1, device=self.dev)
-            ctx = {k: torch.cat([v, v[pad]]) for k, v in ctx.items()}
-            plans = torch.cat([plans, plans[pad]])
+        n_obj = None
+        if getattr(model, 'arch', 'slots') == 'sparse':  # object budget: the most at the start + 4 for spawns
+            n0 = torch.cat([ctx[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1).max()
+            n_obj = min(48, -(-(int(n0) + 4) // 4) * 4)
+        pd, pg, gain, ovf = self._imagine(model, ctx, plans, n_obj)
+        if n_obj is not None and bool(ovf):  # more objects spawned than the budget: redo exactly with all slots
+            self.overflows += 1
+            pd, pg, gain, ovf = self._imagine(model, ctx, plans, 48)
+        return pd, pg, gain
+
+    def _imagine(self, model, ctx: dict, plans: torch.Tensor, n_obj: int | None):
         g, n_p, k_n = plans.shape
         step = self.step_fn[id(model)]
         s = {k: v.repeat_interleave(n_p, 0) for k, v in ctx.items()}
@@ -258,12 +273,13 @@ class ObjPlanner(Planner):
         move = torch.zeros(g * n_p, 2, device=self.dev)
         alive = torch.ones(g * n_p, device=self.dev)
         dead_by, goal_by, best_x = (torch.zeros(g * n_p, device=self.dev) for _ in range(3))
-        # one autocast region for the whole rollout: the fp16 copies of the weights are made once, not every step
-        with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda'):
+        ovf = torch.zeros((), dtype=torch.bool, device=self.dev)
+        # fp32 weights: one autocast region for the whole rollout (fp16 weight copies made once, not every step)
+        with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda' and not self.half):
             for k in range(k_n):
-                s, move, alive, dead_by, goal_by, best_x = step(s, acts[:, k].contiguous(), sub0, move, tiles0, alive,
-                                                                 dead_by, goal_by, best_x)
-        return dead_by.view(g, n_p)[:g0], goal_by.view(g, n_p)[:g0], best_x.view(g, n_p)[:g0]
+                s, move, alive, dead_by, goal_by, best_x, ovf = step(s, acts[:, k].contiguous(), sub0, move, tiles0,
+                                                                      alive, dead_by, goal_by, best_x, ovf, n_obj)
+        return dead_by.view(g, n_p), goal_by.view(g, n_p), best_x.view(g, n_p), ovf
 
     @torch.inference_mode()
     def value(self, ctx: dict, plans: torch.Tensor, sp=None, prior=None, dc=None):
@@ -325,6 +341,8 @@ def main() -> None:
     p.add_argument('--risk', type=float, default=1.0, help='ensemble: weight of the models\' disagreement')
     p.add_argument('--compile', action='store_true', help='--obj: torch.compile the rollout step (~2x faster '
                    'planning after a few minutes of compiling on the first run; results differ like fp16 noise)')
+    p.add_argument('--fp32', action='store_true', help='--obj: fp32 weights with autocast instead of pure fp16 '
+                   '(the default since 12-08; same statistics, faster)')
     p.add_argument('--gain-cap', type=float, default=0.0, help='--obj: cap on imagined ground (tiles; 0 = none)')
     p.add_argument('--death-cost', type=float, default=20.0)
     p.add_argument('--goal-bonus', type=float, default=5.0)
@@ -349,7 +367,7 @@ def main() -> None:
     dev = 'cuda'
     if a.obj:
         planner = ObjPlanner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
-                             risk=a.risk, gain_cap=a.gain_cap, compile=a.compile)
+                             risk=a.risk, gain_cap=a.gain_cap, compile=a.compile, half=not a.fp32)
     else:
         planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
                           risk=a.risk)
