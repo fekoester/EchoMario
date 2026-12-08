@@ -124,6 +124,8 @@ def main() -> None:
     p.add_argument('--extra', default='', help='more training data (comma-separated dirs of *.npz, e.g. on-policy '
                    'recordings of the planner): always used in full; --max-frames fills up with --data files')
     p.add_argument('--test-plans', type=int, default=8000, help='held-out plans imagined for the test line')
+    p.add_argument('--arch', default='slots', choices=('slots', 'sparse'), help='slots: a token for every object '
+                   'slot (owm1..3); sparse: only present objects + spawn tokens, terrain as a fixed reference')
     p.add_argument('--seed', type=int, default=0, help='weights init, and with --max-frames the data subset')
     p.add_argument('--dev', default='cuda')
     p.add_argument('--init', default='', help='start from these weights (.npz), e.g. to fine-tune with --rollout')
@@ -174,7 +176,7 @@ def main() -> None:
     print(' | '.join(f"{k}: {len(g['tr']['cur'])} transitions, {len(g['plans']['act'])} plans" for k, g in G.items())
           + f' | {gb:.1f} GB on the GPU | loaded in {time.time() - t0:.0f} s', flush=True)
 
-    kw = {'d': a.d, 'layers': a.layers, 'heads': 8}
+    kw = {'d': a.d, 'layers': a.layers, 'heads': 8, **({'arch': a.arch} if a.arch != 'slots' else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))

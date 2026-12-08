@@ -4,7 +4,7 @@
 # world models imagine every plan, P(dead) and ground use mean +- risk * std over the models, and imagined ground is
 # capped (smw_wm_play.py --risk, --gain-cap). Settings chosen by scripts/dev/wm/cautious_check.py (offline, recorded
 # held-out plans). Every config plays the held-out levels with --audit (chosen plans played out in the real game).
-#   scripts/dev/wm/cautious_play.sh "<tag>|<weights,...>|<risk>|<cap>" ...
+#   [PLAY_EXTRA="--compile"] scripts/dev/wm/cautious_play.sh "<tag>|<weights,...>|<risk>|<cap>" ...
 cd "$(dirname "$0")/../../.." || exit 1
 export PYTHONPATH=scripts
 GPU="env -u HSA_OVERRIDE_GFX_VERSION PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True $HOME/venvs/rocm/bin/python -W ignore"
@@ -18,7 +18,7 @@ for cfg in "$@"; do
   IFS='|' read -r tag w risk cap <<< "$cfg"
   log "play $tag: models $w, risk $risk, gain cap $cap"
   $GPU scripts/smw_wm_play.py "$w" --obj --workers 8 --plans 128 --cem 0 --mutations 8 --parts test --audit \
-    --risk "$risk" --gain-cap "$cap" --tag "$tag" > "runs/smw/obj_f0/$tag.log" 2>&1 &
+    --risk "$risk" --gain-cap "$cap" --tag "$tag" $PLAY_EXTRA > "runs/smw/obj_f0/$tag.log" 2>&1 &
   PIDS+=($!)
   LOGS+=("runs/smw/obj_f0/$tag.log")
 done
