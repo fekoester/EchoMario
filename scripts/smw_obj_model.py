@@ -82,22 +82,27 @@ class TerrainLayer(nn.Module):
         self.q, self.kv, self.o = nn.Linear(d, d), nn.Linear(d, 2 * d), nn.Linear(d, d)
         self.mlp = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Dropout(dropout), nn.Linear(4 * d, d))
 
-    def forward(self, x: torch.Tensor, tk: torch.Tensor, tv: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-        """x (B, L, d) object tokens; tk, tv (B, heads, M, d / heads) the terrain's keys / values for this layer
-        (ObjectWorldModel.terrain_kv: all layers in one matrix product); mask (B, 1, 1, L + M) bool: True = may be
-        attended to."""
-        b, n, d = x.shape
+    def forward(self, x: torch.Tensor, tk: torch.Tensor, tv: torch.Tensor, lay: dict) -> torch.Tensor:
+        """x (T, d): the tokens of all rows packed without padding (layout lay: ObjectWorldModel.layout); tk, tv
+        (B, heads, M, d / heads) the terrain's keys / values for this layer (ObjectWorldModel.terrain_kv). Norms,
+        projections and the MLP run on the packed tokens; only attention uses a per-row grid (B, Lmax): q / k / v are
+        scattered into it, attention is masked to the row's valid tokens + its terrain, the result is gathered back."""
+        t, d = x.shape
+        b, n = lay['b'], lay['lmax']
         hd = d // self.heads
         h = self.n1(x)
-        q = self.q(h).view(b, n, self.heads, hd).transpose(1, 2)
-        kv = self.kv(h).view(b, n, 2, self.heads, hd).permute(2, 0, 3, 1, 4)
+        qkv = torch.cat([self.q(h), self.kv(h)], 1)  # (T, 3d)
+        grid = qkv.new_zeros(b * n, 3 * d).index_copy(0, lay['grid'], qkv).view(b, n, 3, self.heads, hd)
+        q, k, v = grid.permute(2, 0, 3, 1, 4)  # each (B, heads, Lmax, hd)
         p_drop = self.dropout if self.training else 0.0
         if self.split:  # no concatenation of keys / values: one softmax over both score blocks
-            att = split_attention(q, kv[0], kv[1], tk, tv, mask[..., :n], p_drop)
+            att = split_attention(q, k, v, tk, tv, lay['mask'], p_drop)
         else:
-            att = F.scaled_dot_product_attention(q, torch.cat([kv[0], tk], 2), torch.cat([kv[1], tv], 2),
-                                                 attn_mask=mask, dropout_p=p_drop)
-        x = x + self.o(att.transpose(1, 2).reshape(b, n, d))
+            mask = torch.cat([lay['mask'], lay['mask'].new_ones(b, 1, 1, tk.shape[2])], -1)
+            att = F.scaled_dot_product_attention(q, torch.cat([k, tk], 2), torch.cat([v, tv], 2), attn_mask=mask,
+                                                 dropout_p=p_drop)
+        att = att.transpose(1, 2).reshape(b * n, d)[lay['grid']]  # back to the packed tokens (T, d)
+        x = x + self.o(att)
         return x + self.mlp(self.n2(x))
 
 
@@ -190,38 +195,63 @@ class ObjectWorldModel(nn.Module):
         kv = kv.permute(2, 3, 0, 4, 1, 5)  # (layers, 2, B, heads, M, hd)
         return kv[:, 0], kv[:, 1]
 
-    def hidden_sparse(self, s: dict, act: torch.Tensor, n_obj: int | None = None):
+    @staticmethod
+    def layout(budget: torch.Tensor, sizes: tuple[int, int] | None = None) -> dict:
+        """Packed token layout for rows with these object budgets (B,): row r has 6 fixed tokens (Mario, button, 4
+        spawn) + budget[r] object tokens. sizes = (total tokens, longest row) if known (no GPU->CPU sync), else read
+        once from the GPU. -> row / position of every packed token, its index in the per-row attention grid."""
+        b, dev = len(budget), budget.device
+        n_tok = budget.long() + 6
+        if sizes is None:
+            sizes = tuple(int(v) for v in torch.stack([n_tok.sum(), n_tok.max()]).tolist())
+        t, lmax = sizes
+        row = torch.repeat_interleave(torch.arange(b, device=dev), n_tok, output_size=t)
+        first = torch.cumsum(n_tok, 0) - n_tok
+        pos = torch.arange(t, device=dev) - first[row]
+        return {'b': b, 'lmax': lmax, 't': t, 'budget': budget.long(), 'row': row, 'pos': pos, 'first': first,
+                'grid': row * lmax + pos}
+
+    def hidden_sparse(self, s: dict, act: torch.Tensor, lay: dict | None = None):
         """Sparse architecture -> (Mario / button hidden (B, d), per-slot hidden (B, 46, d), overflow): present objects
-        from the layers, empty slots from the spawn token of their kind + the slot embedding. n_obj: object budget
-        (token slots for present objects); None = the most in the batch (one GPU->CPU sync). With a fixed budget there
-        is no sync; overflow (bool tensor) says whether some row had more objects than the budget (the caller then
-        redoes the batch with a larger one)."""
+        from the layers, empty slots from the spawn token of their kind + the slot embedding. Tokens are packed without
+        padding (layout(): one row = 6 fixed tokens + its object budget). lay None: each row's budget is its present
+        objects (one GPU->CPU sync); a given lay (planner: fixed per rollout, no sync) may be exceeded by imagined
+        spawns -> overflow (bool tensor), the caller then redoes the rollout with larger budgets."""
         t_m, t_a, t_o, t_t = self.parts(s, act)
-        b = len(act)
+        b, d = len(act), self.d
         pres = torch.cat([s['spr'][..., 0] > 0, s['ext'][..., 0] > 0, s['clu'][..., 0] > 0, s['bnc'][..., 0] > 0], 1)
         n_pres = pres.sum(1)
-        if n_obj is None:
-            n_obj = max(4, -(-int(n_pres.max()) // 4) * 4)  # most objects in the batch, rounded up to 4 (few shapes)
-        overflow = (n_pres > n_obj).any()
-        order = torch.argsort((~pres).to(torch.int8), dim=1, stable=True)[:, :n_obj]  # present slots first
-        valid = torch.gather(pres, 1, order)
-        x = torch.cat([t_m, t_a, self.spawn.weight[None].expand(b, -1, -1).to(t_o.dtype),
-                       torch.gather(t_o, 1, order[..., None].expand(-1, -1, self.d))], 1)
-        mask = torch.cat([torch.ones(b, 6, dtype=torch.bool, device=x.device), valid,
-                          torch.ones(b, t_t.shape[1], dtype=torch.bool, device=x.device)], 1)[:, None, None]
+        if lay is None:
+            lay = self.layout(n_pres)
+        overflow = (n_pres > lay['budget']).any()
+        order = torch.argsort((~pres).to(torch.int8), dim=1, stable=True)  # (B, 46) present slots first
+        row, pos = lay['row'], lay['pos']
+        is_obj = pos >= 6
+        oi = (pos - 6).clamp(0, N_SLOT - 1)
+        slot = order[row, oi]  # (T,) which slot an object token shows
+        valid = ~is_obj | (oi < n_pres[row])  # object positions beyond the row's present objects are padding
+        fixed = torch.cat([t_m, t_a, self.spawn.weight[None].expand(b, -1, -1).to(t_o.dtype)], 1)  # (B, 6, d)
+        x = torch.where(is_obj[:, None], t_o[row, slot], fixed[row, pos.clamp(max=5)])  # (T, d)
+        lay = {**lay, 'mask': x.new_zeros(b * lay['lmax'], dtype=torch.bool).index_copy(0, lay['grid'], valid)
+               .view(b, 1, 1, lay['lmax'])}
         tk, tv = self.terrain_kv(t_t)
         for i, blk in enumerate(self.blocks):
-            x = blk(x, tk[i].to(x.dtype), tv[i].to(x.dtype), mask)
+            x = blk(x, tk[i].to(x.dtype), tv[i].to(x.dtype), lay)
         h = self.ln(x)
-        dec = self.spawn_dec(h[:, 2:6][:, self.slot_kind] + self.slot.weight).to(h.dtype)  # (B, 46, d)
-        h_obj = torch.where(valid[..., None], h[:, 6:], torch.gather(dec, 1, order[..., None].expand(-1, -1, self.d)))
-        return h[:, 0] + h[:, 1], dec.scatter(1, order[..., None].expand(-1, -1, self.d), h_obj), overflow
+        first = lay['first']
+        h_sp = h[first[:, None] + torch.arange(2, 6, device=h.device)]  # (B, 4, d) the spawn tokens
+        dec = self.spawn_dec(h_sp[:, self.slot_kind] + self.slot.weight).to(h.dtype)  # (B, 46, d)
+        # valid object tokens replace their slot's spawn prediction; the rest write into a dummy row (dropped)
+        tgt = torch.where(is_obj & valid, row * N_SLOT + slot, b * N_SLOT)
+        hslot = torch.cat([dec.reshape(b * N_SLOT, d), dec.new_zeros(1, d)]).index_copy(0, tgt, h)[:-1]
+        return h[first] + h[first + 1], hslot.view(b, N_SLOT, d), overflow
 
-    def forward(self, s: dict, act: torch.Tensor, n_obj: int | None = None) -> dict:
-        """-> per-slot predictions (see the module docstring); sparse with a fixed n_obj also 'overflow'."""
+    def forward(self, s: dict, act: torch.Tensor, lay: dict | None = None) -> dict:
+        """-> per-slot predictions (see the module docstring); sparse with a given layout (fixed budgets) also
+        'overflow'."""
         overflow = None
         if self.arch == 'sparse':
-            hm, hslot, overflow = self.hidden_sparse(s, act, n_obj)
+            hm, hslot, overflow = self.hidden_sparse(s, act, lay)
             hs, hsm = hslot[:, :N_SPR], hslot[:, N_SPR:]
         else:
             h = self.ln(self.tf(self.tokens(s, act)))
@@ -232,7 +262,7 @@ class ObjectWorldModel(nn.Module):
                'spr_present': o[..., 0], 'spr_type': o[..., 1:257], 'spr_status': o[..., 257:273],
                'spr_dpos': o[..., 273:275], 'spr_vel': o[..., 275:277], 'spr_facing': o[..., 277],
                'small': self.h_small(hsm)}
-        if n_obj is not None and overflow is not None:
+        if lay is not None and overflow is not None:
             out['overflow'] = overflow
         return out
 

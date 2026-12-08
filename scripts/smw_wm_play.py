@@ -34,6 +34,7 @@ from pathlib import Path
 import numpy as np
 import rocm_fast  # noqa: F401  (before torch: fast attention on RDNA3)
 import torch
+from smw_obj_model import N_SLOT
 from smw_transformer import TemporalTransformer
 from smw_world_model import CTX, PLAN, WorldModel
 
@@ -196,12 +197,12 @@ class Planner:
 
 
 def obj_step(model, s: dict, act: torch.Tensor, sub0, move, tiles0, alive, dead_by, goal_by, best_x, ovf,
-             n_obj: int | None = None):
+             lay: dict | None = None):
     """One imagined decision of a batch of plans: model prediction, death / goal probabilities accumulated, next state,
-    furthest x so far (tiles: ground gained). Sparse models get a fixed object budget n_obj (no GPU->CPU sync); ovf
-    collects whether any row had more objects than that."""
+    furthest x so far (tiles: ground gained). Sparse models get a fixed packed-token layout lay (per-plan object
+    budgets, no GPU->CPU sync); ovf collects whether any plan had more objects than its budget."""
     from smw_obj_model import step_state  # noqa: PLC0415
-    o = model(s, act, n_obj) if n_obj is not None else model(s, act)
+    o = model(s, act, lay) if lay is not None else model(s, act)
     if 'overflow' in o:
         ovf = ovf | o.pop('overflow')
     o = {kk: v.float() for kk, v in o.items()}
@@ -254,17 +255,19 @@ class ObjPlanner(Planner):
     @torch.inference_mode()
     def imagine(self, model, ctx: dict, plans: torch.Tensor):
         """One model: plans (G, P, K) imagined from the objects ctx -> P(dead by K), P(goal by K), ground (tiles)."""
-        n_obj = None
-        if getattr(model, 'arch', 'slots') == 'sparse':  # object budget: the most at the start + 4 for spawns
-            n0 = torch.cat([ctx[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1).max()
-            n_obj = min(48, -(-(int(n0) + 4) // 4) * 4)
-        pd, pg, gain, ovf = self._imagine(model, ctx, plans, n_obj)
-        if n_obj is not None and bool(ovf):  # more objects spawned than the budget: redo exactly with all slots
+        lay = None
+        if getattr(model, 'arch', 'slots') == 'sparse':  # per-plan object budget: present at the start + 2
+            n0 = torch.cat([ctx[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1)
+            lay = model.layout((n0 + 2).clamp(max=N_SLOT).repeat_interleave(plans.shape[1]))
+        pd, pg, gain, ovf = self._imagine(model, ctx, plans, lay)
+        if lay is not None and bool(ovf):  # more objects spawned than a budget: redo exactly with all slots
             self.overflows += 1
-            pd, pg, gain, ovf = self._imagine(model, ctx, plans, 48)
+            n = len(lay['budget'])
+            pd, pg, gain, ovf = self._imagine(model, ctx, plans, model.layout(
+                torch.full((n,), N_SLOT, device=self.dev), (n * (N_SLOT + 6), N_SLOT + 6)))
         return pd, pg, gain
 
-    def _imagine(self, model, ctx: dict, plans: torch.Tensor, n_obj: int | None):
+    def _imagine(self, model, ctx: dict, plans: torch.Tensor, lay: dict | None):
         g, n_p, k_n = plans.shape
         step = self.step_fn[id(model)]
         s = {k: v.repeat_interleave(n_p, 0) for k, v in ctx.items()}
@@ -278,7 +281,7 @@ class ObjPlanner(Planner):
         with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda' and not self.half):
             for k in range(k_n):
                 s, move, alive, dead_by, goal_by, best_x, ovf = step(s, acts[:, k].contiguous(), sub0, move, tiles0,
-                                                                      alive, dead_by, goal_by, best_x, ovf, n_obj)
+                                                                      alive, dead_by, goal_by, best_x, ovf, lay)
         return dead_by.view(g, n_p), goal_by.view(g, n_p), best_x.view(g, n_p), ovf
 
     @torch.inference_mode()
