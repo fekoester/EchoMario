@@ -250,7 +250,8 @@ Imagining 128 plans x 30 decisions per episode, one model, clean GPU (RX 7800 XT
 | original (slot model, math attention, casts every step) | 511 | 566 | |
 | slot model + flash attention + pure fp16 | 244 | 203 | 190 |
 | sparse model, packed tokens, eager | 210 | 78 | 80 |
-| **sparse, packed, `torch.compile`** | **69** | **54** | **58** |
+| sparse, packed, `torch.compile` | 69 | 54 | 58 |
+| **+ own Triton attention kernel, terrain once per distinct view** | **68** | **33.6** | **35.7** |
 
 - Flash attention: PyTorch on ROCm used the math fallback for RDNA3 (60% of GPU time); `scripts/rocm_fast.py` sets
   `TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1` before torch is imported. Statistically identical (40k held-out plans).
@@ -262,9 +263,14 @@ Imagining 128 plans x 30 decisions per episode, one model, clean GPU (RX 7800 XT
   fixed per rollout (no GPU->CPU sync per step); a rollout whose imagined spawns overflow is redone exactly.
 - `--compile`: `torch.compile` of one rollout step (dynamic shapes; compiled kernels cached on disk).
 - Tried and dropped: HIP graph capture (segfaults), prefix sharing of plans (13%), split attention (slower compiled).
-- Remaining at 32 episodes: terrain keys/values 31% (12% product, 19% concatenation per layer), token matmuls 25%,
-  index/gather 11%, attention 9%. Next: own attention kernel over object + terrain keys without concatenation, terrain
-  computed once per distinct view (about 60 of 128 plans).
+- Own attention kernel (`scripts/obj_attn_kernel.py`, Triton, planner only): one program per (plan, head) reads
+  queries/keys/values straight from the packed tokens and the terrain keys/values of the plan's view by index; one
+  fp32 softmax over both. Terrain views deduplicated by a 64-bit hash of the tiles (from 512 plans per batch; ~220
+  distinct views among 1024 plans after 6 imagined steps). A plan's heads run adjacently (1.57 -> 0.86 ms per call).
+  Custom op, so torch.compile keeps it opaque. Used from 256 plans per batch. Statistics on 42k held-out plans
+  unchanged (Brier@30 0.2710 fp32 reference, 0.2720 compiled + kernel).
+- Now at 32 episodes: token matrix products ~50% of GPU time (real work), gathers 13%, the kernel 13%. Further gains
+  need fewer tokens (e.g. Mario + button as one token, one spawn token instead of 4, smaller object budget margin).
 
 Sparse vs slot model on all held-out plans (same seed / data / epochs as owm2; trains 6.4-6.9k transitions/s vs 2.4k):
 
