@@ -149,21 +149,27 @@ class TerrainLayer(nn.Module):
 
 class ObjectWorldModel(nn.Module):
     def __init__(self, d: int = 256, layers: int = 6, heads: int = 8, width: int = 32, dropout: float = 0.0,
-                 arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False):
+                 arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False, frame_input: bool = False,
+                 spr_misc: bool = False):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
-        B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0"."""
+        B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
+        counter $14 (state key 'frame', 8 bits; many sprites act on its phase; +8 per decision in rollouts).
+        spr_misc: the 22 extra per-sprite RAM tables (state key 'smisc' (B, 12, 22), bits; held in rollouts)."""
         super().__init__()
         self.d, self.arch, self.prev_act, self.timer_vals = d, arch, prev_act, timer_vals
+        self.frame_input, self.spr_misc = frame_input, spr_misc
         nf = 32  # fourier features of a position
         self.kind = nn.Embedding(7, d)  # mario, action, sprite, extended, cluster, bounce, terrain
         self.mario = nn.Linear(MARIO_DIM, d)
         self.act = nn.Embedding(N_ACT, d)
         if prev_act:
             self.prev = nn.Embedding(N_ACT + 1, d)  # previous button, N_ACT = unknown (a plan's first decision in data)
+        if frame_input:
+            self.frame_lin = nn.Linear(8, d)  # bits of the frame counter, added to the button token
         self.spr_type, self.spr_status, self.spr_state = nn.Embedding(256, d), nn.Embedding(16, d), nn.Embedding(256, d)
         self.spr_slot = nn.Embedding(N_SPR, d)
-        self.spr_lin = nn.Linear(nf + 4 + 48 + 8 + 3 + 1 + 3 * timer_vals, d)  # pos, speeds+facing+present,
+        self.spr_lin = nn.Linear(nf + 4 + 48 + 8 + 3 + 1 + 3 * timer_vals + 22 * 8 * spr_misc, d)  # pos, speeds+facing+present,
         #                                                                         tweakers, blocked, timers, state
         self.ext_type, self.clu_type, self.bnc_type = nn.Embedding(32, d), nn.Embedding(16, d), nn.Embedding(16, d)
         self.small_lin = nn.Linear(nf + 3, d)  # pos, speeds, present
@@ -214,6 +220,8 @@ class ObjectWorldModel(nn.Module):
         if self.prev_act:
             prev = s['prev'] if 'prev' in s else torch.full_like(act, N_ACT)
             t_a = t_a + self.prev(prev)
+        if self.frame_input:
+            t_a = t_a + self.frame_lin(bits(s['frame']).to(wdt))
         t_a = t_a[:, None]
         sp = s['spr']
         pres = sp[..., 0].to(wdt)
@@ -221,7 +229,8 @@ class ObjectWorldModel(nn.Module):
         cont = torch.cat([fourier(pos), sp[..., 5:6].float() / 48, sp[..., 6:7].float() / 64, (sp[..., 7:8] & 1).float(),
                           pres[..., None], bits(sp[..., 8:14]).flatten(-2), bits(sp[..., 14]),
                           (sp[..., 16:19] > 0).float(), (sp[..., 15:16] > 0).float(),
-                          *([sp[..., 16:19].float() / 255] if self.timer_vals else [])], -1).to(wdt)
+                          *([sp[..., 16:19].float() / 255] if self.timer_vals else []),
+                          *([bits(s['smisc']).flatten(-2)] if self.spr_misc else [])], -1).to(wdt)
         t_s = (self.spr_lin(cont) + self.spr_type(sp[..., 1].clamp(0, 255)) + self.spr_status(sp[..., 2].clamp(0, 15))
                + self.spr_state(sp[..., 15].clamp(0, 255)) + self.spr_slot.weight + k[2])
         t_s = t_s * pres[..., None] + (self.spr_slot.weight + k[2]) * (1 - pres[..., None])  # empty slot: slot + kind
@@ -406,4 +415,8 @@ def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles
         nxt['prev'] = act
     elif 'prev' in s:
         nxt['prev'] = s['prev']
+    if 'frame' in s:  # one decision = 8 frames
+        nxt['frame'] = torch.remainder(s['frame'] + 8, 256)
+    if 'smisc' in s:  # not predicted: held, cleared for slots that are empty now
+        nxt['smisc'] = s['smisc'] * pres[..., None].long()
     return nxt, mv

@@ -118,7 +118,7 @@ def wide_tiles(f: Path, z, uniq: np.ndarray, root_obj: np.ndarray, ok_b: np.ndar
     return w
 
 
-def load(files: list[Path], dev: str, threads: int, wide: bool = False) -> dict:
+def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bool = False) -> dict:
     """All object frames on the GPU plus a transition table. Frames: mario (N, 24) fp16, spr (N, 12, 20), ext, clu,
     bnc as Packed (int16 positions + uint8 rest; indexing gives int16); tiles only of branch starts (R, 22, 28) int16,
     with wide the stitched maps (R, WIDE_ROWS, WIDE_COLS) instead."""
@@ -129,6 +129,11 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False) -> dict:
         if 'obj_tgt' not in z.files:
             return None
         out = {'mario': z['obj_mario']}
+        if misc:  # extra RAM fields (recordings since 2026-12-10): frame counter $14, the 22 sprite tables
+            if 'obj_misc' not in z.files:
+                return None
+            out['frame'] = (z['obj_misc'][:, 3].astype(np.int64) & 0xFF).astype(np.uint8)
+            out['smisc'] = z['obj_sprites_misc']
         for k, src in (('spr', 'obj_sprites'), ('ext', 'obj_extended'), ('clu', 'obj_cluster'), ('bnc', 'obj_bounce')):
             out[k + '_p'], out[k + '_b'] = pack(z[src], k)
         root_obj = z['frame_obj'][z['ctx'][:, -1]]  # (Nb,) object frame of each branch's start
@@ -183,7 +188,8 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False) -> dict:
                 i += len(a)
             out[k] = x
         return out
-    g = cat([{k: z.pop(k) for k in ('mario', 'tiles', *(o + s for o in PACK for s in ('_p', '_b')))} for z in parts])
+    g = cat([{k: z.pop(k) for k in ('mario', 'tiles', *(o + s for o in PACK for s in ('_p', '_b')),
+                                    *(('frame', 'smisc') if misc else ()))} for z in parts])
     for o, (lo, signed) in PACK.items():
         g[o] = Packed(g.pop(o + '_p'), g.pop(o + '_b'), lo, signed)
     g['tr'] = cat([z.pop('tr') for z in parts])
@@ -198,7 +204,8 @@ def state(g: dict, cur: torch.Tensor, root: torch.Tensor, sub0: torch.Tensor, mo
     dr = torch.div(tot[:, 1], 16, rounding_mode='floor').long()
     return {'mario': g['mario'][cur].float(), 'spr': g['spr'][cur].long(), 'ext': g['ext'][cur].long(),
             'clu': g['clu'][cur].long(), 'bnc': g['bnc'][cur].long(),
-            'tiles': shift_tiles(g['tiles'][root].long(), dr, dc), **({} if prev is None else {'prev': prev.long()})}
+            'tiles': shift_tiles(g['tiles'][root].long(), dr, dc), **({} if prev is None else {'prev': prev.long()}),
+            **({'frame': g['frame'][cur].long(), 'smisc': g['smisc'][cur].long()} if 'frame' in g else {})}
 
 
 def main() -> None:
@@ -231,6 +238,11 @@ def main() -> None:
     p.add_argument('--prev-act', action='store_true', help='the previous decision\'s button as input (fresh B press '
                    'starts a jump)')
     p.add_argument('--timer-vals', action='store_true', help='sprite timers as values, not only > 0')
+    p.add_argument('--frame-input', action='store_true', help='the frame counter $14 as input (recordings with the '
+                   'extra RAM fields only)')
+    p.add_argument('--spr-misc', action='store_true', help='the 22 extra sprite RAM tables as input (same data)')
+    p.add_argument('--misc-data', action='store_true', help='load the extra RAM fields (needed by --frame-input / '
+                   '--spr-misc; skips files without them), also for a baseline on the same files')
     p.add_argument('--wide-terrain', action='store_true', help='terrain of a branch start stitched from all its '
                    'recorded frames (32 x 72 tiles around Mario instead of the 22 x 28 window): no unknown tiles ahead')
     p.add_argument('--w-move', type=float, default=1.0, help='weight of Mario\'s movement loss (drift: precise '
@@ -291,7 +303,9 @@ def main() -> None:
     if a.eval:
         sets = {'test': sets['test']}
     assert not (a.train_on_cpu and a.rollout), '--rollout needs the training set on the GPU'
-    G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain) for k, v in sets.items() if v}
+    misc = a.misc_data or a.frame_input or a.spr_misc
+    G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain, misc)
+         for k, v in sets.items() if v}
 
     def nbytes(gs):
         return sum(t.nbytes() if isinstance(t, Packed) else t.numel() * t.element_size()
@@ -303,7 +317,8 @@ def main() -> None:
           + f' | loaded in {time.time() - t0:.0f} s', flush=True)
 
     kw = {'d': a.d, 'layers': a.layers, 'heads': 8, **({'arch': a.arch} if a.arch != 'slots' else {}),
-          **({'prev_act': True} if a.prev_act else {}), **({'timer_vals': True} if a.timer_vals else {})}
+          **({'prev_act': True} if a.prev_act else {}), **({'timer_vals': True} if a.timer_vals else {}),
+          **({'frame_input': True} if a.frame_input else {}), **({'spr_misc': True} if a.spr_misc else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
@@ -328,7 +343,7 @@ def main() -> None:
         (cur = 0..B-1, nxt = B..2B-1, root = 0..B-1) and copied to the GPU as a small stand-alone data dict."""
         t = {k: v[idx] for k, v in g['tr'].items()}
         fr = torch.cat([t['cur'], t['nxt']])
-        gb = {k: g[k][fr] for k in ('mario', 'spr', 'ext', 'clu', 'bnc')}
+        gb = {k: g[k][fr] for k in ('mario', 'spr', 'ext', 'clu', 'bnc', 'frame', 'smisc') if k in g}
         gb['tiles'] = g['tiles'][t['root']]
         b = len(idx)
         t['cur'], t['nxt'], t['root'] = torch.arange(b), torch.arange(b, 2 * b), torch.arange(b)
@@ -460,7 +475,8 @@ def main() -> None:
             tiles0 = g['tiles'][root_t].long()
             s = {'mario': g['mario'][root_f].float(), 'spr': g['spr'][root_f].long(), 'ext': g['ext'][root_f].long(),
                  'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device=dev), z0),  # the start window (also from a wide map)
-                 'prev': torch.full((len(ix),), 10, dtype=torch.long, device=dev)}  # before the branch: unknown
+                 'prev': torch.full((len(ix),), 10, dtype=torch.long, device=dev),  # before the branch: unknown
+                 **({'frame': g['frame'][root_f].long(), 'smisc': g['smisc'][root_f].long()} if 'frame' in g else {})}
             sub0 = s['mario'][:, 2:4] * 16
             move = torch.zeros(len(ix), 2, device=dev)
             alive = torch.ones(len(ix), device=dev)  # P(still playing: neither dead nor at a goal / door)
