@@ -293,6 +293,39 @@ Sparse vs slot model on all held-out plans (same seed / data / epochs as owm2; t
 The object model plays best of all world models so far without any prior, although its offline Brier@30 was worse
 than the grid model's: offline averages again do not predict play.
 
+### Imagination drift and missing inputs (2026-12-09/10): ospA, ospB
+
+**Drift** (`scripts/dev/wm/arch_diag.py`): one step is accurate (~2 px), but imagined rollouts drift: osp1's Mario was
+33 px off after 8 decisions (~1 s) and 106 px after 30, mostly vertically, with heavy tails (median 6 px after 4
+decisions, worst 10% 45 px). Sparse and slot models are equal on every one-step split. What reduced it:
+
+| Change | Effect |
+|---|---|
+| Mario's in-tile position from his summed movement in rollouts (`SNAP_SUB`, no retraining) | osp1 drift @30 119 -> 106 px; planner check Brier@30 0.275 -> 0.269, picked plan dies 46.4 -> 45.5% |
+| Mario movement / state losses x10 (`--w-move 10 --w-mcont 10`; a 2 px error cost ~0.002 before) | median Mario drift @8 -1/3 (quick runs, 2 seeds); sprite weights x10 worse |
+| All 15.9M training transitions instead of 8.6M (compact frames: int16 positions + uint8, -35% memory, on the GPU) | ospA (with x10): median drift @8 15.6 -> 4.8 px, @30 66 -> 36; Brier@8/30 0.122/0.279 -> 0.105/0.255 |
+| Previous button as input (`--prev-act`): a jump needs a fresh B press (on the ground with B: 99.2% jump after a decision without B, 4.4% after one with B) | ospB: picked plan dies 42.4 -> 39.4% (full held-out), median drift @8 4.8 -> 3.7 px |
+| 2 more epochs on the same data (ospA2) | nothing (converged) |
+| Wide terrain (`--wide-terrain`: 32 x 72 maps stitched from all recorded frames of a branch, 99.98% consistent; RAM read in play) | training on it: no gain in quick runs; at inference it helps a little (drift @30 -3%) |
+
+**Input audits** (held-out / train recordings, no model): `input_audit.py` (previous button, terrain window: tiles near
+Mario unknown in 27% of plans after 30 decisions, despawns at a fixed distance behind Mario, timers only `> 0`),
+`determinism_audit.py` (Mario's movement is determined by the inputs: identical inputs differ > 2 px in 0.6% of
+cases), `sprite_determinism.py` / `sprite_misc_pairs.py` (sprites are not: 18% of identical recorded sprite states
+move differently; the frame counter $14 and some per-sprite RAM tables explain about a quarter of it; recorded since
+2026-12-10 in `sprites_misc` / `misc`, inputs `--frame-input` / `--spr-misc`). `drift_breakdown.py`: the worst 10%
+of rollouts come from sprites near Mario (60% of the tail), Mario leaving the start window (25%), water (median 28 px:
+a systematic +0.56 px per decision bias while swimming) and climbing (rare, 120 px).
+
+**Play** (held-out, 32 levels, planner passes the previous button, wide RAM terrain, compiled, gain cap 27):
+
+| Planner | Runs | Mean | vs owm1 (paired) |
+|---|---|---|---|
+| owm1 | 0.253 / 0.265 / 0.276 | 0.265 | |
+| slot ensemble owm1-3, risk 1 | 0.331 / 0.342 | 0.337 | +0.072 (se 0.034) |
+| **ospB alone** | 0.342 / 0.372 | **0.357** | +0.092 (se 0.037), better on 17 / worse on 7 |
+| **ospA + ospB, risk 1** | 0.366 | **0.366** | +0.101 (se 0.046); goal 6.2%, chosen plans die 38% |
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
