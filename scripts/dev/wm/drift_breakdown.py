@@ -37,10 +37,11 @@ def main() -> None:
     p.add_argument('--k', type=int, default=8)
     p.add_argument('--plans', type=int, default=20000)
     p.add_argument('--wide', action='store_true')
+    p.add_argument('--lflags', action='store_true', help='load the level flags (models with --level-flags)')
     a = p.parse_args()
     files = sorted(Path(a.data).glob('*.npz'))
     files = sorted(np.random.default_rng(0).choice(files, min(a.files, len(files)), replace=False).tolist())
-    g = load(files, 'cuda', 8, a.wide)
+    g = load(files, 'cuda', 8, a.wide, False, a.lflags)
     m = load_model(a.weights)
     pl, tr = g['plans'], g['tr']
     plan_tr = torch.full((len(pl['act']), PLAN + 1), -1, dtype=torch.long, device='cuda')
@@ -60,7 +61,8 @@ def main() -> None:
         s = {'mario': g['mario'][rf].float(), 'spr': g['spr'][rf].long(), 'ext': g['ext'][rf].long(),
              'clu': g['clu'][rf].long(), 'bnc': g['bnc'][rf].long(),
              'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device='cuda'), z0),
-             'prev': torch.full((len(ix),), 10, dtype=torch.long, device='cuda')}
+             'prev': torch.full((len(ix),), 10, dtype=torch.long, device='cuda'),
+             **({'lflags': g['lflags'][rf].float()} if 'lflags' in g else {})}
         start = {k: v.clone() for k, v in s.items()}
         sub0 = s['mario'][:, 2:4] * 16
         move = torch.zeros(len(ix), 2, device='cuda')

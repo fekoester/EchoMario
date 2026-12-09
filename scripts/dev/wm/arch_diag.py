@@ -97,7 +97,8 @@ def rollout(model, g, n_plans=4000, seed=0):
         s = {'mario': g['mario'][rf].float(), 'spr': g['spr'][rf].long(), 'ext': g['ext'][rf].long(),
              'clu': g['clu'][rf].long(), 'bnc': g['bnc'][rf].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device='cuda'), z0),  # the start window (also from a wide map)
              'prev': torch.full((len(ix),), 10, dtype=torch.long, device='cuda'),
-             **({'frame': g['frame'][rf].long(), 'smisc': g['smisc'][rf].long()} if 'frame' in g else {})}
+             **({'frame': g['frame'][rf].long(), 'smisc': g['smisc'][rf].long()} if 'frame' in g else {}),
+             **({'lflags': g['lflags'][rf].float()} if 'lflags' in g else {})}
         sub0 = s['mario'][:, 2:4] * 16
         move = torch.zeros(len(ix), 2, device='cuda')
         for k in range(PLAN):
@@ -137,6 +138,7 @@ def main() -> None:
     p.add_argument('--files', type=int, default=60)
     p.add_argument('--misc', action='store_true', help='data with the extra RAM fields (models with --frame-input / '
                    '--spr-misc)')
+    p.add_argument('--lflags', action='store_true', help='load the level flags (models with --level-flags)')
     p.add_argument('--wide', action='store_true', help='rollouts on the stitched wide terrain maps (--wide-terrain)')
     p.add_argument('--no-snap', action='store_true', help='rollouts: Mario\'s in-tile position as the model predicts '
                    'it (before 2026-12-09) instead of from his summed movement (smw_obj_model.SNAP_SUB)')
@@ -144,7 +146,7 @@ def main() -> None:
     smw_obj_model.SNAP_SUB = not a.no_snap
     files = sorted(Path(a.data).glob('*.npz'))
     files = sorted(np.random.default_rng(0).choice(files, min(a.files, len(files)), replace=False).tolist())
-    g = load(files, 'cuda', 8, a.wide, a.misc)
+    g = load(files, 'cuda', 8, a.wide, a.misc, a.lflags)
     print(f"{len(files)} test files, {len(g['tr']['cur'])} transitions, {len(g['plans']['act'])} plans", flush=True)
     one, roll = {}, {}
     for w in a.weights:

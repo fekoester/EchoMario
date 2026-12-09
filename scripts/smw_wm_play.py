@@ -259,6 +259,8 @@ class ObjPlanner(Planner):
                 out['frame'] = st('misc', np.int64)[:, 3] & 0xFF
             if any(getattr(m, 'spr_misc', False) for m in self.omodels):
                 out['smisc'] = st('sprites_misc', np.int64)
+        if any(getattr(m, 'level_flags', False) for m in self.omodels):
+            out['lflags'] = st('flags', np.float32)
         return out
 
     @torch.inference_mode()

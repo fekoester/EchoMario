@@ -150,15 +150,16 @@ class TerrainLayer(nn.Module):
 class ObjectWorldModel(nn.Module):
     def __init__(self, d: int = 256, layers: int = 6, heads: int = 8, width: int = 32, dropout: float = 0.0,
                  arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False, frame_input: bool = False,
-                 spr_misc: bool = False):
+                 spr_misc: bool = False, level_flags: bool = False):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
         B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
         counter $14 (state key 'frame', 8 bits; many sprites act on its phase; +8 per decision in rollouts).
-        spr_misc: the 22 extra per-sprite RAM tables (state key 'smisc' (B, 12, 22), bits; held in rollouts)."""
+        spr_misc: the 22 extra per-sprite RAM tables (state key 'smisc' (B, 12, 22), bits; held in rollouts).
+        level_flags: the level-wide flags (state key 'lflags' (B, 2): water level, interactive layer 2)."""
         super().__init__()
         self.d, self.arch, self.prev_act, self.timer_vals = d, arch, prev_act, timer_vals
-        self.frame_input, self.spr_misc = frame_input, spr_misc
+        self.frame_input, self.spr_misc, self.level_flags = frame_input, spr_misc, level_flags
         nf = 32  # fourier features of a position
         self.kind = nn.Embedding(7, d)  # mario, action, sprite, extended, cluster, bounce, terrain
         self.mario = nn.Linear(MARIO_DIM, d)
@@ -167,6 +168,8 @@ class ObjectWorldModel(nn.Module):
             self.prev = nn.Embedding(N_ACT + 1, d)  # previous button, N_ACT = unknown (a plan's first decision in data)
         if frame_input:
             self.frame_lin = nn.Linear(8, d)  # bits of the frame counter, added to the button token
+        if level_flags:
+            self.lflag_lin = nn.Linear(2, d)  # water level / layer 2, added to the Mario token
         self.spr_type, self.spr_status, self.spr_state = nn.Embedding(256, d), nn.Embedding(16, d), nn.Embedding(256, d)
         self.spr_slot = nn.Embedding(N_SPR, d)
         self.spr_lin = nn.Linear(nf + 4 + 48 + 8 + 3 + 1 + 3 * timer_vals + 22 * 8 * spr_misc, d)  # pos, speeds+facing+present,
@@ -215,7 +218,10 @@ class ObjectWorldModel(nn.Module):
         act (B,) long -> Mario token (B, 1, d), button token (B, 1, d), slot tokens (B, 46, d), terrain (B, 42, d)."""
         k = self.kind.weight
         wdt = k.dtype  # fp32 (training, autocast) or fp16 (planner): features are computed in fp32, then cast
-        t_m = (self.mario(s['mario'].to(wdt)) + k[0])[:, None]
+        t_m = self.mario(s['mario'].to(wdt)) + k[0]
+        if self.level_flags:
+            t_m = t_m + self.lflag_lin(s['lflags'].to(wdt))
+        t_m = t_m[:, None]
         t_a = self.act(act) + k[1]
         if self.prev_act:
             prev = s['prev'] if 'prev' in s else torch.full_like(act, N_ACT)
@@ -417,6 +423,8 @@ def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles
         nxt['prev'] = s['prev']
     if 'frame' in s:  # one decision = 8 frames
         nxt['frame'] = torch.remainder(s['frame'] + 8, 256)
+    if 'lflags' in s:  # level-wide: constant
+        nxt['lflags'] = s['lflags']
     if 'smisc' in s:  # not predicted: held, cleared for slots that are empty now
         nxt['smisc'] = s['smisc'] * pres[..., None].long()
     return nxt, mv
