@@ -42,6 +42,12 @@ def _s8(v) -> int:
 
 
 WIDE_ROWS, WIDE_COLS, WIDE_R0, WIDE_C0 = 32, 72, 18, 24  # = smw_obj_model's: the wide terrain map around Mario
+# Per-sprite RAM tables not in 'sprites' (2026-12-10: recorded sprites move differently from identical recorded states;
+# these hold the game's misc behaviour counters / phases, sub-pixels, slope and off-screen state): 'sprites_misc'
+SPR_MISC = (0x1504, 0x1510, 0x151C, 0x1528, 0x1534, 0x1564, 0x1570, 0x1594, 0x15AC, 0x15B8, 0x15D0, 0x1602, 0x160E,
+            0x1626, 0x163E, 0x187B, 0x1FD6, 0x1FE2, 0x14EC, 0x14F8, 0x15A0, 0x15C4)
+# Global state: Mario's x / y sub-pixels, the frame counters ($13, $14), the RNG bytes, the camera relative to Mario
+MISC_FIELDS = ('mario_subx', 'mario_suby', 'frame13', 'frame14', 'rng0', 'rng1', 'cam_dx', 'cam_dy')
 
 
 def _window(env, w: np.ndarray, mx: int, my: int, rows: int, cols: int, rows_above: int, cols_behind: int) -> np.ndarray:
@@ -112,4 +118,7 @@ def extract(env, w: np.ndarray | None = None, wide: bool = False) -> dict:
            'flags': np.array([int(w[0x85]) > 0, layer2], np.uint8)}
     if wide:
         out['tiles_wide'] = _window(env, w, mx, my, WIDE_ROWS, WIDE_COLS, WIDE_R0, WIDE_C0)
+    out['sprites_misc'] = np.stack([w[a:a + N_SPR] for a in SPR_MISC], 1).astype(np.uint8)  # (12, len(SPR_MISC))
+    out['misc'] = np.array([w[0x13DA], w[0x13DC], w[0x13], w[0x14], w[0x148D], w[0x148E],
+                            _u16(w, 0x1462, 0x1463) - mx, _u16(w, 0x1464, 0x1465) - my], np.int16)
     return out
