@@ -121,7 +121,7 @@ def wide_tiles(f: Path, z, uniq: np.ndarray, root_obj: np.ndarray, ok_b: np.ndar
 
 
 def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bool = False,
-         lflags: bool = False) -> dict:
+         lflags: bool = False, smisc: bool = True) -> dict:
     """All object frames on the GPU plus a transition table. Frames: mario (N, 24) fp16, spr (N, 12, 20), ext, clu,
     bnc as Packed (int16 positions + uint8 rest; indexing gives int16); tiles only of branch starts (R, 22, 28) int16,
     with wide the stitched maps (R, WIDE_ROWS, WIDE_COLS) instead."""
@@ -143,7 +143,8 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
             if 'obj_misc' not in z.files:
                 return None
             out['frame'] = (z['obj_misc'][:, 3].astype(np.int64) & 0xFF).astype(np.uint8)
-            out['smisc'] = z['obj_sprites_misc']
+            if smisc:  # the 22 sprite tables: 264 bytes per frame, only for --spr-misc
+                out['smisc'] = z['obj_sprites_misc']
         for k, src in (('spr', 'obj_sprites'), ('ext', 'obj_extended'), ('clu', 'obj_cluster'), ('bnc', 'obj_bounce')):
             out[k + '_p'], out[k + '_b'] = pack(z[src], k)
         root_obj = z['frame_obj'][z['ctx'][:, -1]]  # (Nb,) object frame of each branch's start
@@ -205,7 +206,8 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
             out[k] = x
         return out
     g = cat([{k: z.pop(k) for k in ('mario', 'tiles', *(o + s for o in PACK for s in ('_p', '_b')),
-                                    *(('frame', 'smisc') if misc else ()), *(('lflags',) if lflags else ()))}
+                                    *(('frame',) if misc else ()), *(('smisc',) if misc and smisc else ()),
+                                    *(('lflags',) if lflags else ()))}
              for z in parts])
     for o, (lo, signed) in PACK.items():
         g[o] = Packed(g.pop(o + '_p'), g.pop(o + '_b'), lo, signed)
@@ -222,7 +224,8 @@ def state(g: dict, cur: torch.Tensor, root: torch.Tensor, sub0: torch.Tensor, mo
     return {'mario': g['mario'][cur].float(), 'spr': g['spr'][cur].long(), 'ext': g['ext'][cur].long(),
             'clu': g['clu'][cur].long(), 'bnc': g['bnc'][cur].long(),
             'tiles': shift_tiles(g['tiles'][root].long(), dr, dc), **({} if prev is None else {'prev': prev.long()}),
-            **({'frame': g['frame'][cur].long(), 'smisc': g['smisc'][cur].long()} if 'frame' in g else {}),
+            **({'frame': g['frame'][cur].long()} if 'frame' in g else {}),
+            **({'smisc': g['smisc'][cur].long()} if 'smisc' in g else {}),
             **({'lflags': g['lflags'][cur].float()} if 'lflags' in g else {})}
 
 
@@ -323,7 +326,8 @@ def main() -> None:
         sets = {'test': sets['test']}
     assert not (a.train_on_cpu and a.rollout), '--rollout needs the training set on the GPU'
     misc = a.misc_data or a.frame_input or a.spr_misc
-    G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain, misc, a.level_flags)
+    G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain, misc, a.level_flags,
+                 a.spr_misc)
          for k, v in sets.items() if v}
 
     def nbytes(gs):
@@ -496,7 +500,8 @@ def main() -> None:
             s = {'mario': g['mario'][root_f].float(), 'spr': g['spr'][root_f].long(), 'ext': g['ext'][root_f].long(),
                  'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device=dev), z0),  # the start window (also from a wide map)
                  'prev': torch.full((len(ix),), 10, dtype=torch.long, device=dev),  # before the branch: unknown
-                 **({'frame': g['frame'][root_f].long(), 'smisc': g['smisc'][root_f].long()} if 'frame' in g else {}),
+                 **({'frame': g['frame'][root_f].long()} if 'frame' in g else {}),
+                 **({'smisc': g['smisc'][root_f].long()} if 'smisc' in g else {}),
                  **({'lflags': g['lflags'][root_f].float()} if 'lflags' in g else {})}
             sub0 = s['mario'][:, 2:4] * 16
             move = torch.zeros(len(ix), 2, device=dev)

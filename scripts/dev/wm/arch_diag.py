@@ -97,7 +97,8 @@ def rollout(model, g, n_plans=4000, seed=0):
         s = {'mario': g['mario'][rf].float(), 'spr': g['spr'][rf].long(), 'ext': g['ext'][rf].long(),
              'clu': g['clu'][rf].long(), 'bnc': g['bnc'][rf].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device='cuda'), z0),  # the start window (also from a wide map)
              'prev': torch.full((len(ix),), 10, dtype=torch.long, device='cuda'),
-             **({'frame': g['frame'][rf].long(), 'smisc': g['smisc'][rf].long()} if 'frame' in g else {}),
+             **({'frame': g['frame'][rf].long()} if 'frame' in g else {}),
+             **({'smisc': g['smisc'][rf].long()} if 'smisc' in g else {}),
              **({'lflags': g['lflags'][rf].float()} if 'lflags' in g else {})}
         sub0 = s['mario'][:, 2:4] * 16
         move = torch.zeros(len(ix), 2, device='cuda')
