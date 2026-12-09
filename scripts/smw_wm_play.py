@@ -209,7 +209,7 @@ def obj_step(model, s: dict, act: torch.Tensor, sub0, move, tiles0, alive, dead_
     pr = o['status'].softmax(-1)
     dead_by, goal_by = dead_by + alive * pr[:, 1], goal_by + alive * pr[:, 2]
     alive = alive * pr[:, 0]
-    s, move = step_state(s, o, sub0, move, tiles0)
+    s, move = step_state(s, o, sub0, move, tiles0, act)
     return s, move, alive, dead_by, goal_by, torch.maximum(best_x, move[:, 0] / 16), ovf
 
 
@@ -309,6 +309,9 @@ class ObjPlanner(Planner):
     @torch.inference_mode()
     def plan(self, ctx: dict, prev: torch.Tensor, sp=None, prior=None, dc=None):
         g = len(prev)
+        # the button pressed in the last decision (the previous best plan's first; idle at the episode start): models
+        # with prev_act need it, a fresh B press starts a jump
+        ctx = {**ctx, 'prev': prev[:, 0].long()}
         shifted = torch.cat([prev[:, 1:], prev[:, -1:]], 1)[:, None]
         const = torch.arange(N_ACT, device=self.dev)[None, :, None].expand(g, N_ACT, PLAN)
         cand = torch.cat([shifted, self.mutate(shifted.expand(g, self.n_mut, PLAN)), const,

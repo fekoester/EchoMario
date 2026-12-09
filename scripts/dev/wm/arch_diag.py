@@ -45,7 +45,7 @@ def onestep(model, g, n=60000, seed=0):
     for c in range(0, len(idx), 2048):
         i = idx[c:c + 2048]
         t = {k: v[i] for k, v in g['tr'].items()}
-        s = state(g, t['cur'], t['root'], t['sub0'], t['move'])
+        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'])
         with torch.autocast('cuda', dtype=torch.float16):
             o = model(s, t['act'].long())
         o = {k: v.float() for k, v in o.items()}
@@ -95,14 +95,15 @@ def rollout(model, g, n_plans=4000, seed=0):
         tiles0 = g['tiles'][pl['root_t'][ix]].long()
         rf = pl['root_f'][ix]
         s = {'mario': g['mario'][rf].float(), 'spr': g['spr'][rf].long(), 'ext': g['ext'][rf].long(),
-             'clu': g['clu'][rf].long(), 'bnc': g['bnc'][rf].long(), 'tiles': tiles0}
+             'clu': g['clu'][rf].long(), 'bnc': g['bnc'][rf].long(), 'tiles': tiles0,
+             'prev': torch.full((len(ix),), 10, dtype=torch.long, device='cuda')}
         sub0 = s['mario'][:, 2:4] * 16
         move = torch.zeros(len(ix), 2, device='cuda')
         for k in range(PLAN):
             with torch.autocast('cuda', dtype=torch.float16):
                 o = model(s, pl['act'][ix, k])
             o = {kk: v.float() for kk, v in o.items()}
-            s, move = step_state(s, o, sub0, move, tiles0)
+            s, move = step_state(s, o, sub0, move, tiles0, pl['act'][ix, k])
             if k + 1 in KS:
                 j = plan_tr[ix, k]  # transition k of the plan: its 'nxt' is the real state after decision k
                 ok = j >= 0  # the real plan still running (alive, recorded)

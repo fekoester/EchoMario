@@ -97,7 +97,9 @@ def load(files: list[Path], dev: str, threads: int) -> dict:
         out['tr'] = {'root': rid[bb], 'cur': cur[bb, kk].astype(np.int64), 'nxt': ot[bb, kk].astype(np.int64),
                      'act': actions[bb, kk], 'st': st[bb, kk], 'mmove': (dxy[bb, kk] - prev_move[bb, kk]) / 16,
                      'sub0': sub[root_obj[bb]], 'move': prev_move[bb, kk], 'plan': plan_of[bb].astype(np.int64),
-                     'k': kk.astype(np.int64)}
+                     'k': kk.astype(np.int64),
+                     # previous decision's button (N_ACT = 10 = unknown: the branch start's previous button is not stored)
+                     'prev': np.where(kk > 0, actions[bb, np.maximum(kk - 1, 0)], 10).astype(np.uint8)}
         out['plans'] = {'root_t': rid[ok_b], 'root_f': root_obj[ok_b].astype(np.int64),
                         'act': actions[ok_b].astype(np.int64), 'st': st[ok_b].astype(np.int64)}
         out['n'], out['n_root'], out['n_plan'] = len(out['mario']), len(uniq), int(ok_b.sum())
@@ -136,13 +138,14 @@ def load(files: list[Path], dev: str, threads: int) -> dict:
     return g
 
 
-def state(g: dict, cur: torch.Tensor, root: torch.Tensor, sub0: torch.Tensor, move: torch.Tensor) -> dict:
+def state(g: dict, cur: torch.Tensor, root: torch.Tensor, sub0: torch.Tensor, move: torch.Tensor,
+          prev: torch.Tensor | None = None) -> dict:
     tot = sub0 + move
     dc = torch.div(tot[:, 0], 16, rounding_mode='floor').long()
     dr = torch.div(tot[:, 1], 16, rounding_mode='floor').long()
     return {'mario': g['mario'][cur].float(), 'spr': g['spr'][cur].long(), 'ext': g['ext'][cur].long(),
             'clu': g['clu'][cur].long(), 'bnc': g['bnc'][cur].long(),
-            'tiles': shift_tiles(g['tiles'][root].long(), dr, dc)}
+            'tiles': shift_tiles(g['tiles'][root].long(), dr, dc), **({} if prev is None else {'prev': prev.long()})}
 
 
 def main() -> None:
@@ -172,6 +175,9 @@ def main() -> None:
                    'GPU kernels and stop')
     p.add_argument('--seed', type=int, default=0, help='weights init, and with --max-frames the data subset')
     p.add_argument('--dev', default='cuda')
+    p.add_argument('--prev-act', action='store_true', help='the previous decision\'s button as input (fresh B press '
+                   'starts a jump)')
+    p.add_argument('--timer-vals', action='store_true', help='sprite timers as values, not only > 0')
     p.add_argument('--w-move', type=float, default=1.0, help='weight of Mario\'s movement loss (drift: precise '
                    'positions; a 2 px error costs only ~0.002 at weight 1)')
     p.add_argument('--w-mcont', type=float, default=1.0, help='weight of Mario\'s continuous next state (speeds, '
@@ -241,7 +247,8 @@ def main() -> None:
           + (f", {nbytes([G['train']]):.1f} GB in host memory" if a.train_on_cpu else '')
           + f' | loaded in {time.time() - t0:.0f} s', flush=True)
 
-    kw = {'d': a.d, 'layers': a.layers, 'heads': 8, **({'arch': a.arch} if a.arch != 'slots' else {})}
+    kw = {'d': a.d, 'layers': a.layers, 'heads': 8, **({'arch': a.arch} if a.arch != 'slots' else {}),
+          **({'prev_act': True} if a.prev_act else {}), **({'timer_vals': True} if a.timer_vals else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
@@ -280,7 +287,7 @@ def main() -> None:
         """idx: the batch's transitions, or (data, transitions) already gathered by host_batch. The compiled step
         only sees the batch's own frames as plain tensors (the stored frames are Packed)."""
         g, t = idx if isinstance(idx, tuple) else host_batch(g, idx)
-        s = state(g, t['cur'], t['root'], t['sub0'], t['move'])
+        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'])
         lay = None
         if sparse:  # packed token layout from the present objects (one GPU->CPU sync, outside the compiled step)
             lay = model.layout(torch.cat([s[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1))
@@ -346,7 +353,7 @@ def main() -> None:
         """Rows of the pool restart at the real state of random transitions (any decision of any plan)."""
         j = torch.randint(n_tr, (len(rows),), device=dev)
         t = {k: v[j] for k, v in gt['tr'].items()}
-        s = state(gt, t['cur'], t['root'], t['sub0'], t['move'])
+        s = state(gt, t['cur'], t['root'], t['sub0'], t['move'], t['prev'])
         new = {'plan': t['plan'], 'k': t['k'], 'sub0': t['sub0'].float(), 'move': t['move'].float(),
                'tiles0': gt['tiles'][t['root']].long(), **{'s_' + k: v for k, v in s.items()}}
         for k, v in new.items():
@@ -363,7 +370,8 @@ def main() -> None:
         real_after = t['move'].float() + 16 * t['mmove'].float()  # Mario's real movement after this decision
         loss, parts, o = step_loss(gt, s, t, (real_after - pool['move']) / 16)
         with torch.no_grad():
-            s2, mv2 = step_state(s, {k: v.detach() for k, v in o.items()}, pool['sub0'], pool['move'], pool['tiles0'])
+            s2, mv2 = step_state(s, {k: v.detach() for k, v in o.items()}, pool['sub0'], pool['move'], pool['tiles0'],
+                                 t['act'].long())
             for k, v in s2.items():
                 pool['s_' + k] = v
             pool['move'] = mv2
@@ -396,7 +404,8 @@ def main() -> None:
             root_f, root_t = pl['root_f'][ix], pl['root_t'][ix]
             tiles0 = g['tiles'][root_t].long()
             s = {'mario': g['mario'][root_f].float(), 'spr': g['spr'][root_f].long(), 'ext': g['ext'][root_f].long(),
-                 'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': tiles0}
+                 'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': tiles0,
+                 'prev': torch.full((len(ix),), 10, dtype=torch.long, device=dev)}  # before the branch: unknown
             sub0 = s['mario'][:, 2:4] * 16
             move = torch.zeros(len(ix), 2, device=dev)
             alive = torch.ones(len(ix), device=dev)  # P(still playing: neither dead nor at a goal / door)
@@ -410,7 +419,7 @@ def main() -> None:
                 dead_by = dead_by + alive * pr[:, 1]
                 alive = alive * pr[:, 0]
                 pdead[:, k] = dead_by
-                s, move = step_state(s, o, sub0, move, tiles0)
+                s, move = step_state(s, o, sub0, move, tiles0, pl['act'][ix, k])
                 if k + 1 in (8, 30):
                     j = g['plan_tr'][ix, k]
                     ok = j >= 0
@@ -446,7 +455,7 @@ def main() -> None:
         for c in range(0, len(idx), 2048):
             i = idx[c:c + 2048]
             t = {k: v[i] for k, v in g['tr'].items()}
-            s = state(g, t['cur'], t['root'], t['sub0'], t['move'])
+            s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'])
             with torch.autocast('cuda', dtype=torch.float16, enabled=dev == 'cuda'):
                 o = model(s, t['act'].long())
             acc_st.append((o['status'].argmax(-1) == t['st']).float())

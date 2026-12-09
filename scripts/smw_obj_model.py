@@ -149,16 +149,22 @@ class TerrainLayer(nn.Module):
 
 class ObjectWorldModel(nn.Module):
     def __init__(self, d: int = 256, layers: int = 6, heads: int = 8, width: int = 32, dropout: float = 0.0,
-                 arch: str = 'slots'):
+                 arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False):
+        """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
+        only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
+        B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0"."""
         super().__init__()
-        self.d, self.arch = d, arch
+        self.d, self.arch, self.prev_act, self.timer_vals = d, arch, prev_act, timer_vals
         nf = 32  # fourier features of a position
         self.kind = nn.Embedding(7, d)  # mario, action, sprite, extended, cluster, bounce, terrain
         self.mario = nn.Linear(MARIO_DIM, d)
         self.act = nn.Embedding(N_ACT, d)
+        if prev_act:
+            self.prev = nn.Embedding(N_ACT + 1, d)  # previous button, N_ACT = unknown (a plan's first decision in data)
         self.spr_type, self.spr_status, self.spr_state = nn.Embedding(256, d), nn.Embedding(16, d), nn.Embedding(256, d)
         self.spr_slot = nn.Embedding(N_SPR, d)
-        self.spr_lin = nn.Linear(nf + 4 + 48 + 8 + 3 + 1, d)  # pos, speeds+facing+present, tweakers, blocked, timers
+        self.spr_lin = nn.Linear(nf + 4 + 48 + 8 + 3 + 1 + 3 * timer_vals, d)  # pos, speeds+facing+present,
+        #                                                                         tweakers, blocked, timers, state
         self.ext_type, self.clu_type, self.bnc_type = nn.Embedding(32, d), nn.Embedding(16, d), nn.Embedding(16, d)
         self.small_lin = nn.Linear(nf + 3, d)  # pos, speeds, present
         self.tile = nn.Embedding(N_TILE, 16)
@@ -204,13 +210,18 @@ class ObjectWorldModel(nn.Module):
         k = self.kind.weight
         wdt = k.dtype  # fp32 (training, autocast) or fp16 (planner): features are computed in fp32, then cast
         t_m = (self.mario(s['mario'].to(wdt)) + k[0])[:, None]
-        t_a = (self.act(act) + k[1])[:, None]
+        t_a = self.act(act) + k[1]
+        if self.prev_act:
+            prev = s['prev'] if 'prev' in s else torch.full_like(act, N_ACT)
+            t_a = t_a + self.prev(prev)
+        t_a = t_a[:, None]
         sp = s['spr']
         pres = sp[..., 0].to(wdt)
         pos = sp[..., 3:5].float() / 16
         cont = torch.cat([fourier(pos), sp[..., 5:6].float() / 48, sp[..., 6:7].float() / 64, (sp[..., 7:8] & 1).float(),
                           pres[..., None], bits(sp[..., 8:14]).flatten(-2), bits(sp[..., 14]),
-                          (sp[..., 16:19] > 0).float(), (sp[..., 15:16] > 0).float()], -1).to(wdt)
+                          (sp[..., 16:19] > 0).float(), (sp[..., 15:16] > 0).float(),
+                          *([sp[..., 16:19].float() / 255] if self.timer_vals else [])], -1).to(wdt)
         t_s = (self.spr_lin(cont) + self.spr_type(sp[..., 1].clamp(0, 255)) + self.spr_status(sp[..., 2].clamp(0, 15))
                + self.spr_state(sp[..., 15].clamp(0, 255)) + self.spr_slot.weight + k[2])
         t_s = t_s * pres[..., None] + (self.spr_slot.weight + k[2]) * (1 - pres[..., None])  # empty slot: slot + kind
@@ -345,9 +356,11 @@ def shift_tiles(tiles0: torch.Tensor, dr: torch.Tensor, dc: torch.Tensor) -> tor
 
 
 @torch.no_grad()
-def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles0: torch.Tensor) -> tuple[dict, torch.Tensor]:
+def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles0: torch.Tensor,
+               act: torch.Tensor | None = None) -> tuple[dict, torch.Tensor]:
     """Predicted next state from a model output (argmax / thresholds). sub0 (B, 2): Mario's sub-tile position (pixels,
-    x then y) at the rollout start, move (B, 2): his total movement so far (pixels). Returns (state, new move)."""
+    x then y) at the rollout start, move (B, 2): his total movement so far (pixels), act: the button of this decision
+    (becomes the next state's 'prev'). Returns (state, new move)."""
     mv = move + out['mmove'].float() * 16
     mario = out['mario'].float().clone()
     f0 = MARIO_FLAGS[0]  # the flags are the columns f0.. (a slice, not a list index: capturable as a GPU graph)
@@ -379,5 +392,10 @@ def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles
     if SNAP_SUB:  # the same position the terrain shift below uses (mario 2, 3 = (x + 8) % 16 / 16, (y + 24) % 16 / 16)
         mario[:, 2:4] = torch.remainder(tot, 16) / 16
     dc, dr = torch.div(tot[:, 0], 16, rounding_mode='floor').long(), torch.div(tot[:, 1], 16, rounding_mode='floor').long()
-    return ({'mario': mario, 'spr': sp, 'ext': smalls[0], 'clu': smalls[1], 'bnc': smalls[2],
-             'tiles': shift_tiles(tiles0, dr, dc)}, mv)
+    nxt = {'mario': mario, 'spr': sp, 'ext': smalls[0], 'clu': smalls[1], 'bnc': smalls[2],
+           'tiles': shift_tiles(tiles0, dr, dc)}
+    if act is not None:
+        nxt['prev'] = act
+    elif 'prev' in s:
+        nxt['prev'] = s['prev']
+    return nxt, mv
