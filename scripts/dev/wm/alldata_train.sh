@@ -26,10 +26,10 @@ $GPU scripts/smw_obj_train.py --data runs/smw/obj_f0 --out $M --tag $T --arch sp
 log "$T trained in $(( ($(date +%s) - t0) / 60 )) min"
 .venv/bin/python scripts/dev/wm/plot_curve.py $M/${T}_curve.jsonl
 $GPU scripts/smw_obj_train.py --eval $M/$T.npz --test-plans 10000000 2>&1 | tee $M/${T}_eval.log | grep -aE "^   test"
-for m in osp1 $T; do
+for m in ospA $T; do
   echo "  $m: $(grep -a '^   test' $M/${m}_eval.log | tail -1 | sed 's/^   test: //')"
   PYTHONPATH=scripts:scripts/dev/wm $GPU scripts/dev/wm/planner_check.py $M/$m.npz 2>&1 | grep -a "plans |"
 done
-PYTHONPATH=scripts:scripts/dev/wm $GPU scripts/dev/wm/arch_diag.py $M/osp1.npz $M/$T.npz --files 30 2>&1 | grep -v Warning | \
+PYTHONPATH=scripts:scripts/dev/wm $GPU scripts/dev/wm/arch_diag.py $M/osp1.npz $M/ospA.npz $M/$T.npz --files 30 2>&1 | grep -v Warning | \
   tee runs/smw/obj_f0/arch_diag_$T.log
 log "ALLDATA DONE"
