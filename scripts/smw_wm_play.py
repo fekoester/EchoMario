@@ -254,6 +254,11 @@ class ObjPlanner(Planner):
                'clu': st('cluster', np.int64), 'bnc': st('bounce', np.int64), 'tiles': st('tiles', np.int64)}
         if 'tiles_wide' in objs[0]:  # --wide-terrain: the map the rollouts cut their terrain from
             out['tiles0'] = st('tiles_wide', np.int64)
+        if 'misc' in objs[0]:  # the frame counter $14 (models with frame_input; +8 per imagined decision)
+            if any(getattr(m, 'frame_input', False) for m in self.omodels):
+                out['frame'] = st('misc', np.int64)[:, 3] & 0xFF
+            if any(getattr(m, 'spr_misc', False) for m in self.omodels):
+                out['smisc'] = st('sprites_misc', np.int64)
         return out
 
     @torch.inference_mode()
