@@ -134,13 +134,14 @@ def main() -> None:
     p.add_argument('weights', nargs='+')
     p.add_argument('--data', default='runs/smw/obj_f0/test')
     p.add_argument('--files', type=int, default=60)
+    p.add_argument('--wide', action='store_true', help='rollouts on the stitched wide terrain maps (--wide-terrain)')
     p.add_argument('--no-snap', action='store_true', help='rollouts: Mario\'s in-tile position as the model predicts '
                    'it (before 2026-12-09) instead of from his summed movement (smw_obj_model.SNAP_SUB)')
     a = p.parse_args()
     smw_obj_model.SNAP_SUB = not a.no_snap
     files = sorted(Path(a.data).glob('*.npz'))
     files = sorted(np.random.default_rng(0).choice(files, min(a.files, len(files)), replace=False).tolist())
-    g = load(files, 'cuda', 8)
+    g = load(files, 'cuda', 8, a.wide)
     print(f"{len(files)} test files, {len(g['tr']['cur'])} transitions, {len(g['plans']['act'])} plans", flush=True)
     one, roll = {}, {}
     for w in a.weights:

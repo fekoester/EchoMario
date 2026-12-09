@@ -250,8 +250,11 @@ class ObjPlanner(Planner):
         """Objects of G episodes (smw_objects.extract) -> batched state tensors."""
         def st(k, dt):
             return torch.from_numpy(np.stack([o[k] for o in objs]).astype(dt)).to(self.dev)
-        return {'mario': st('mario', np.float32), 'spr': st('sprites', np.int64), 'ext': st('extended', np.int64),
-                'clu': st('cluster', np.int64), 'bnc': st('bounce', np.int64), 'tiles': st('tiles', np.int64)}
+        out = {'mario': st('mario', np.float32), 'spr': st('sprites', np.int64), 'ext': st('extended', np.int64),
+               'clu': st('cluster', np.int64), 'bnc': st('bounce', np.int64), 'tiles': st('tiles', np.int64)}
+        if 'tiles_wide' in objs[0]:  # --wide-terrain: the map the rollouts cut their terrain from
+            out['tiles0'] = st('tiles_wide', np.int64)
+        return out
 
     @torch.inference_mode()
     def imagine(self, model, ctx: dict, plans: torch.Tensor):
@@ -273,7 +276,8 @@ class ObjPlanner(Planner):
         step = self.step_fn[id(model)]
         s = {k: v.repeat_interleave(n_p, 0) for k, v in ctx.items()}
         acts = plans.reshape(g * n_p, k_n)
-        tiles0, sub0 = s['tiles'], s['mario'][:, 2:4] * 16
+        tiles0 = s.pop('tiles0') if 'tiles0' in s else s['tiles']  # wide map (--wide-terrain) or the start window
+        sub0 = s['mario'][:, 2:4] * 16
         move = torch.zeros(g * n_p, 2, device=self.dev)
         alive = torch.ones(g * n_p, device=self.dev)
         dead_by, goal_by, best_x = (torch.zeros(g * n_p, device=self.dev) for _ in range(3))
@@ -346,6 +350,8 @@ def main() -> None:
     p.add_argument('--elite', type=int, default=32)
     p.add_argument('--mutations', type=int, default=16, help='mutated copies of the shifted previous best plan')
     p.add_argument('--risk', type=float, default=1.0, help='ensemble: weight of the models\' disagreement')
+    p.add_argument('--wide-terrain', action='store_true', help='--obj: rollouts cut the terrain from the 32 x 72 tile map '
+                   'around Mario read from RAM (no unknown tiles ahead; models trained with --wide-terrain)')
     p.add_argument('--compile', action='store_true', help='--obj: torch.compile the rollout step (~2x faster '
                    'planning after a few minutes of compiling on the first run; results differ like fp16 noise)')
     p.add_argument('--fp32', action='store_true', help='--obj: fp32 weights with autocast instead of pure fp16 '
@@ -407,13 +413,13 @@ def main() -> None:
                 if a.mutate:  # a mutated training level from its start (no teacher run to start from)
                     lv, seed = train_levels[int(rng.integers(len(train_levels)))], int(rng.integers(1 << 20))
                     yield {'level': lv, 'noop': int(rng.integers(0, 41)), 'part': 'train', 'max_steps': a.max_steps,
-                           'mutate': seed, 'seed': int(rng.integers(1 << 30)), 'objects': a.obj,
+                           'mutate': seed, 'seed': int(rng.integers(1 << 30)), 'objects': a.obj, 'wide': a.wide_terrain,
                            'record': str(rec_dir / f'{lv}~opm{run_id}_{i}.npz')}
                     continue
                 src, lv, n = srcs[int(rng.integers(len(srcs)))]
                 start = 0 if rng.random() < 0.25 else int(rng.integers(0, n - 8)) // 4 * 4
                 yield {'level': lv, 'noop': int(rng.integers(0, 41)), 'part': 'train', 'max_steps': a.max_steps,
-                       'src': src, 'start': start, 'seed': int(rng.integers(1 << 30)), 'objects': a.obj,
+                       'src': src, 'start': start, 'seed': int(rng.integers(1 << 30)), 'objects': a.obj, 'wide': a.wide_terrain,
                        'record': str(rec_dir / f'{lv}~op{run_id}_{i}.npz')}
         jobs = gen()
         n_jobs = '?'
@@ -424,7 +430,7 @@ def main() -> None:
             if part in a.parts.split(','):
                 for n in (a.starts if part == 'test' else a.train_starts).split(','):
                     job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps,
-                                     'objects': a.obj, 'audit': a.audit})
+                                     'objects': a.obj, 'wide': a.wide_terrain, 'audit': a.audit})
         job_list.sort(key=lambda j: j['part'] != 'test')
         jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)

@@ -110,7 +110,7 @@ def main() -> None:
             o = np.asarray(obs, np.float32)
             msg = ('obs', pack(o), outcome, int(env.track.since_progress))
             if job.get('objects'):  # object world model: every object of the scene (smw_objects.py)
-                msg = (*msg, extract(env))
+                msg = (*msg, extract(env, wide=bool(job.get('wide'))))
             conn.send(msg)
             outcome = None
             msg = conn.recv()

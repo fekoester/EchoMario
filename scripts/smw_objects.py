@@ -41,10 +41,28 @@ def _s8(v) -> int:
     return v - 256 if v >= 128 else v
 
 
-def extract(env, w: np.ndarray | None = None) -> dict:
-    """All objects of the scene (see the module docstring). env: an SMWEnv (for its RAM, tile reader and window)."""
-    from echomario.envs.smw_env import LAYER2_Y_OFFSET  # noqa: PLC0415 (the GPU venv imports this module without it)
+WIDE_ROWS, WIDE_COLS, WIDE_R0, WIDE_C0 = 32, 72, 18, 24  # = smw_obj_model's: the wide terrain map around Mario
 
+
+def _window(env, w: np.ndarray, mx: int, my: int, rows: int, cols: int, rows_above: int, cols_behind: int) -> np.ndarray:
+    """Map16 tiles of layer 1 (+ an interactive layer 2 on top) in a window around Mario; OUTSIDE outside the level."""
+    from echomario.envs.smw_env import LAYER2_Y_OFFSET  # noqa: PLC0415
+
+    feet_ty, mx_t = (my + 24) // 16, (mx + 8) // 16
+    top, left = feet_ty - rows_above, mx_t - cols_behind
+    ty, tx = np.meshgrid(np.arange(top, top + rows), np.arange(left, left + cols), indexing='ij')
+    t1 = env._tiles(w, ty, tx, False)
+    if int(w[0x5B]) & 0x80:  # an interactive layer 2 (moving floors / ceilings): its non-empty tiles go on top
+        dx = (env._u16(w, 0x1466) - env._u16(w, 0x1462)) // 16
+        dy = (env._u16(w, 0x1468) - env._u16(w, 0x1464) - LAYER2_Y_OFFSET) // 16
+        t2 = env._tiles(w, ty + dy, tx + dx, True)
+        t1 = np.where((t2 > 0x025) & (t2 >= 0), t2, t1)
+    return np.where(t1 < 0, OUTSIDE, t1).astype(np.uint16)
+
+
+def extract(env, w: np.ndarray | None = None, wide: bool = False) -> dict:
+    """All objects of the scene (see the module docstring). env: an SMWEnv (for its RAM, tile reader and window).
+    wide: also 'tiles_wide', the WIDE_ROWS x WIDE_COLS map around Mario (the planner's terrain for rollouts)."""
     w = env._wram() if w is None else w
     mx, my = int(w[0x94]) | (int(w[0x95]) << 8), int(w[0x96]) | (int(w[0x97]) << 8)
     p = int(w[0x19])
@@ -88,16 +106,10 @@ def extract(env, w: np.ndarray | None = None) -> dict:
         if t:
             bounce[i] = (t, _u16(w, 0x16A5 + i, 0x16AD + i) - mx, _u16(w, 0x16A1 + i, 0x16A9 + i) - my)
 
-    feet_ty, mx_t = (my + 24) // 16, (mx + 8) // 16
-    top, left = feet_ty - env.rows_above, mx_t - env.cols_behind
-    ty, tx = np.meshgrid(np.arange(top, top + env.rows), np.arange(left, left + env.cols), indexing='ij')
-    t1 = env._tiles(w, ty, tx, False)
     layer2 = bool(int(w[0x5B]) & 0x80)
-    if layer2:  # an interactive layer 2 (moving floors / ceilings): its non-empty tiles go on top
-        dx = (env._u16(w, 0x1466) - env._u16(w, 0x1462)) // 16
-        dy = (env._u16(w, 0x1468) - env._u16(w, 0x1464) - LAYER2_Y_OFFSET) // 16
-        t2 = env._tiles(w, ty + dy, tx + dx, True)
-        t1 = np.where((t2 > 0x025) & (t2 >= 0), t2, t1)
-    tiles = np.where(t1 < 0, OUTSIDE, t1).astype(np.uint16)
-    return {'mario': mario, 'sprites': spr, 'extended': ext, 'cluster': clu, 'bounce': bounce, 'tiles': tiles,
-            'flags': np.array([int(w[0x85]) > 0, layer2], np.uint8)}
+    tiles = _window(env, w, mx, my, env.rows, env.cols, env.rows_above, env.cols_behind)
+    out = {'mario': mario, 'sprites': spr, 'extended': ext, 'cluster': clu, 'bounce': bounce, 'tiles': tiles,
+           'flags': np.array([int(w[0x85]) > 0, layer2], np.uint8)}
+    if wide:
+        out['tiles_wide'] = _window(env, w, mx, my, WIDE_ROWS, WIDE_COLS, WIDE_R0, WIDE_C0)
+    return out

@@ -343,15 +343,23 @@ class ObjectWorldModel(nn.Module):
 
 
 # ---------------------------------------------------------------------- state update (rollouts)
+WIDE_ROWS, WIDE_COLS, WIDE_R0, WIDE_C0 = 32, 72, 18, 24  # a wide map (smw_obj_train.stitch_terrain / the planner's
+#                                     RAM read): Mario's feet on row WIDE_R0, column WIDE_C0 (normal window: 12, 6)
+
+
 def shift_tiles(tiles0: torch.Tensor, dr: torch.Tensor, dc: torch.Tensor) -> torch.Tensor:
-    """The starting view (B, ROWS, COLS) seen after the view moved by dr / dc whole tiles: out[r, c] =
-    tiles0[r + dr, c + dc]; cells from outside the starting view are 0x201 (unknown)."""
+    """The window (B, ROWS, COLS) around Mario after he moved dr / dc whole tiles from the start, cut from the start's
+    map tiles0: the start's own window (B, ROWS, COLS) -> out[r, c] = tiles0[r + dr, c + dc], or a wide map
+    (B, WIDE_ROWS, WIDE_COLS) with the start window at row WIDE_R0 - 12, column WIDE_C0 - 6. Cells outside the map
+    are 0x201 (unknown)."""
     b, dev = len(tiles0), tiles0.device
-    r = torch.arange(ROWS, device=dev)[None] + dr[:, None]
-    c = torch.arange(COLS, device=dev)[None] + dc[:, None]
-    ok = ((r >= 0) & (r < ROWS))[:, :, None] & ((c >= 0) & (c < COLS))[:, None, :]
-    out = tiles0[torch.arange(b, device=dev)[:, None, None], r.clamp(0, ROWS - 1)[:, :, None],
-                 c.clamp(0, COLS - 1)[:, None, :]]
+    h, w = tiles0.shape[1], tiles0.shape[2]
+    oy, ox = (0, 0) if (h, w) == (ROWS, COLS) else (WIDE_R0 - 12, WIDE_C0 - 6)
+    r = torch.arange(ROWS, device=dev)[None] + dr[:, None] + oy
+    c = torch.arange(COLS, device=dev)[None] + dc[:, None] + ox
+    ok = ((r >= 0) & (r < h))[:, :, None] & ((c >= 0) & (c < w))[:, None, :]
+    out = tiles0[torch.arange(b, device=dev)[:, None, None], r.clamp(0, h - 1)[:, :, None],
+                 c.clamp(0, w - 1)[:, None, :]]
     return torch.where(ok, out, N_TILE - 1)
 
 

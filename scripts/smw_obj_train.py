@@ -24,13 +24,39 @@ import numpy as np
 import rocm_fast  # noqa: F401  (before torch: fast attention on RDNA3)
 import torch
 import torch.nn.functional as F
-from smw_obj_model import MARIO_FLAGS, ObjectWorldModel, shift_tiles, step_state
+from smw_obj_model import MARIO_FLAGS, WIDE_C0, WIDE_COLS, WIDE_R0, WIDE_ROWS, ObjectWorldModel, shift_tiles, step_state
 from smw_objects import N_BOUNCE, N_CLU, N_EXT
 
 warnings.filterwarnings('ignore', message='.*attention on Current AMD GPU is still experimental.*')
 PLAN, N_PLANS, DEATH_COST = 30, 8, 20.0
 MARIO_CONT = [0, 1, 2, 3, 19]
 MARIO_BIN = [i for i in MARIO_FLAGS if i != 19]
+
+
+# wide terrain (--wide-terrain): the level map around a branch start, stitched from the 22 x 28 windows of all frames
+# recorded in its plans (the level does not move), so imagined Mario does not walk into unknown tiles. Mario's feet
+# are on row WIDE_R0, column WIDE_C0 (the normal window: row 12, column 6).
+UNKNOWN = 0x201
+
+
+def stitch_terrain(tiles_of, root_frame: int, sub: np.ndarray, plan_frames: np.ndarray, plan_dx: np.ndarray,
+                   plan_dy: np.ndarray) -> np.ndarray:
+    """Wide map (WIDE_ROWS, WIDE_COLS) around one branch start: its own window first, then the windows of the frames
+    after decisions of its plans (plan_frames (n,), Mario's movement since the start plan_dx / plan_dy (n,) px, sub:
+    his in-tile position at the start, px), each placed by Mario's tile offset; earlier sources win."""
+    w = np.full((WIDE_ROWS, WIDE_COLS), UNKNOWN, np.uint16)
+    dcs = np.floor((sub[0] + plan_dx) / 16).astype(int)
+    drs = np.floor((sub[1] + plan_dy) / 16).astype(int)
+    for f, dr, dc in [(root_frame, 0, 0), *zip(plan_frames, drs, dcs)]:
+        r0, c0 = WIDE_R0 - 12 + dr, WIDE_C0 - 6 + dc
+        ra, rb, ca, cb = max(r0, 0), min(r0 + 22, WIDE_ROWS), max(c0, 0), min(c0 + 28, WIDE_COLS)
+        if ra >= rb or ca >= cb:
+            continue
+        src = tiles_of(f)[ra - r0:rb - r0, ca - c0:cb - c0]
+        dst = w[ra:rb, ca:cb]
+        m = dst == UNKNOWN
+        dst[m] = src[m]
+    return w
 
 
 # compact frame storage: the position columns stay int16, every other column fits a byte (0..255, or -128..127 for
@@ -66,9 +92,36 @@ def pack(a: np.ndarray, key: str) -> tuple[np.ndarray, np.ndarray]:
     return a[..., lo:lo + 2].astype(np.int16), (rest & 0xFF).astype(np.uint8)
 
 
-def load(files: list[Path], dev: str, threads: int) -> dict:
+def wide_tiles(f: Path, z, uniq: np.ndarray, root_obj: np.ndarray, ok_b: np.ndarray) -> np.ndarray:
+    """Stitched wide maps (R, WIDE_ROWS, WIDE_COLS) of a file's branch starts uniq, cached next to the data
+    (<data>/wide/<part>/<file>.npy; regenerable, not in git)."""
+    cache = f.parent.parent / 'wide' / f.parent.name / (f.stem + '.npy')
+    if cache.exists():
+        w = np.load(cache)
+        if len(w) == len(uniq):
+            return w
+    tiles, mar = z['obj_tiles'], z['obj_mario']
+    tgt, dx, dy = z['obj_tgt'], z['dx'].astype(np.int64), z['dy'].astype(np.int64)
+    ks = np.arange(1, 30, 3)
+    w = np.empty((len(uniq), WIDE_ROWS, WIDE_COLS), np.uint16)
+    branches = np.where(ok_b)[0]
+    by_root = {}
+    for b in branches:
+        by_root.setdefault(int(root_obj[b]), []).append(b)
+    for i, r in enumerate(uniq):
+        bs = np.array(by_root[int(r)])
+        fr, ddx, ddy = tgt[bs][:, ks].ravel(), dx[bs][:, ks].ravel(), dy[bs][:, ks].ravel()
+        ok = fr >= 0
+        w[i] = stitch_terrain(lambda j: tiles[j], int(r), mar[r, 2:4].astype(np.float32) * 16, fr[ok], ddx[ok], ddy[ok])
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    np.save(cache, w)
+    return w
+
+
+def load(files: list[Path], dev: str, threads: int, wide: bool = False) -> dict:
     """All object frames on the GPU plus a transition table. Frames: mario (N, 24) fp16, spr (N, 12, 20), ext, clu,
-    bnc as Packed (int16 positions + uint8 rest; indexing gives int16); tiles only of branch starts (R, 22, 28) int16."""
+    bnc as Packed (int16 positions + uint8 rest; indexing gives int16); tiles only of branch starts (R, 22, 28) int16,
+    with wide the stitched maps (R, WIDE_ROWS, WIDE_COLS) instead."""
     def one(f):
         """One file, reduced right away to what training needs (host memory: the tile windows of all frames would be
         ~1.2 KB per frame, only the branch starts' are kept); indices are file-local (offsets added below)."""
@@ -81,7 +134,7 @@ def load(files: list[Path], dev: str, threads: int) -> dict:
         root_obj = z['frame_obj'][z['ctx'][:, -1]]  # (Nb,) object frame of each branch's start
         ok_b = root_obj >= 0
         uniq, inv = np.unique(root_obj[ok_b], return_inverse=True)
-        out['tiles'] = z['obj_tiles'][uniq].astype(np.int16)
+        out['tiles'] = (wide_tiles(f, z, uniq, root_obj, ok_b) if wide else z['obj_tiles'][uniq]).astype(np.int16)
         rid = np.full(len(root_obj), -1)
         rid[ok_b] = inv
         sub = np.stack([out['mario'][:, 2], out['mario'][:, 3]], -1).astype(np.float32) * 16  # (x+8)%16, (y+24)%16
@@ -178,6 +231,8 @@ def main() -> None:
     p.add_argument('--prev-act', action='store_true', help='the previous decision\'s button as input (fresh B press '
                    'starts a jump)')
     p.add_argument('--timer-vals', action='store_true', help='sprite timers as values, not only > 0')
+    p.add_argument('--wide-terrain', action='store_true', help='terrain of a branch start stitched from all its '
+                   'recorded frames (32 x 72 tiles around Mario instead of the 22 x 28 window): no unknown tiles ahead')
     p.add_argument('--w-move', type=float, default=1.0, help='weight of Mario\'s movement loss (drift: precise '
                    'positions; a 2 px error costs only ~0.002 at weight 1)')
     p.add_argument('--w-mcont', type=float, default=1.0, help='weight of Mario\'s continuous next state (speeds, '
@@ -236,7 +291,7 @@ def main() -> None:
     if a.eval:
         sets = {'test': sets['test']}
     assert not (a.train_on_cpu and a.rollout), '--rollout needs the training set on the GPU'
-    G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16) for k, v in sets.items() if v}
+    G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain) for k, v in sets.items() if v}
 
     def nbytes(gs):
         return sum(t.nbytes() if isinstance(t, Packed) else t.numel() * t.element_size()
