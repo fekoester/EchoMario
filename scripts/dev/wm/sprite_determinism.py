@@ -29,6 +29,8 @@ def main() -> None:
     use = set(a.misc.split(',')) if a.misc else set()
     tables = list(range(22)) if use & {'spr', 'all'} else [int(x) for x in use if x.isdigit()]
     frame = bool(use & {'frame', 'all'})
+    rand = 'rand' in use  # control: a random 0..255 value in the key (splits groups like the frame counter does)
+    rng = np.random.default_rng(1)
     files = sorted(f for f in Path(a.data).glob('*.npz') if f.stat().st_size)
     files = sorted(np.random.default_rng(0).choice(files, min(a.files, len(files)), replace=False).tolist())
     groups = defaultdict(list)
@@ -86,7 +88,7 @@ def main() -> None:
                     key = (row[1], row[2], row[15], row[5], row[6], row[7] & 1, row[14], row[16], row[17], row[18],
                            (m_in[q, 0] + sx) % 16, (m_in[q, 1] + sy) % 16, patch.tobytes(),
                            smisc[cur[q], i, tables].tobytes() if tables else b'',
-                           int(gmisc[cur[q], 3]) if frame else 0)
+                           int(gmisc[cur[q], 3]) if frame else 0, int(rng.integers(256)) if rand else 0)
                     # own movement relative to the level = change of the relative position + Mario's movement
                     mv = (s1[q, i, 3] - sx + mmx[q], s1[q, i, 4] - sy + mmy[q])
                     groups[key].append((mv, (s1[q, i, 2], s1[q, i, 5], s1[q, i, 6], s1[q, i, 15])))

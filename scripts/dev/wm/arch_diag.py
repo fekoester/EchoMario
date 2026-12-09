@@ -24,7 +24,7 @@ import numpy as np
 import rocm_fast  # noqa: F401  (before torch)
 import smw_obj_model
 import torch
-from smw_obj_model import ObjectWorldModel, step_state
+from smw_obj_model import ObjectWorldModel, shift_tiles, step_state
 from smw_obj_train import PLAN, load, state
 
 KS = (1, 4, 8, 16, 30)
@@ -95,7 +95,7 @@ def rollout(model, g, n_plans=4000, seed=0):
         tiles0 = g['tiles'][pl['root_t'][ix]].long()
         rf = pl['root_f'][ix]
         s = {'mario': g['mario'][rf].float(), 'spr': g['spr'][rf].long(), 'ext': g['ext'][rf].long(),
-             'clu': g['clu'][rf].long(), 'bnc': g['bnc'][rf].long(), 'tiles': tiles0,
+             'clu': g['clu'][rf].long(), 'bnc': g['bnc'][rf].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device='cuda'), z0),  # the start window (also from a wide map)
              'prev': torch.full((len(ix),), 10, dtype=torch.long, device='cuda')}
         sub0 = s['mario'][:, 2:4] * 16
         move = torch.zeros(len(ix), 2, device='cuda')

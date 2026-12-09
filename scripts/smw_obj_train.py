@@ -459,7 +459,7 @@ def main() -> None:
             root_f, root_t = pl['root_f'][ix], pl['root_t'][ix]
             tiles0 = g['tiles'][root_t].long()
             s = {'mario': g['mario'][root_f].float(), 'spr': g['spr'][root_f].long(), 'ext': g['ext'][root_f].long(),
-                 'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': tiles0,
+                 'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device=dev), z0),  # the start window (also from a wide map)
                  'prev': torch.full((len(ix),), 10, dtype=torch.long, device=dev)}  # before the branch: unknown
             sub0 = s['mario'][:, 2:4] * 16
             move = torch.zeros(len(ix), 2, device=dev)
