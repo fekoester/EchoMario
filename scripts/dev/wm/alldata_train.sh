@@ -15,12 +15,12 @@ M=runs/smw/obj_f0/models
 T=${1:-ospA}
 shift
 log() { echo "$(date '+%a %H:%M:%S') $*"; }
-log "training $T: sparse, seed 0, all data, 3 epochs, batch 512, compiled; extra: $*"
+log "training $T: sparse, seed ${SEED:-0}, all data, 3 epochs, batch 512, compiled; extra: $*"
 t0=$(date +%s)
 ( while sleep 120; pgrep -f "[-]-tag $T" > /dev/null; do
     [ $M/${T}_curve.jsonl -nt $M/${T}_curve.png ] && .venv/bin/python scripts/dev/wm/plot_curve.py $M/${T}_curve.jsonl > /dev/null 2>&1
   done ) &
-$GPU scripts/smw_obj_train.py --data runs/smw/obj_f0 --out $M --tag $T --arch sparse --seed 0 --epochs 3 \
+$GPU scripts/smw_obj_train.py --data runs/smw/obj_f0 --out $M --tag $T --arch sparse --seed ${SEED:-0} --epochs 3 \
   --batch 512 --compile --test-files 20 --probe-every 0.25 --probe-plans 8000 "$@" 2>&1 | tee $M/$T.log
 [ -f $M/$T.npz ] || { log "$T: no model"; exit 1; }
 log "$T trained in $(( ($(date +%s) - t0) / 60 )) min"
