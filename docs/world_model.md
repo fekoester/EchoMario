@@ -325,6 +325,19 @@ a systematic +0.56 px per decision bias while swimming) and climbing (rare, 120 
 | slot ensemble owm1-3, risk 1 | 0.331 / 0.342 | 0.337 | +0.072 (se 0.034) |
 | **ospB alone** | 0.342 / 0.372 | **0.357** | +0.092 (se 0.037), better on 17 / worse on 7 |
 | **ospA + ospB, risk 1** | 0.366 | **0.366** | +0.101 (se 0.046); goal 6.2%, chosen plans die 38% |
+| ospA + ospB + ospB2 (seed 1), risk 1 | 0.304 | 0.304 | +0.039 (se 0.032); chosen plans die only 32% but gain 9.7 tiles: too timid |
+
+**More inputs tested (quick runs, 2 seeds each):**
+
+| Input | Result |
+|---|---|
+| frame counter $14 (`--frame-input`, recordings with the extra RAM fields; +8 per imagined decision) | **drift @30 -15% for Mario (132.8/132.5 -> 113.8/112.3 px) and sprites (237/239 -> 203/204)**: adopted |
+| 22 per-sprite RAM tables (`--spr-misc`, held constant in rollouts) | sprite drift worse (stale in imagination) |
+| level-wide flags: water level, layer 2 (`--level-flags`) | overall worse; swimming better on one seed only: not adopted |
+| sprite timer values (`--timer-vals`) | mixed on one seed |
+
+The frame counter needs recordings that contain it: `scripts/dev/wm/collect_misc.sh` -> `runs/smw/obj_misc`
+(13.1M transitions recorded 2026-12-10); a full model on them: `scripts/dev/wm/frame_train.sh` (ospF).
 
 ## Diagnosis
 
