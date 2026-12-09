@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import rocm_fast  # noqa: F401  (before torch)
+import smw_obj_model
 import torch
 from smw_obj_model import ObjectWorldModel, step_state
 from smw_obj_train import PLAN, load, state
@@ -88,7 +89,7 @@ def rollout(model, g, n_plans=4000, seed=0):
     plan_tr = torch.full((n_pl, PLAN + 1), -1, dtype=torch.long, device='cuda')
     plan_tr[tr['plan'], tr['k']] = torch.arange(len(tr['cur']), device='cuda')
     sel = torch.randperm(n_pl, generator=torch.Generator().manual_seed(seed))[:n_plans].cuda()
-    res = {k: {'mario': [], 'spr': [], 'lost': [], 'extra': []} for k in KS}
+    res = {k: {'mario': [], 'mx': [], 'my': [], 'spr': [], 'lost': [], 'extra': []} for k in KS}
     for c in range(0, len(sel), 1024):
         ix = sel[c:c + 1024]
         tiles0 = g['tiles'][pl['root_t'][ix]].long()
@@ -109,13 +110,22 @@ def rollout(model, g, n_plans=4000, seed=0):
                 t = {kk: v[j] for kk, v in tr.items()}
                 real_move = t['move'].float() + 16 * t['mmove'].float()
                 res[k + 1]['mario'].append((move - real_move).abs().sum(-1)[ok])
+                res[k + 1]['mx'].append((move - real_move)[:, 0].abs()[ok])
+                res[k + 1]['my'].append((move - real_move)[:, 1].abs()[ok])
                 ns = g['spr'][t['nxt']].long()
                 pi, pr = s['spr'][..., 0] > 0, ns[..., 0] > 0
                 both = pi & pr & ok[:, None]
                 res[k + 1]['spr'].append((s['spr'][..., 3:5] - ns[..., 3:5]).abs().sum(-1).float()[both])
                 res[k + 1]['lost'].append((~pi)[pr & ok[:, None]].float())
                 res[k + 1]['extra'].append((~pr)[pi & ok[:, None]].float())
-    return {k: {n: float(torch.cat(v).mean()) for n, v in d.items()} for k, d in res.items()}
+    out = {}
+    for k, d in res.items():
+        out[k] = {n: float(torch.cat(v).mean()) for n, v in d.items()}
+        for n in ('mario', 'spr'):  # heavy tails? median and 90th percentile
+            x = torch.cat(d[n]).float()
+            out[k][n + '_med'], out[k][n + '_p90'] = float(x.median()), float(x.quantile(0.9))
+        out[k]['mario_le8'] = float((torch.cat(d['mario']) <= 8).float().mean())  # share within half a tile
+    return out
 
 
 def main() -> None:
@@ -123,7 +133,10 @@ def main() -> None:
     p.add_argument('weights', nargs='+')
     p.add_argument('--data', default='runs/smw/obj_f0/test')
     p.add_argument('--files', type=int, default=60)
+    p.add_argument('--no-snap', action='store_true', help='rollouts: Mario\'s in-tile position as the model predicts '
+                   'it (before 2026-12-09) instead of from his summed movement (smw_obj_model.SNAP_SUB)')
     a = p.parse_args()
+    smw_obj_model.SNAP_SUB = not a.no_snap
     files = sorted(Path(a.data).glob('*.npz'))
     files = sorted(np.random.default_rng(0).choice(files, min(a.files, len(files)), replace=False).tolist())
     g = load(files, 'cuda', 8)
@@ -141,7 +154,8 @@ def main() -> None:
         print(f'  {k:24}' + ''.join(f'{one[n][k]:10.3f}' for n in names))
     print('\nrollout: error after k imagined decisions (px; lost / extra = share of sprites)')
     for k in KS:
-        for q in ('mario', 'spr', 'lost', 'extra'):
+        for q in ('mario', 'mario_med', 'mario_p90', 'mario_le8', 'mx', 'my', 'spr', 'spr_med', 'spr_p90', 'lost',
+                  'extra'):
             print(f'  k={k:2d} {q:19}' + ''.join(f'{roll[n][k][q]:10.3f}' for n in names))
     print(flush=True)
 

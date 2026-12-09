@@ -42,6 +42,8 @@ N_SLOT = N_SPR + N_EXT + N_CLU + N_BOUNCE  # 46 object slots
 DEDUP_MIN = 512  # planner: terrain deduplicated from this many plans per batch
 KERNEL_MIN = 256  # planner: Triton attention kernel from this many plans (below: compiled SDPA path, faster)
 SLOT_KIND = [0] * N_SPR + [1] * N_EXT + [2] * N_CLU + [3] * N_BOUNCE
+SNAP_SUB = True  # rollouts: Mario's position within his tile from his summed movement (consistent with the terrain
+#                   shift) instead of the model's own prediction of it
 
 
 def fourier(xy: torch.Tensor, n: int = 8) -> torch.Tensor:
@@ -374,6 +376,8 @@ def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles
         x[..., 1:3] = x[..., 1:3] + (o[..., 33:35] * 16).round().long()
         smalls.append(x * pr[..., None].long())
     tot = sub0 + mv
+    if SNAP_SUB:  # the same position the terrain shift below uses (mario 2, 3 = (x + 8) % 16 / 16, (y + 24) % 16 / 16)
+        mario[:, 2:4] = torch.remainder(tot, 16) / 16
     dc, dr = torch.div(tot[:, 0], 16, rounding_mode='floor').long(), torch.div(tot[:, 1], 16, rounding_mode='floor').long()
     return ({'mario': mario, 'spr': sp, 'ext': smalls[0], 'clu': smalls[1], 'bnc': smalls[2],
              'tiles': shift_tiles(tiles0, dr, dc)}, mv)
