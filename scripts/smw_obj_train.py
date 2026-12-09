@@ -17,6 +17,8 @@ import argparse
 import json
 import time
 import warnings
+import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -125,8 +127,13 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
     def one(f):
         """One file, reduced right away to what training needs (host memory: the tile windows of all frames would be
         ~1.2 KB per frame, only the branch starts' are kept); indices are file-local (offsets added below)."""
-        z = np.load(f)
-        if 'obj_tgt' not in z.files:
+        try:
+            z = np.load(f)
+            files_ok = 'obj_tgt' in z.files
+        except (OSError, ValueError, zipfile.BadZipFile) as e:  # e.g. still being written by a running collection
+            print(f'skipping unreadable {f.name}: {e}', flush=True)
+            return None
+        if not files_ok:
             return None
         out = {'mario': z['obj_mario']}
         if misc:  # extra RAM fields (recordings since 2026-12-10): frame counter $14, the 22 sprite tables
@@ -162,8 +169,14 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
                         'act': actions[ok_b].astype(np.int64), 'st': st[ok_b].astype(np.int64)}
         out['n'], out['n_root'], out['n_plan'] = len(out['mario']), len(uniq), int(ok_b.sum())
         return out
+    def one_safe(f):  # a file still being written by a running collection is skipped, not fatal
+        try:
+            return one(f)
+        except (OSError, ValueError, EOFError, KeyError, zipfile.BadZipFile, zlib.error) as e:
+            print(f'skipping unreadable {f.name}: {type(e).__name__} {e}', flush=True)
+            return None
     with ThreadPoolExecutor(threads) as pool:
-        parts = [p for p in pool.map(one, files) if p is not None]
+        parts = [p for p in pool.map(one_safe, files) if p is not None]
     off, n_root, n_plan = 0, 0, 0
     for z in parts:  # file-local indices -> global
         t, pl = z['tr'], z['plans']
