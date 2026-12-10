@@ -738,6 +738,17 @@ level is full of Bullet Bills (0x1C) flying straight that every model imagines s
 general the rollout-trained models predict Bullet Bills better (`type_drift.py 1C`: own-position error after 8
 decisions ospF 24.0, ospR 17.5, ospH 15.9, ospHr 12.8 px; other sprites 11.3 / 10.9 / 9.9 / 9.4).
 
+**VanillaDome5, the spot each model stalls at** (all plays): ospF 6 goals in 8, ospFR / ospFR2 2 goals in 4 each, ospH 3
+in 8 (dies at 0.27-0.30 otherwise), ospHr stalls at **0.52 in all 4**, ospR stalls at 0.23 in all 4: each model has its
+own fixed failure spot. At ospHr's (snapshot at decision 437; 34% of 128 plans die, 7% survive with > 5 tiles; all
+models separate dying from surviving plans well there, P(dead) ~0.8 vs ~0.1): the only plan that gets far (#121, 17.6
+tiles) jumps and gets a big bounce next to the vertically moving sprite 0x4F, carrying Mario over a pit. ospF imagines
+it (P(dead) 0.14) and picks it; ospFR / ospH / ospHr imagine Mario falling into the pit (P(dead) 0.96 / 0.96 / 0.55)
+and pick a plan that really dies. Not a general weakness: in one step all models predict the stomp bounce equally
+(`interaction_audit.py`: 76 / 73 / 77% for ospF / ospFR / ospR, real 68%). Play over 16 held-out levels is decided by
+a few such level-specific maneuvers, and which model happens to imagine a given one right varies from model to
+model regardless of its average accuracy: a level-sample problem of the evaluation, not run-to-run noise.
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
