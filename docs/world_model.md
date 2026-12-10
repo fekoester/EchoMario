@@ -497,6 +497,25 @@ saves Mario at the death spots but loses more ground elsewhere; ensembles lose t
 (+0.006, se 0.020 over 2 runs) points to the few spots per level that end every run (Bridges1 0.07, LEC 0.20, LE8
 0.35, L49, L5A, L0F, L4B: the same in every run of every model), not to average decisions.
 
+**ospR: rollout training from scratch** (ospF's recipe + `--rollout 1`, 3 epochs, 152 min). Held-out probes per half
+epoch, Brier@30: 0.231, 0.209, 0.207, **0.199** (2 epochs), 0.205, 0.202; picked plan dies 47 -> 35-38%; Mario drift
+@30 141 -> 62 px; training-level Brier keeps falling (0.084) while held-out stalls after 2 epochs. Offline about equal
+to ospFR (0.194, 39.4%, 59 px). Play is worse: 0.310 / 0.325 = **0.317** (goals 1 / 1, died 18 / 18 of 32) vs ospF
+0.378, paired -0.061 (se 0.034). Mostly one spot: all 4 ospR episodes of VanillaDome5 stall alive at 0.23 until the
+no-progress limit (it imagines 10-20 tiles of gain there and gets none; ospF / ospFR pass it, 0.84 / 0.75), and
+YoshiIsland1 from start 20 dies early (0.17). Death audit: on ospF's deaths AUC 0.61 / 0.66 / 0.69, pick dies 83 / 77
+/ 79%; on its own deaths pick dies 86 / 86 / 81%, its chosen fatal plans P(dead) 0.15-0.30.
+
+| model | held-out Brier@30 | picked dies (probe) | Mario drift @30 | play (runs) |
+|---|---|---|---|---|
+| ospF | 0.238 | 44.3% | 86 px | 0.378 (4) |
+| ospFR (ospF + 1 epoch rollout) | **0.194** | 39.4% | **59 px** | **0.384** (2) |
+| ospR (rollout from scratch, 3 epochs) | 0.202 | 38.0% | 62 px | 0.317 (2) |
+
+Rollout training makes the imagination clearly better, but not the play: as with owm1 in November, offline accuracy
+does not predict play. Play is decided at a few spots per level (death spots, and now a stall spot), where a model's
+systematic error there matters more than its average.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
