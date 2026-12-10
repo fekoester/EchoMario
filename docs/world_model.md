@@ -516,6 +516,27 @@ Rollout training makes the imagination clearly better, but not the play: as with
 does not predict play. Play is decided at a few spots per level (death spots, and now a stall spot), where a model's
 systematic error there matters more than its average.
 
+**Killer spots, what the model imagines vs reality** (2026-12-10; `spot_model.py`: at every ospFR death spot, 12 and
+8 decisions before, the planner's pick and the best real survivor among the 128 candidates, imagined decision by
+decision; `spot_real.py`: both replayed in the real game, compared, one picture per spot in
+`runs/smw/obj_f0/deaths_fr/pics_spots_ospFR/`, ROM-derived, not in git). 62 picks die, at decision 9 (median); the model
+gives them P(dead) 0.01 summed up to the real death and imagines 20-29 tiles of ground where they get 3-13; imagined
+and real Mario are > 16 px apart by decision 5 (median), often jumping to > 48 px in one decision (a real fall the
+imagination does not follow). Causes at the death: enemies 27 (mostly the types new to the model: 0x65 chainsaw and
+0x63 line platforms at Bridges1, 0xBF Mega Mole at L16, 0x3D Rip Van Fish at L54), pits / other 35. Several real
+survivors get P(dead) ~1.0 (Bridges1, L4B, L0F): the model misreads these situations both ways. The terrain does not
+change under Mario at any spot (`terrain_change.py`: 0.0% of the cells within 12 decisions), and the wide map is
+aligned with the training window.
+
+**LE8: an unseen tile read as ground.** LE8's killer spot (every run of every model dies at 0.35): the "staircase" and
+lower "platform" after the ledge are tile 0x029 (a line, probably a platform's guide track), which never occurs in
+the training maps; real Mario falls through it, the model imagines landing on it. 201 of 514 tile ids occur < 200
+times in the training maps and keep untrained random embeddings (`fix_unseen_tiles.py`: replace them by the mean of the
+well-seen ids of their 16-id range; in SMW a tile's behaviour follows its number range). ospFRt (= ospFR patched, no
+training) at LE8, 12 decisions before: picks imagine 3-7 tiles instead of 26-27 (no more jump onto the phantom
+ground), the best real survivor ranks 1st-2nd instead of 74th; 8 before (lost) P(dead) 0.19-0.46 instead of
+0.04-0.13. Bridges1 is unchanged (its deaths are the rare chainsaw / line-platform sprites).
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
