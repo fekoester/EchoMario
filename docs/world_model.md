@@ -349,10 +349,28 @@ and settings, only without the frame counter; 3 epochs, ~80 min each):
 | Training probes: picked plan dies | **36.4%** | 44.3% |
 | Play (held-out, 2 runs) | 0.363 / 0.350 = 0.357 | 0.398 / 0.348 = **0.373** |
 | Play vs owm1 (paired) | +0.092 (se 0.037) | +0.108 (se 0.036) |
-| Levels finished | 12.5% / 3.1% | 12.5% / 12.5% |
+| Goals reached (of 32 runs) | 1 / 1 (YoshiIsland1) | **4 / 4** (YoshiIsland1, VanillaDome5, LE7: 3 of the 16 levels) |
 
 The frame counter makes the imagination 5-10% more accurate at full scale; in play it is +0.016, within noise.
 ospF has the best mean play so far (0.373).
+
+**Contacts with sprites in one step** (`scripts/dev/wm/interaction_audit.py`, all 54 held-out obj_misc files, 400k
+transitions; tags from what really happened during the decision): contacts are rare and mostly right. Stomps are 0.2%
+of the decisions (Mario's y error 4.2 px vs 0.7 px with no sprite near; the upward bounce is real in 68%, predicted in
+76%; the stomped sprite's new status is right in 53%), deaths 2.7% (mean P(dead) 0.77 on the real death steps), kicks /
+carries 0.4%, hits that do not kill ~0. Sprites within 48 px (29% of the decisions) make 43% of Mario's summed
+one-step error (0.7 / 1.6 px x / y vs 0.4 / 0.7 px clear), and the near sprites' own one-step error is 5.2 px, twice
+Mario's. ospF and ospF0 are equal. So the 60% of the drift tail with sprites near is not a missed contact rule in one
+step but sprite motion that compounds over the rollout (sprite drift @30 158 px vs Mario 83 px).
+
+**Where ospF dies in play** (`trace` of both runs: P(dead) of the chosen plan over the last 8 decisions): 21-22 of 32
+runs die, the oracle 3 of 32. Deaths come at the same spots in both runs (LE8 at 0.34-0.36, LEC 0.20, Bridges1 0.07,
+L4B 0.07, L16 0.16, ChocolateIsland2), so they are systematic. Two kinds: (a) the chosen plan's P(dead) jumps from ~0
+to ~1 three decisions before the death and stays there (every candidate dies: the danger was seen too late, e.g.
+Bridges1, LE8, LEC, ChocolateIsland2); (b) it stays below 0.2 until the death (the death is not imagined at all, e.g.
+Bridges1 run 2, L4B, L54, L0F). Mean P(dead) 8..1 decisions before death: 0.03 0.00 0.05 0.04 0.14 0.32 0.42 0.62;
+in 86% of deaths it was below 0.3 four decisions (~0.5 s) before. Progress (furthest x) rather than deaths is the
+score, so a more careful planner only counts if it also gets further.
 
 ## Diagnosis
 

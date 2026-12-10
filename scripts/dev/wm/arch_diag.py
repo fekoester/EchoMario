@@ -50,7 +50,7 @@ def onestep(model, g, n=60000, seed=0):
             o = model(s, t['act'].long())
         o = {k: v.float() for k, v in o.items()}
         e = (o['mmove'] - t['mmove'].float()).abs() * 16  # px
-        ground = s['mario'][:, 4] > 0.5
+        ground = s['mario'][:, 8] > 0.5  # on ground (index 4 is small Mario)
         acc['mv_ground'].append(e[ground].sum(-1))
         acc['mv_air'].append(e[~ground].sum(-1))
         acc['mv_x'].append(e[:, 0])
