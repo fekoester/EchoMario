@@ -679,6 +679,25 @@ Drift with history (`arch_diag --hist 8`, 40 held-out files), ospR vs ospH: Mari
 sprites @8 / @30 57.9 / 138.8 vs 55.7 / 132.0 px, one-step sprite error near / far 5.60 / 6.53 vs 5.54 / 6.52 px: the
 history changes the imagination only by ~5%.
 
+**ospH play** (2 runs): 0.320 / 0.388 = 0.354 (goals 1 / 2). Death audit on ospFR's deaths AUC 0.67 / 0.71 / 0.69 (12 / 8 /
+4 before; ospR-like). **Why better decisions do not give more progress: stalls.** Over all play runs: the run means of
+one model scatter by only 0.01-0.05 (sd), so ospF's lead over ospR is real. How episodes end:
+
+| model (runs) | progress | goal | died | stalled (alive, 300 steps without progress) | progress of stalled episodes |
+|---|---|---|---|---|---|
+| ospF (4) | 0.378 | 9.4% | 67% | 23% | 0.66 |
+| ospFR (2) | 0.384 | 10.9% | 64% | 25% | 0.44 |
+| ospR (2) | 0.317 | 3.1% | 56% | **41%** | 0.37 |
+| ospFRt (2) | 0.345 | 7.8% | 63% | 30% | 0.43 |
+| ospFRc (2) | 0.342 | 6.2% | 69% | 25% | 0.37 |
+| ospFR2 (2) | 0.355 | 9.4% | 61% | 30% | 0.34 |
+| ospH (2) | 0.354 | 4.7% | 64% | 31% | 0.42 |
+
+The rollout-trained models die less and later (died episodes end at 0.25-0.28 vs ospF 0.20) but stall more and
+reach fewer goals: their better-calibrated (higher) P(dead) makes the planner wait where ospF goes. The decision
+benchmark judges single 30-decision choices and cannot see that. Test: stall mode (`--stall-steps 100
+--stall-death-cost 5`), `stall_test.sh`.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
