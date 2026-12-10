@@ -339,6 +339,21 @@ a systematic +0.56 px per decision bias while swimming) and climbing (rare, 120 
 The frame counter needs recordings that contain it: `scripts/dev/wm/collect_misc.sh` -> `runs/smw/obj_misc`
 (13.1M transitions recorded 2026-12-10); a full model on them: `scripts/dev/wm/frame_train.sh` (ospF).
 
+**Same-data test at full scale** (`scripts/dev/wm/frame_ctrl.sh`: ospF vs ospF0 = identical recordings, seed, split
+and settings, only without the frame counter; 3 epochs, ~80 min each):
+
+| | ospF0 (without) | ospF (frame counter) |
+|---|---|---|
+| Mario drift @16 / @30 (40 new held-out files) | 46.9 / 84.6 px | **42.5 / 82.6** |
+| Sprite drift @16 / @30 | 116.4 / 171.3 px | **104.9 / 158.5** |
+| Training probes: picked plan dies | **36.4%** | 44.3% |
+| Play (held-out, 2 runs) | 0.363 / 0.350 = 0.357 | 0.398 / 0.348 = **0.373** |
+| Play vs owm1 (paired) | +0.092 (se 0.037) | +0.108 (se 0.036) |
+| Levels finished | 12.5% / 3.1% | 12.5% / 12.5% |
+
+The frame counter makes the imagination 5-10% more accurate at full scale; in play it is +0.016, within noise.
+ospF has the best mean play so far (0.373).
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
