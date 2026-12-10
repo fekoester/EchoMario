@@ -26,7 +26,17 @@ import numpy as np
 import rocm_fast  # noqa: F401  (before torch: fast attention on RDNA3)
 import torch
 import torch.nn.functional as F
-from smw_obj_model import MARIO_FLAGS, WIDE_C0, WIDE_COLS, WIDE_R0, WIDE_ROWS, ObjectWorldModel, shift_tiles, step_state
+from smw_obj_model import (
+    MARIO_FLAGS,
+    N_TILE,
+    WIDE_C0,
+    WIDE_COLS,
+    WIDE_R0,
+    WIDE_ROWS,
+    ObjectWorldModel,
+    shift_tiles,
+    step_state,
+)
 from smw_objects import N_BOUNCE, N_CLU, N_EXT
 
 warnings.filterwarnings('ignore', message='.*attention on Current AMD GPU is still experimental.*')
@@ -266,6 +276,10 @@ def main() -> None:
     p.add_argument('--type-drop', type=float, default=0.0, help='unknown-type embedding: replace sprite types by it '
                    'with this probability in training, always for types seen < --type-min times (smw_obj_model)')
     p.add_argument('--type-min', type=int, default=2000)
+    p.add_argument('--tile-class', action='store_true', help='terrain cells get their measured game behaviour class; '
+                   'the tile id embedding becomes a correction (smw_obj_model tile_class); with --init: added to the model')
+    p.add_argument('--tile-drop', type=float, default=0.1)
+    p.add_argument('--tile-min', type=int, default=200, help='--tile-class: ids seen fewer times (cells) get no correction')
     p.add_argument('--prop-embed', action='store_true', help='sprite identity = MLP of the property bytes + a per-type '
                    'correction starting at zero (smw_obj_model prop_embed)')
     p.add_argument('--corr-wd', type=float, default=0.1, help='--prop-embed: weight decay of the per-type corrections')
@@ -351,13 +365,27 @@ def main() -> None:
           **({'prev_act': True} if a.prev_act else {}), **({'timer_vals': True} if a.timer_vals else {}),
           **({'frame_input': True} if a.frame_input else {}), **({'spr_misc': True} if a.spr_misc else {}),
           **({'level_flags': True} if a.level_flags else {}), **({'own_motion': True} if a.own_motion else {}),
-          **({'type_drop': a.type_drop} if a.type_drop > 0 else {}), **({'prop_embed': True} if a.prop_embed else {})}
+          **({'type_drop': a.type_drop} if a.type_drop > 0 else {}), **({'prop_embed': True} if a.prop_embed else {}),
+          **({'tile_class': True, 'tile_drop': a.tile_drop} if a.tile_class else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
+        added = bool(a.init and a.tile_class and not kw.get('tile_class'))
+        if added:  # fine-tune a model without tile classes: the new parts start as no-ops
+            kw.update(tile_class=True, tile_drop=a.tile_drop)
     model = ObjectWorldModel(**kw).to(dev)
     if a.eval or a.init:
-        model.load_state_dict({k[2:]: torch.from_numpy(z[k]) for k in z.files if k.startswith('w:')})
+        miss = model.load_state_dict({k[2:]: torch.from_numpy(z[k]) for k in z.files if k.startswith('w:')},
+                                     strict=not added)
+        if added:
+            print(f'added to the loaded model: {miss.missing_keys}', flush=True)
+    if kw.get('tile_class') and 'train' in G and not a.eval and (not a.init or added):
+        cnt = torch.bincount(G['train']['tiles'].reshape(-1).long(), minlength=N_TILE)[:N_TILE]
+        model.tile_seen.copy_((cnt >= a.tile_min).to(model.tile_seen.device))
+        print(f'tile ids: {int((cnt > 0).sum())} in the training maps, {int(model.tile_seen.sum())} seen >= '
+              f'{a.tile_min} times (the rest: game class only)', flush=True)
+    if a.eval or a.init:
+        pass
     elif (kw.get('type_drop', 0) > 0 or kw.get('prop_embed')) and 'train' in G:  # types seen at least --type-min times (sprite frames)
         rest = G['train']['spr'].rest  # Packed: columns 0 present, 1 type
         cnt = torch.zeros(256, dtype=torch.long, device=rest.device)

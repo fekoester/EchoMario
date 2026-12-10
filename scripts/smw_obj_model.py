@@ -59,6 +59,19 @@ def bits(x: torch.Tensor, n: int = 8) -> torch.Tensor:
 
 
 @torch.compiler.disable
+def tile_classes() -> list[int]:
+    """Measured game behaviour of every Map16 tile (src/echomario/envs/smw_tiles.py, scripts/smw_tile_probe.py: empty,
+    solid, platform, slope, water, climb, hazard, coin) + 8 outside the level + 9 unknown, per tile id 0..N_TILE-1.
+    Loaded by path: the echomario package needs the emulator venv."""
+    import importlib.util  # noqa: PLC0415
+    from pathlib import Path  # noqa: PLC0415
+    f = Path(__file__).resolve().parents[1] / 'src' / 'echomario' / 'envs' / 'smw_tiles.py'
+    spec = importlib.util.spec_from_file_location('smw_tiles', f)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return list(m.TILE_CLASS) + [8, 9]
+
+
 def tile_lookup(emb: nn.Embedding, tiles: torch.Tensor) -> torch.Tensor:
     """The tile embedding outside torch.compile: compiled, its backward became an atomic scatter over ~300k lookups
     into ~500 rows (75 ms per batch); eager PyTorch sorts the indices first (1.5 ms)."""
@@ -151,7 +164,7 @@ class ObjectWorldModel(nn.Module):
     def __init__(self, d: int = 256, layers: int = 6, heads: int = 8, width: int = 32, dropout: float = 0.0,
                  arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False, frame_input: bool = False,
                  spr_misc: bool = False, level_flags: bool = False, own_motion: bool = False, type_drop: float = 0.0,
-                 prop_embed: bool = False):
+                 prop_embed: bool = False, tile_class: bool = False, tile_drop: float = 0.0):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
         B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
@@ -171,11 +184,16 @@ class ObjectWorldModel(nn.Module):
         prop_embed (2026-12-10): a sprite's identity = a shared part computed from the game's per-type property bytes
         (tweakers: stompable, hurts, spin-jump only, stays on ledges ...; an MLP) + a per-type correction that starts at
         zero (the trainer gives it extra weight decay, --type-drop drops it, unseen types have none): common behaviour
-        is learned from all sprites of a kind, a rare type only learns how it differs."""
+        is learned from all sprites of a kind, a rare type only learns how it differs.
+        tile_class (2026-12-10): a terrain cell = an embedding of the tile's measured game behaviour (tile_classes) + the
+        tile id's embedding as a correction; ids rare in the training maps (buffer tile_seen, set by the trainer) get no
+        correction, and in training each cell drops it with probability tile_drop. Killer spot LE8: tile 0x029 (empty in
+        the game) never occurs in the training maps and was imagined as ground."""
         super().__init__()
         self.d, self.arch, self.prev_act, self.timer_vals = d, arch, prev_act, timer_vals
         self.frame_input, self.spr_misc, self.level_flags = frame_input, spr_misc, level_flags
         self.own_motion, self.type_drop, self.prop_embed = own_motion, type_drop, prop_embed
+        self.tile_class, self.tile_drop = tile_class, tile_drop
         nf = 32  # fourier features of a position
         self.kind = nn.Embedding(7, d)  # mario, action, sprite, extended, cluster, bounce, terrain
         self.mario = nn.Linear(MARIO_DIM, d)
@@ -199,6 +217,11 @@ class ObjectWorldModel(nn.Module):
         self.ext_type, self.clu_type, self.bnc_type = nn.Embedding(32, d), nn.Embedding(16, d), nn.Embedding(16, d)
         self.small_lin = nn.Linear(nf + 3, d)  # pos, speeds, present
         self.tile = nn.Embedding(N_TILE, 16)
+        if tile_class:
+            self.tile_cls = nn.Embedding(10, 16)
+            nn.init.zeros_(self.tile_cls.weight)  # added to a trained model (fine-tuning): starts as a no-op
+            self.register_buffer('tile_cls_of', torch.tensor(tile_classes(), dtype=torch.long), persistent=False)
+            self.register_buffer('tile_seen', torch.ones(N_TILE, dtype=torch.bool))
         self.conv = nn.Sequential(nn.Conv2d(16, width, 3, padding=1), nn.GELU(),
                                   nn.Conv2d(width, 2 * width, 3, stride=2, padding=1), nn.GELU(),
                                   nn.Conv2d(2 * width, 2 * width, 3, stride=2, padding=1), nn.GELU())
@@ -230,7 +253,13 @@ class ObjectWorldModel(nn.Module):
     # ------------------------------------------------------------------ tokens
     def terrain_tokens(self, tiles: torch.Tensor) -> torch.Tensor:
         """Terrain view (B, ROWS, COLS) tile ids -> 42 patch tokens (B, 42, d)."""
-        x = tile_lookup(self.tile, tiles).permute(0, 3, 1, 2)
+        x = tile_lookup(self.tile, tiles)
+        if self.tile_class:
+            keep = self.tile_seen[tiles]
+            if self.training and self.tile_drop > 0:
+                keep = keep & (torch.rand(tiles.shape, device=tiles.device) >= self.tile_drop)
+            x = x * keep[..., None].to(x.dtype) + tile_lookup(self.tile_cls, self.tile_cls_of[tiles])
+        x = x.permute(0, 3, 1, 2)
         f = conv_gemm(self.conv, x) if self.training else self.conv(x)  # (B, 2w, 6, 7)
         return self.tile_proj(f.flatten(2).transpose(1, 2)) + self.tile_pos + self.kind.weight[6]
 
