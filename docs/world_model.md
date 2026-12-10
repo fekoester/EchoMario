@@ -714,6 +714,11 @@ through an obstacle, up an edge they cannot climb); ospF more often sees that it
 a few spots (Bridges2, DonutPlains3, L16, L4B, L5A, LE7, VanillaDome5), not over-caution. Next test
 (`stall_test2.sh`): stall mode with exploration (random +-8 tiles on plan values after 60 steps without progress).
 
+Stall tests (2 runs each): death cost 20 -> 5 after 100 stalled steps: ospH 0.358 / 0.369 = 0.364 (normal 0.356), ospR
+0.304 / 0.363 = 0.334 (normal 0.317; stalls 13 -> 6-9 per run, more deaths): within noise. With exploration (+-8 tiles
+random on plan values after 60 stalled steps, death cost 10): ospH 0.349 / 0.313 = 0.331, stalls 6-7 but deaths 23-26:
+stalls turn into deaths. Planner tricks do not fix the stall spots: the model does not know which maneuver works there.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
