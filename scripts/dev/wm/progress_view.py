@@ -81,7 +81,11 @@ def main() -> None:
         out.append('  ' + '-' * 80)
         for x in curve(a.tag):
             if 'test_brier30' in x:
-                out.append(row(f'{a.tag} @{x["epoch"]:.1f}', x, x.get('time', '')))
+                ck = play(f'{a.tag}_e{x["epoch"]:.1f}')  # checkpoint played during training (ckpt_play.sh)
+                out.append(row(f'{a.tag} @{x["epoch"]:.1f}', x, (ck + '   ' if ck != '-' else '') + x.get('time', '')))
+        fin = play(a.tag)
+        if fin != '-':
+            out.append(f'  {a.tag} final play: {fin}')
         if not a.once:
             print('\033[2J\033[H', end='')
         print('\n'.join(out), flush=True)
