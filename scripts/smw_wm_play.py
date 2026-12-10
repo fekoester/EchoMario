@@ -383,6 +383,8 @@ def main() -> None:
     p.add_argument('--obj', action='store_true', help='weights are an object world model (smw_obj_train.py)')
     p.add_argument('--audit', action='store_true', help='every chosen plan is also played out in a copy of the real '
                    'game: predicted vs real P(dead) / ground of the chosen plans (<out>.audit.json)')
+    p.add_argument('--save-deaths', default='', help='folder: every episode that ends in death saves the emulator '
+                   'state, objects and played plan of its last 12 decisions there (scripts/dev/wm/death_audit.py)')
     a = p.parse_args()
     dev = 'cuda'
     if a.obj:
@@ -437,7 +439,9 @@ def main() -> None:
             if part in a.parts.split(','):
                 for n in (a.starts if part == 'test' else a.train_starts).split(','):
                     job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps,
-                                     'objects': a.obj, 'wide': a.wide_terrain, 'audit': a.audit})
+                                     'objects': a.obj, 'wide': a.wide_terrain, 'audit': a.audit,
+                                     **({'deaths': str(Path(a.save_deaths) / f'{lv}_{n}_{a.tag}.pkl')}
+                                        if a.save_deaths else {})})
         job_list.sort(key=lambda j: j['part'] != 'test')
         jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)

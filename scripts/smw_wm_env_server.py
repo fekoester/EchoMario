@@ -10,6 +10,10 @@
       previous recorded branch point, else None (the player uses it to check its predictions)
   at the end send ('end', summary)
 
+Job 'deaths' (output path): the emulator state, the extracted objects and the played plan of the last 12 decisions
+are kept; if the episode ends in death they are pickled to that path (scripts/dev/wm/death_audit.py replays them).
+These states come from the ROM: never commit them.
+
 Job 'mutate' (seed): play a mutated copy of the level (pits, walls, steps, enemies; training levels only).
 
 Recording (job 'record': output path): every 2nd decision the chosen plan and 7 sticky random plans are played from
@@ -28,9 +32,11 @@ import os
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 
 import json  # noqa: E402
+import pickle  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
 import warnings  # noqa: E402
+from collections import deque  # noqa: E402
 from multiprocessing.connection import Client  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -106,15 +112,21 @@ def main() -> None:
         if ctx_frames:
             conn.send(('init', ctx_frames[-(CTX - 1):]))
         done, steps, d, outcome = False, 0, 0, None
+        ring = deque(maxlen=12) if job.get('deaths') else None  # last decisions: state, objects, plan (job 'deaths')
         while not done:
             o = np.asarray(obs, np.float32)
             msg = ('obs', pack(o), outcome, int(env.track.since_progress))
             if job.get('objects'):  # object world model: every object of the scene (smw_objects.py)
                 msg = (*msg, extract(env, wide=bool(job.get('wide'))))
+            if ring is not None:
+                ring.append({'d': d, 'sim': env.get_sim_state(), 'objs': msg[4] if len(msg) > 4 else None,
+                             'progress': float(info.get('progress', 0.0)) if isinstance(info, dict) else 0.0})
             conn.send(msg)
             outcome = None
             msg = conn.recv()
             plan = np.asarray(msg if isinstance(msg, list) else [msg] * PLAN, np.uint8)
+            if ring is not None:
+                ring[-1]['plan'] = plan.copy()
             if rec is not None:
                 ctx_idx.append(rec.frame(o))
                 if d % BRANCH_EVERY == 0:
@@ -133,6 +145,12 @@ def main() -> None:
                     done = True
                     break
         env.close()
+        if ring is not None and info['died']:
+            out = Path(job['deaths'])
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with open(out, 'wb') as fh:
+                pickle.dump({'level': job['level'], 'noop': job['noop'], 'max_steps': job['max_steps'],
+                             'decisions': d, 'progress': float(info['progress']), 'ring': list(ring)}, fh)
         n_br = 0
         if rec is not None and rec.status:
             n_br = rec.save(Path(job['record']), level=job['level'], source=Path(job.get('src') or '').name,

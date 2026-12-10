@@ -261,6 +261,8 @@ def main() -> None:
     p.add_argument('--timer-vals', action='store_true', help='sprite timers as values, not only > 0')
     p.add_argument('--frame-input', action='store_true', help='the frame counter $14 as input (recordings with the '
                    'extra RAM fields only)')
+    p.add_argument('--own-motion', action='store_true', help='sprite head predicts corrections to "keeps its speed" '
+                   '(smw_obj_model own_motion)')
     p.add_argument('--spr-misc', action='store_true', help='the 22 extra sprite RAM tables as input (same data)')
     p.add_argument('--misc-data', action='store_true', help='load the extra RAM fields (needed by --frame-input / '
                    '--spr-misc; skips files without them), also for a baseline on the same files')
@@ -342,7 +344,7 @@ def main() -> None:
     kw = {'d': a.d, 'layers': a.layers, 'heads': 8, **({'arch': a.arch} if a.arch != 'slots' else {}),
           **({'prev_act': True} if a.prev_act else {}), **({'timer_vals': True} if a.timer_vals else {}),
           **({'frame_input': True} if a.frame_input else {}), **({'spr_misc': True} if a.spr_misc else {}),
-          **({'level_flags': True} if a.level_flags else {})}
+          **({'level_flags': True} if a.level_flags else {}), **({'own_motion': True} if a.own_motion else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
@@ -412,7 +414,9 @@ def main() -> None:
         l_sp = l_sp + masked_mean(F.cross_entropy(o['spr_type'].transpose(1, 2), ns[..., 1], reduction='none'), w) \
             + masked_mean(F.cross_entropy(o['spr_status'].transpose(1, 2), ns[..., 2].clamp(0, 15), reduction='none'),
                           w) \
-            + a.w_spos * masked_mean(F.smooth_l1_loss(o['spr_dpos'], dpos, reduction='none', beta=a.beta), w) \
+            + a.w_spos * masked_mean(F.smooth_l1_loss(o['spr_own'], dpos + mmove_tgt[:, None], reduction='none',
+                                                      beta=a.beta) if 'spr_own' in o else
+                                     F.smooth_l1_loss(o['spr_dpos'], dpos, reduction='none', beta=a.beta), w) \
             + a.w_spos * masked_mean(F.smooth_l1_loss(o['spr_vel'], ns[..., 5:7].float() / vel_scale,
                                                       reduction='none', beta=a.beta), w) \
             + masked_mean(F.binary_cross_entropy_with_logits(o['spr_facing'], (ns[..., 7] & 1).float(),

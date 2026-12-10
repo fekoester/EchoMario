@@ -150,16 +150,22 @@ class TerrainLayer(nn.Module):
 class ObjectWorldModel(nn.Module):
     def __init__(self, d: int = 256, layers: int = 6, heads: int = 8, width: int = 32, dropout: float = 0.0,
                  arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False, frame_input: bool = False,
-                 spr_misc: bool = False, level_flags: bool = False):
+                 spr_misc: bool = False, level_flags: bool = False, own_motion: bool = False):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
         B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
         counter $14 (state key 'frame', 8 bits; many sprites act on its phase; +8 per decision in rollouts).
         spr_misc: the 22 extra per-sprite RAM tables (state key 'smisc' (B, 12, 22), bits; held in rollouts).
-        level_flags: the level-wide flags (state key 'lflags' (B, 2): water level, interactive layer 2)."""
+        level_flags: the level-wide flags (state key 'lflags' (B, 2): water level, interactive layer 2).
+        own_motion (2026-12-10): the sprite head predicts corrections, not values: next speed = current speed + output,
+        the sprite's own movement in the level = current speed x 8 frames + output, and its movement relative to Mario
+        ('spr_dpos', as before) = own movement - Mario's predicted movement (detached). Without it the model predicted
+        sprite motion no better than "keeps its speed" (scripts/dev/wm/sprite_onestep.py). Extra output 'spr_own'
+        (tiles), trained against the real own movement."""
         super().__init__()
         self.d, self.arch, self.prev_act, self.timer_vals = d, arch, prev_act, timer_vals
         self.frame_input, self.spr_misc, self.level_flags = frame_input, spr_misc, level_flags
+        self.own_motion = own_motion
         nf = 32  # fourier features of a position
         self.kind = nn.Embedding(7, d)  # mario, action, sprite, extended, cluster, bounce, terrain
         self.mario = nn.Linear(MARIO_DIM, d)
@@ -352,6 +358,12 @@ class ObjectWorldModel(nn.Module):
                'spr_present': o[..., 0], 'spr_type': o[..., 1:257], 'spr_status': o[..., 257:273],
                'spr_dpos': o[..., 273:275], 'spr_vel': o[..., 275:277], 'spr_facing': o[..., 277],
                'small': self.h_small(hsm)}
+        if self.own_motion:  # corrections to "keeps its speed" (speeds: 1/16 px per frame, 8 frames per decision)
+            v = s['spr'][..., 5:7].to(o.dtype)
+            own = v / 32 + out['spr_dpos']  # tiles
+            out['spr_own'] = own
+            out['spr_dpos'] = own - out['mmove'].detach()[:, None, :]
+            out['spr_vel'] = torch.stack([v[..., 0] / 48, v[..., 1] / 64], -1) + out['spr_vel']
         if lay is not None and overflow is not None:
             out['overflow'] = overflow
         return out
