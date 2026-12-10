@@ -727,6 +727,30 @@ gets past; the oracle with the real game stalls there too (DonutPlains3 0.73, L1
 L5A 15.1, VanillaDome5 18.4, YoshiIsland1 18.2 tiles - there the stall is the model's error. So part of the stall gap
 is planner-limited (the candidate set has no plan that passes), part is the model.
 
+**ospHr** (ospH fine-tuned 1 epoch on `runs/smw/obj_mix`: 155 randomized-sprite recordings + 298 obj_misc files):
+best probes of all models (Brier@8 / @30 **0.101 / 0.181**, Mario / sprite drift @30 56.5 / **121.1** px), play 0.329 /
+0.304 = **0.317** (goals 0 / 1, died 17 / 18, stalled 15 / 14). Per level vs ospF (4 runs): it turns deaths into stalls
+at L0F, L16, L4B, LE8 (same progress) and loses at VanillaDome5 (ospF 0.84 with 6 goals in 8 episodes, ospHr 0.52, 0
+goals), YoshiIsland1, ChocolateIsland3, ChocolateIsland2. VanillaDome5 in detail (`stall_spot.py`, a snapshot at
+decision 487, 46% of 128 plans die): ospF tells dying from surviving plans (mean P(dead) 0.68 / 0.39) and picks a safe
+plan; ospH (0.59 / 0.51) and ospHr (0.70 / 0.46) give the best real plan P(dead) ~0.5 and pick plans that die. The
+level is full of Bullet Bills (0x1C) flying straight that every model imagines sinking - yet on held-out data in
+general the rollout-trained models predict Bullet Bills better (`type_drift.py 1C`: own-position error after 8
+decisions ospF 24.0, ospR 17.5, ospH 15.9, ospHr 12.8 px; other sprites 11.3 / 10.9 / 9.9 / 9.4).
+
+### Summary of 2026-12-10/11
+
+- Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
+  levels lack (new sprite types, an unseen tile, auto-scroll), and at stall spots that no 30-decision plan escapes.
+- Training on imagined states (`--rollout 1`), tile classes, history (`--hist 8`), randomized sprites: every one makes
+  the imagination measurably better (Brier@30 0.238 -> 0.181, sprite drift @30 158 -> 121 px) and the decisions in
+  real play states better (play-state benchmark), and none raises play: the better models die less but stall more
+  and reach fewer goals; the whole play gap is a handful of levels (VanillaDome5, YoshiIsland1, LE7, ChocolateIsland2/3).
+- Planner-side fixes (death cost, risk, ensembles, stall mode with or without exploration) do not help.
+- Best play still ospFR 0.384 (2 runs) / ospF 0.378 (4 runs); oracle 0.590.
+- Infrastructure: 2x faster rollout training, `progress_view.py`, checkpoint plays, play-state benchmark
+  (`--save-snaps`, `snap_real.py`, `snap_model.py`), death audits, `stall_spot.py`, `type_drift.py`.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
