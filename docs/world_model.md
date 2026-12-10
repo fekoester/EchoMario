@@ -408,9 +408,25 @@ the imagined P(dead) per decision stays ~0 up to the real death.
   types.
 - `--own-motion` (sprite head predicts corrections: next speed = speed + output, own movement = speed x 8 frames +
   output, relative movement = own - Mario's predicted movement): quick runs (100 files, 2 seeds) own error 6.2 ->
-  5.8 / 6.7 -> 6.0 px, x speed error halved (4.0 -> 1.9), still worse than "keeps its speed". Next: `--type-drop`
-  (an "unknown type" embedding, used for rare types and randomly in training; unseen types keep their number in
-  rollouts), `scripts/dev/wm/type_sweep.sh`.
+  5.8 / 6.7 -> 6.0 px, x speed error halved (4.0 -> 1.9), still worse than "keeps its speed".
+- `--type-drop 0.1`: an "unknown type" embedding, used for types seen < 2000 times and for 10% of the sprites in
+  training; in rollouts an unseen type keeps its number (`type_sweep.sh`; fair baselines on the same files:
+  `base_sweep.sh`, the morning frame_s* runs had a smaller obj_misc).
+
+Quick runs on identical files (seed 0 / seed 1):
+
+| | baseline | own motion + unknown type |
+|---|---|---|
+| sprite own movement, one step (held-out) | 6.56 / 6.91 px | **5.34 / 5.17 px** |
+| next x speed error | 3.71 / 4.39 | **1.17 / 1.63** |
+| sprite drift @8 / @30 | 86 / 245, 86 / 251 px | 82 / 236, 87 / 245 px |
+| Mario drift @8 | 44.5 / 41.6 px | 44.7 / 51.5 px |
+| death spots: AUC 12 decisions before | 0.60 / 0.63 | 0.64 / 0.59 |
+
+(unknown type alone, seed 0: one step 5.82 px, Mario drift @30 130 vs 140 px, AUC 0.67.) One step gets 20-25%
+better, the imagination over many decisions hardly changes, and neither does the judgement at the real death spots:
+the drift is compounding (the model is trained on real states only, never on its own imagined ones), not one-step
+accuracy. Full-scale test: `scripts/dev/wm/chain_ot.sh` (ospOT = ospF + both, plays, death audit).
 
 ## Diagnosis
 

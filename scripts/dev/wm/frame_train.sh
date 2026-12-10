@@ -13,7 +13,7 @@ log "training $T: obj_misc data, w10, previous button, frame counter, 3 epochs"
 t0=$(date +%s)
 $GPU scripts/smw_obj_train.py --data runs/smw/obj_misc --out $M --tag $T --arch sparse --seed 0 --epochs 3 \
   --batch 512 --compile --test-files 20 --probe-every 0.5 --probe-plans 8000 --w-move 10 --w-mcont 10 --prev-act \
-  --frame-input 2>&1 | tee $M/$T.log
+  --frame-input "${@:2}" 2>&1 | tee $M/$T.log
 [ -f $M/$T.npz ] || { log "$T: no model"; exit 1; }
 log "$T trained in $(( ($(date +%s) - t0) / 60 )) min"
 $GPU scripts/dev/wm/arch_diag.py $M/ospB.npz $M/$T.npz --data runs/smw/obj_misc/test --files 40 --misc 2>&1 | \
