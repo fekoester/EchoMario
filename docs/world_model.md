@@ -719,6 +719,14 @@ Stall tests (2 runs each): death cost 20 -> 5 after 100 stalled steps: ospH 0.35
 random on plan values after 60 stalled steps, death cost 10): ospH 0.349 / 0.313 = 0.331, stalls 6-7 but deaths 23-26:
 stalls turn into deaths. Planner tricks do not fix the stall spots: the model does not know which maneuver works there.
 
+**Can the stall spots be escaped at all?** (play-state benchmark, 1727 + 146 snapshots, real outcomes of 128 plans
+each; the last two snapshots of every stalled episode = 160 stall states): the best surviving plan gains a median of
+**0.2 tiles** there (elsewhere 17.6), more than 5 tiles is possible in only 34% of them (elsewhere 83%). Per level:
+DonutPlains3 0.0, LE7 0.1, L16 0.1, Bridges2 0.1, L4B 1.1 tiles - no plan of 30 decisions (held buttons, sticky random)
+gets past; the oracle with the real game stalls there too (DonutPlains3 0.73, L16 0.24). Escapable: Bridges1 21.1,
+L5A 15.1, VanillaDome5 18.4, YoshiIsland1 18.2 tiles - there the stall is the model's error. So part of the stall gap
+is planner-limited (the candidate set has no plan that passes), part is the model.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
