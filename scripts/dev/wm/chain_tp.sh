@@ -1,6 +1,6 @@
 #!/bin/bash
 # 2026-12-10: tile classes + sprite property base (--prop-add: most sprites near Mario at the death spots are types
-# never or barely in the training levels). ospFRcp = ospFR + --tile-class + --prop-add, fine-tuned 1 epoch with --rollout 1
+# never or barely in the training levels). ospFRx = ospFR + --tile-class + --prop-add + --cam-input, fine-tuned 1 epoch with --rollout 1
 # (compare: ospFRc = tile classes only, ospFR2 = neither, chain_tc.sh): 2 plays saving death spots, death audit, killer spots.
 cd "$(dirname "$0")/../../.." || exit 1
 log() { echo "$(date '+%a %H:%M:%S') $*"; }
@@ -28,5 +28,5 @@ PY
   PYTHONPATH=scripts:scripts/dev/wm $GPU scripts/dev/wm/spot_model.py $M/$T.npz runs/smw/obj_f0/deaths_fr 2>&1 | \
     grep -aE "^(LE8|Bridges1|ChocolateIsland2|L5A|L49)"
 }
-one ospFRcp deaths_frcp spFRcp --tile-class --tile-drop 0.1 --prop-add --prop-drop 0.1
+one ospFRx deaths_frx spFRx --tile-class --tile-drop 0.1 --prop-add --prop-drop 0.1 --cam-input
 log "CHAIN TP DONE"
