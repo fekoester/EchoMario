@@ -653,6 +653,28 @@ whose planner process had grown to 8.9 GB (+0.6 GB / min) - the first play of a 
 its graphs. Tests (4-7 min each): ospF play 2.25 GB, ospH checkpoint 2.52 GB, with `--audit` + death / snapshot saving
 3.34 GB, all flat: no leak in the play code. `death_play.sh` now starts its next play only with >= 16 GB available.
 
+**ospH final** (3 epochs, 159 min): held-out probe Brier@30 0.188 (best, epoch 2) / 0.192 (final), picked plan dies
+36.1-36.5%, Mario drift @30 57.5 px (ospR 63, ospFR 59), training-level Brier 0.077 (overfitting starts after 2 epochs).
+Checkpoint plays (1 run each): @0.5 weights 0.256, @2.0 weights **0.303** (0 goals, 24 died; early deaths back to 12%).
+
+**Play-state benchmark, first set** (145 states from the ospH @2.0 play; on average 50% of 128 candidates die, 5% of
+the states are lost, 8% safe):
+
+| model | pick dies | real value | quality (se ~0.045) | AUC | play (runs) |
+|---|---|---|---|---|---|
+| ospF | 47.6% | 2.68 | 0.331 | 0.714 | 0.378 (4) |
+| ospFR | 41.4% | 3.59 | 0.390 | 0.759 | 0.384 (2) |
+| ospR | 33.8% | **5.00** | **0.448** | 0.764 | 0.317 (2) |
+| ospFRc | 39.3% | 4.66 | 0.433 | 0.760 | 0.343 (2) |
+| ospFR2 | 40.7% | 4.21 | 0.411 | 0.758 | 0.355 (2) |
+| ospH @2.0 | 40.7% | 2.64 | 0.337 | 0.753 | 0.303 (1) |
+| ospH | **33.1%** | 4.79 | 0.416 | **0.769** | |
+
+In the states play reaches, judged by the real game, the rollout-trained models decide clearly better than ospF, and
+ospR (worst play score) decides best. Either the play differences are mostly noise (ospR vs ospF ~1.8 se), or play
+turns on a few rare states (ospR stalled at VanillaDome5 in all 4 runs) that a 30-decision candidate set does not
+capture.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
