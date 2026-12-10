@@ -647,6 +647,12 @@ the planner would: pick dies, real value (ground - 20 if dead, the planner's tra
 quality ((pick - mean) / (best - mean): 1 = best, 0 = random), AUC. ~1000 snapshots from 4 plays: a less noisy number
 in the states play actually reaches.
 
+**Memory incident 02:35**: available memory fell to 5 GB. Besides our jobs two foreign processes (`tools/make_voices_cb.py`,
+~5 GB each, not ours, left alone) held 10 GB. Stopped the randomized collection, then the epoch-2 checkpoint play
+whose planner process had grown to 8.9 GB (+0.6 GB / min) - the first play of a new model while torch.compile builds
+its graphs. Tests (4-7 min each): ospF play 2.25 GB, ospH checkpoint 2.52 GB, with `--audit` + death / snapshot saving
+3.34 GB, all flat: no leak in the play code. `death_play.sh` now starts its next play only with >= 16 GB available.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
