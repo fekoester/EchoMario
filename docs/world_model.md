@@ -584,6 +584,25 @@ updated in rollouts (zero-initialised, also an add-on to ospFR). Only 1.3% of th
 left screen edge (DonutPlains2 7.5%, mostly not auto-scroll), so there is little to learn it from yet. Queued:
 ospFRx = ospFR + tile classes + property base + camera (`chain_tp.sh`).
 
+**The killer spots, one by one** (2026-12-10; pictures, real-game searches, sprite types and camera):
+
+| level (oracle vs ours) | what kills Mario | new to the model? |
+|---|---|---|
+| Bridges1 (0.72 vs 0.06) | line-guided chainsaws 0x65 and platforms 0x63; the pick falls through the bridge, the surviving path is rated P(dead) 0.99 | 0x63 / 0x65 only on training level L50 |
+| ChocolateIsland2 (1.00 vs 0.12-0.29) | Mario walks into sprite 0x52 (a moving hole in the floor) and falls; 40-58% of plans survive by jumping it | 0x52 never in training |
+| LE8 (0.86 + goal vs 0.35) | tile 0x029 (a line) imagined as ground; from 12 decisions before only acting at once survives | 0x029 never in training |
+| LEC (0.27 vs 0.21), L5A (0.30 vs 0.03) | auto-scroll: the screen pins Mario left, waiting kills | camera not an input; auto-scroll rare in training |
+| L49, Bridges2 | 0x2B, 0x9A | never in training |
+| L0F | 0x48, 0x46, 0xC0 | never in training |
+| L16 | 0xBF (Mega Mole) | never in training |
+| L54 | 0x3D (Rip Van Fish) | only Forest2, 0.007% |
+
+The held-out levels end where an object appears that the 48 training levels do not have. The property-byte, tile-class
+and camera add-ons give the model what the game says about such objects; whatever the game does not encode in those
+bytes (how a chainsaw follows its track, that a moving hole is a hole) cannot be learned from the training levels.
+An idea for that: adapt the model during the episode on its own observed transitions (the sprite is usually seen
+moving for a while before Mario reaches it).
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
