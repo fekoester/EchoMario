@@ -426,7 +426,24 @@ Quick runs on identical files (seed 0 / seed 1):
 (unknown type alone, seed 0: one step 5.82 px, Mario drift @30 130 vs 140 px, AUC 0.67.) One step gets 20-25%
 better, the imagination over many decisions hardly changes, and neither does the judgement at the real death spots:
 the drift is compounding (the model is trained on real states only, never on its own imagined ones), not one-step
-accuracy. Full-scale test: `scripts/dev/wm/chain_ot.sh` (ospOT = ospF + both, plays, death audit).
+accuracy. (The full-scale ospOT run, `chain_ot.sh`, was stopped at 25%: the quick runs already answer it.)
+
+**Property-byte embedding** (`--prop-embed`, Felix's idea: a shared part per kind of sprite + small per-type
+corrections; identity = MLP of the 6 property bytes + a zero-initialised per-type embedding with weight decay 0.1,
+dropped like `--type-drop`; `prop_sweep.sh`, with `--own-motion --type-drop 0.1`). Sprite own movement, one step,
+seed 0 / 1 (px):
+
+| | baseline | unknown type | property embedding | "keeps its speed" |
+|---|---|---|---|---|
+| unseen types (BF 64 AF AE 52; 9% of held-out sprite steps) | 10.5 / 11.6 | **5.2 / 4.2** | 5.6 / 5.4 | 1.7 |
+| rare (65 chainsaw, 3D Rip Van Fish; 12%) | 12.5 / 12.6 | 11.9 / 10.1 | **10.4 / 9.9** | 10.6 |
+| common (79%) | 5.0 / 5.3 | 4.1 / 4.3 | 4.4 / 4.3 | 4.4 |
+| Mario drift @30 | 140 / 131 | 140 / 153 | 159 / 163 | |
+| death spots AUC (12 before) | 0.60 / 0.63 | 0.64 / 0.59 | 0.58 / 0.63 | |
+
+Both halve the error on unseen types and are equal within noise; unseen types are still far worse than "keeps its
+speed". Long rollouts and the death judgement do not move; Mario's drift @30 is worse in all runs with
+`--own-motion` (unknown type alone: 130 px, the best).
 
 ## Diagnosis
 
