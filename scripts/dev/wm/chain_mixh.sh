@@ -5,9 +5,8 @@
 # and the play-state benchmark (snap_real + snap_model) of all models on every snapshot saved so far.
 cd "$(dirname "$0")/../../.." || exit 1
 log() { echo "$(date '+%a %H:%M:%S') $*"; }
-until grep -q "EXTRA PLAYS DONE" runs/smw/obj_f0/ospH_extra_play.log 2>/dev/null && ! pgrep -f "smw_wm_collect" >/dev/null; do
-  sleep 60
-done
+# (waited for the ospH evaluation and the collection; the pgrep wait matched the launching shell's own command line,
+#  so it is gone: start this when both are done)
 log "building runs/smw/obj_mix"
 python3 - <<'PY'
 import os, random

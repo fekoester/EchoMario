@@ -367,7 +367,11 @@ def main() -> None:
                 continue
             for x in ready:
                 pending.remove(x)
-                r = x.get()
+                try:
+                    r = x.get()
+                except (IndexError, ValueError, KeyError, RuntimeError) as e:  # one broken episode (e.g. a randomized
+                    print(f'job failed, skipped: {type(e).__name__}: {e}', flush=True)  # sprite corrupts RAM): go on
+                    continue
                 done += 1
                 branches += r['branches']
                 frames += r['frames']
