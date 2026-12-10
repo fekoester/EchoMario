@@ -58,7 +58,20 @@ def bits(x: torch.Tensor, n: int = 8) -> torch.Tensor:
     return ((x[..., None].long() >> torch.arange(n, device=x.device)) & 1).float()
 
 
-@torch.compiler.disable
+HSP_COLS = (0, 1, 3, 4, 5, 6, 2)  # history of a sprite slot: present, type, x, y, vx, vy, status (raw)
+HMAR_COLS = (0, 1, 8, 9, 12, 11)  # history of Mario: vx, vy (normalised), on ground, in air, swimming, climbing
+
+
+def hist_raw_spr(spr: torch.Tensor) -> torch.Tensor:
+    """(B, 12, 20) sprites -> (B, 12, 7) float: the fields kept in the history ('hsp')."""
+    return spr[..., list(HSP_COLS)].float()
+
+
+def hist_raw_mar(mario: torch.Tensor) -> torch.Tensor:
+    """(B, 24) Mario -> (B, 7) float: valid flag + the fields kept in the history ('hmar')."""
+    return torch.cat([torch.ones_like(mario[:, :1]), mario[:, list(HMAR_COLS)].float()], 1)
+
+
 def tile_classes() -> list[int]:
     """Measured game behaviour of every Map16 tile (src/echomario/envs/smw_tiles.py, scripts/smw_tile_probe.py: empty,
     solid, platform, slope, water, climb, hazard, coin) + 8 outside the level + 9 unknown, per tile id 0..N_TILE-1.
@@ -72,6 +85,7 @@ def tile_classes() -> list[int]:
     return list(m.TILE_CLASS) + [8, 9]
 
 
+@torch.compiler.disable
 def tile_lookup(emb: nn.Embedding, tiles: torch.Tensor) -> torch.Tensor:
     """The tile embedding outside torch.compile: compiled, its backward became an atomic scatter over ~300k lookups
     into ~500 rows (75 ms per batch); eager PyTorch sorts the indices first (1.5 ms)."""
@@ -165,7 +179,7 @@ class ObjectWorldModel(nn.Module):
                  arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False, frame_input: bool = False,
                  spr_misc: bool = False, level_flags: bool = False, own_motion: bool = False, type_drop: float = 0.0,
                  prop_embed: bool = False, tile_class: bool = False, tile_drop: float = 0.0,
-                 prop_add: bool = False, prop_drop: float = 0.0, cam_input: bool = False):
+                 prop_add: bool = False, prop_drop: float = 0.0, cam_input: bool = False, hist: int = 0):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
         B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
@@ -196,7 +210,9 @@ class ObjectWorldModel(nn.Module):
         self.own_motion, self.type_drop, self.prop_embed = own_motion, type_drop, prop_embed
         self.tile_class, self.tile_drop = tile_class, tile_drop
         self.prop_add, self.prop_drop = prop_add, prop_drop
-        self.cam_input = cam_input
+        self.cam_input, self.hist = cam_input, hist
+        if hist:
+            self.hist_spr, self.hist_mar = nn.Linear(hist * 7, d), nn.Linear(hist * 7, d)
         if cam_input:
             self.cam_lin, self.h_cam = nn.Linear(2, d), nn.Linear(d, 2)
             for m_ in (self.cam_lin, self.h_cam):
@@ -284,6 +300,9 @@ class ObjectWorldModel(nn.Module):
         k = self.kind.weight
         wdt = k.dtype  # fp32 (training, autocast) or fp16 (planner): features are computed in fp32, then cast
         t_m = self.mario(s['mario'].to(wdt)) + k[0]
+        if self.hist:  # missing history (callers without it) = unknown: zeros
+            hm = s['hmar'] if 'hmar' in s else t_m.new_zeros(len(t_m), self.hist, 7)
+            t_m = t_m + self.hist_mar(hm.flatten(1).to(wdt))
         if self.cam_input:
             t_m = t_m + self.cam_lin((s['cam'].float() / 128).to(wdt))
         if self.level_flags:
@@ -321,6 +340,13 @@ class ObjectWorldModel(nn.Module):
             tid_emb = self.spr_type(tid)
         t_s = (self.spr_lin(cont) + tid_emb + self.spr_status(sp[..., 2].clamp(0, 15))
                + self.spr_state(sp[..., 15].clamp(0, 255)) + self.spr_slot.weight + k[2])
+        if self.hist:  # each slot's own history while it holds the same sprite type
+            hs = s['hsp'].float() if 'hsp' in s else sp.new_zeros(len(sp), self.hist, 12, 7).float()
+            same = ((hs[..., 0] > 0) & (hs[..., 1] == sp[:, None, :, 1].float())).float()
+            f = torch.stack([same, hs[..., 2] / 128, hs[..., 3] / 128, hs[..., 4] / 48, hs[..., 5] / 64,
+                             (hs[..., 6] == 8).float(), (sp[:, None, :, 3].float() - hs[..., 2]) / 64], -1)
+            f = (f * same[..., None]).permute(0, 2, 1, 3).flatten(2)  # (B, 12, hist * 7)
+            t_s = t_s + self.hist_spr(f.to(wdt))
         t_s = t_s * pres[..., None] + (self.spr_slot.weight + k[2]) * (1 - pres[..., None])  # empty slot: slot + kind
 
         def small(x, emb, kind, n_type):
@@ -517,6 +543,9 @@ def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles
         nxt['prev'] = s['prev']
     if 'frame' in s:  # one decision = 8 frames
         nxt['frame'] = torch.remainder(s['frame'] + 8, 256)
+    if 'hsp' in s:  # history: the state just left becomes the newest entry
+        nxt['hsp'] = torch.cat([s['hsp'][:, 1:], hist_raw_spr(s['spr'])[:, None]], 1)
+        nxt['hmar'] = torch.cat([s['hmar'][:, 1:], hist_raw_mar(s['mario'])[:, None]], 1)
     if 'cam' in s:  # camera relative to Mario: predicted change (cam_input models), else held
         nxt['cam'] = s['cam'] + out['cam'].float() * 16 if 'cam' in out else s['cam']
     if 'lflags' in s:  # level-wide: constant

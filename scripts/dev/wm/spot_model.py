@@ -43,7 +43,7 @@ def main() -> None:
                 continue
             r, e = real[off], ring[-off]
             prev = int(ring[-off - 1]['plan'][0]) if off < len(ring) else 0
-            ctx = pl.batch([e['objs']])
+            ctx = pl.batch([e['objs']], [[r['objs'] for r in ring[max(0, len(ring) - off - 16):len(ring) - off]]])
             ctx['prev'] = torch.tensor([prev], device='cuda')
             cand = torch.from_numpy(r['cand'].astype(np.int64)).cuda()[None]
             val, pd, gain = (x[0].cpu().numpy() for x in pl.value(ctx, cand))

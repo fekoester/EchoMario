@@ -25,7 +25,7 @@ import rocm_fast  # noqa: F401  (before torch)
 import smw_obj_model
 import torch
 from smw_obj_model import ObjectWorldModel, shift_tiles, step_state
-from smw_obj_train import PLAN, load, state
+from smw_obj_train import PLAN, hist_state, load, state
 
 KS = (1, 4, 8, 16, 30)
 
@@ -45,7 +45,7 @@ def onestep(model, g, n=60000, seed=0):
     for c in range(0, len(idx), 2048):
         i = idx[c:c + 2048]
         t = {k: v[i] for k, v in g['tr'].items()}
-        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'])
+        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'], t.get('hist'))
         with torch.autocast('cuda', dtype=torch.float16):
             o = model(s, t['act'].long())
         o = {k: v.float() for k, v in o.items()}
@@ -99,7 +99,8 @@ def rollout(model, g, n_plans=4000, seed=0):
              'prev': torch.full((len(ix),), 10, dtype=torch.long, device='cuda'),
              **({'frame': g['frame'][rf].long()} if 'frame' in g else {}),
              **({'smisc': g['smisc'][rf].long()} if 'smisc' in g else {}),
-             **({'lflags': g['lflags'][rf].float()} if 'lflags' in g else {})}
+             **({'lflags': g['lflags'][rf].float()} if 'lflags' in g else {}),
+             **(hist_state(g, pl['hist'][ix]) if 'hist' in pl else {})}
         sub0 = s['mario'][:, 2:4] * 16
         move = torch.zeros(len(ix), 2, device='cuda')
         for k in range(PLAN):
@@ -140,6 +141,7 @@ def main() -> None:
     p.add_argument('--misc', action='store_true', help='data with the extra RAM fields (models with --frame-input / '
                    '--spr-misc)')
     p.add_argument('--lflags', action='store_true', help='load the level flags (models with --level-flags)')
+    p.add_argument('--hist', type=int, default=0, help='load N decisions of history (models with --hist)')
     p.add_argument('--wide', action='store_true', help='rollouts on the stitched wide terrain maps (--wide-terrain)')
     p.add_argument('--no-snap', action='store_true', help='rollouts: Mario\'s in-tile position as the model predicts '
                    'it (before 2026-12-09) instead of from his summed movement (smw_obj_model.SNAP_SUB)')
@@ -147,7 +149,7 @@ def main() -> None:
     smw_obj_model.SNAP_SUB = not a.no_snap
     files = sorted(Path(a.data).glob('*.npz'))
     files = sorted(np.random.default_rng(0).choice(files, min(a.files, len(files)), replace=False).tolist())
-    g = load(files, 'cuda', 8, a.wide, a.misc, a.lflags)
+    g = load(files, 'cuda', 8, a.wide, a.misc, a.lflags, hist=a.hist)
     print(f"{len(files)} test files, {len(g['tr']['cur'])} transitions, {len(g['plans']['act'])} plans", flush=True)
     one, roll = {}, {}
     for w in a.weights:

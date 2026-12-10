@@ -131,7 +131,7 @@ def wide_tiles(f: Path, z, uniq: np.ndarray, root_obj: np.ndarray, ok_b: np.ndar
 
 
 def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bool = False,
-         lflags: bool = False, smisc: bool = True, cam: bool = False) -> dict:
+         lflags: bool = False, smisc: bool = True, cam: bool = False, hist: int = 0) -> dict:
     """All object frames on the GPU plus a transition table. Frames: mario (N, 24) fp16, spr (N, 12, 20), ext, clu,
     bnc as Packed (int16 positions + uint8 rest; indexing gives int16); tiles only of branch starts (R, 22, 28) int16,
     with wide the stitched maps (R, WIDE_ROWS, WIDE_COLS) instead."""
@@ -175,6 +175,14 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
         prev_move = np.concatenate([np.zeros((len(st), 1, 2), np.float32), dxy[:, :-1]], 1)
         plan_of = np.cumsum(ok_b) - 1  # plan index of each valid branch
         bb, kk = np.nonzero(valid)
+        if hist:  # object frames of the last `hist` decisions before each transition (context before the branch + plan)
+            ctx = z['ctx']
+            seq = np.concatenate([np.where(ctx >= 0, z['frame_obj'][np.maximum(ctx, 0)], -1), ot], 1)
+            c0 = ctx.shape[1] - 1  # seq[:, c0] = the branch start, seq[:, c0 + k] = the state before decision k
+
+            def hist_of(rows, ks):
+                ix = (c0 + ks)[:, None] - hist + np.arange(hist)[None]
+                return np.where(ix >= 0, seq[rows[:, None], np.maximum(ix, 0)], -1).astype(np.int64)
         out['tr'] = {'root': rid[bb], 'cur': cur[bb, kk].astype(np.int64), 'nxt': ot[bb, kk].astype(np.int64),
                      'act': actions[bb, kk], 'st': st[bb, kk], 'mmove': (dxy[bb, kk] - prev_move[bb, kk]) / 16,
                      'sub0': sub[root_obj[bb]], 'move': prev_move[bb, kk], 'plan': plan_of[bb].astype(np.int64),
@@ -183,6 +191,9 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
                      'prev': np.where(kk > 0, actions[bb, np.maximum(kk - 1, 0)], 10).astype(np.uint8)}
         out['plans'] = {'root_t': rid[ok_b], 'root_f': root_obj[ok_b].astype(np.int64),
                         'act': actions[ok_b].astype(np.int64), 'st': st[ok_b].astype(np.int64)}
+        if hist:
+            out['tr']['hist'] = hist_of(bb, kk)
+            out['plans']['hist'] = hist_of(np.nonzero(ok_b)[0], np.zeros(int(ok_b.sum()), int))
         out['n'], out['n_root'], out['n_plan'] = len(out['mario']), len(uniq), int(ok_b.sum())
         return out
     def one_safe(f):  # a file still being written by a running collection is skipped, not fatal
@@ -199,6 +210,9 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
         t['root'] += n_root
         t['cur'] += off
         t['nxt'] += off
+        if 'hist' in t:
+            t['hist'][t['hist'] >= 0] += off
+            pl['hist'][pl['hist'] >= 0] += off
         t['plan'] += n_plan
         pl['root_t'] += n_root
         pl['root_f'] += off
@@ -229,8 +243,19 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
     return g
 
 
+def hist_state(g: dict, hist: torch.Tensor) -> dict:
+    """(B, K) object frame indices (-1 unknown) -> the model's history inputs 'hsp' (B, K, 12, 7), 'hmar' (B, K, 7)."""
+    from smw_obj_model import hist_raw_mar, hist_raw_spr  # noqa: PLC0415
+    b, k = hist.shape
+    ok = (hist >= 0).reshape(-1)
+    ix = hist.clamp(min=0).reshape(-1)
+    hsp = hist_raw_spr(g['spr'][ix].long()) * ok[:, None, None]
+    hmar = hist_raw_mar(g['mario'][ix].float()) * ok[:, None]
+    return {'hsp': hsp.view(b, k, *hsp.shape[1:]), 'hmar': hmar.view(b, k, -1)}
+
+
 def state(g: dict, cur: torch.Tensor, root: torch.Tensor, sub0: torch.Tensor, move: torch.Tensor,
-          prev: torch.Tensor | None = None) -> dict:
+          prev: torch.Tensor | None = None, hist: torch.Tensor | None = None) -> dict:
     tot = sub0 + move
     dc = torch.div(tot[:, 0], 16, rounding_mode='floor').long()
     dr = torch.div(tot[:, 1], 16, rounding_mode='floor').long()
@@ -240,7 +265,8 @@ def state(g: dict, cur: torch.Tensor, root: torch.Tensor, sub0: torch.Tensor, mo
             **({'frame': g['frame'][cur].long()} if 'frame' in g else {}),
             **({'cam': g['cam'][cur].float()} if 'cam' in g else {}),
             **({'smisc': g['smisc'][cur].long()} if 'smisc' in g else {}),
-            **({'lflags': g['lflags'][cur].float()} if 'lflags' in g else {})}
+            **({'lflags': g['lflags'][cur].float()} if 'lflags' in g else {}),
+            **(hist_state(g, hist) if hist is not None else {})}
 
 
 def main() -> None:
@@ -284,6 +310,8 @@ def main() -> None:
                    'the tile id embedding becomes a correction (smw_obj_model tile_class); with --init: added to the model')
     p.add_argument('--tile-drop', type=float, default=0.1)
     p.add_argument('--tile-min', type=int, default=200, help='--tile-class: ids seen fewer times (cells) get no correction')
+    p.add_argument('--hist', type=int, default=0, help='the last N decisions of every sprite slot and of Mario as input '
+                   '(smw_obj_model hist; train from scratch)')
     p.add_argument('--cam-input', action='store_true', help='the camera relative to Mario as input and its change as '
                    'output (auto-scrolling screens; recordings with the extra RAM fields; with --init: added)')
     p.add_argument('--prop-add', action='store_true', help='property-byte MLP (zero-init) + type embedding dropped for '
@@ -358,7 +386,7 @@ def main() -> None:
     assert not (a.train_on_cpu and a.rollout), '--rollout needs the training set on the GPU'
     misc = a.misc_data or a.frame_input or a.spr_misc or a.cam_input
     G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain, misc, a.level_flags,
-                 a.spr_misc, a.cam_input)
+                 a.spr_misc, a.cam_input, a.hist)
          for k, v in sets.items() if v}
 
     def nbytes(gs):
@@ -377,7 +405,7 @@ def main() -> None:
           **({'type_drop': a.type_drop} if a.type_drop > 0 else {}), **({'prop_embed': True} if a.prop_embed else {}),
           **({'tile_class': True, 'tile_drop': a.tile_drop} if a.tile_class else {}),
           **({'prop_add': True, 'prop_drop': a.prop_drop} if a.prop_add else {}),
-          **({'cam_input': True} if a.cam_input else {})}
+          **({'cam_input': True} if a.cam_input else {}), **({'hist': a.hist} if a.hist else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
@@ -429,10 +457,14 @@ def main() -> None:
         """Training set in host memory: the batch's transitions and only the frames / terrain they use, re-indexed
         (cur = 0..B-1, nxt = B..2B-1, root = 0..B-1) and copied to the GPU as a small stand-alone data dict."""
         t = {k: v[idx] for k, v in g['tr'].items()}
+        b = len(idx)
         fr = torch.cat([t['cur'], t['nxt']])
+        if 'hist' in t:  # the history frames come along (re-indexed after cur and nxt; -1 stays unknown)
+            h = t['hist'].reshape(-1)
+            fr = torch.cat([fr, h.clamp(min=0)])
+            t['hist'] = torch.where(h >= 0, 2 * b + torch.arange(len(h), device=h.device), -1).view(b, -1)
         gb = {k: g[k][fr] for k in ('mario', 'spr', 'ext', 'clu', 'bnc', 'frame', 'cam', 'smisc', 'lflags') if k in g}
         gb['tiles'] = g['tiles'][t['root']]
-        b = len(idx)
         t['cur'], t['nxt'], t['root'] = torch.arange(b), torch.arange(b, 2 * b), torch.arange(b)
         if idx.device.type == 'cpu':
             to = lambda d: {k: v.pin_memory().to(dev, non_blocking=True) for k, v in d.items()}  # noqa: E731
@@ -444,7 +476,7 @@ def main() -> None:
         """idx: the batch's transitions, or (data, transitions) already gathered by host_batch. The compiled step
         only sees the batch's own frames as plain tensors (the stored frames are Packed)."""
         g, t = idx if isinstance(idx, tuple) else host_batch(g, idx)
-        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'])
+        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'], t.get('hist'))
         lay = None
         if sparse:  # packed token layout from the present objects (one GPU->CPU sync, outside the compiled step)
             lay = model.layout(torch.cat([s[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1))
@@ -511,37 +543,51 @@ def main() -> None:
         plan_tr[gt['tr']['plan'], gt['tr']['k']] = torch.arange(n_tr, device=dev)
     pool: dict = {}
 
-    def pool_reset(rows: torch.Tensor) -> None:
-        """Rows of the pool restart at the real state of random transitions (any decision of any plan)."""
-        j = torch.randint(n_tr, (len(rows),), device=dev)
+    def pool_new(n: int) -> dict:
+        """n pool rows starting at the real state of random transitions (any decision of any plan)."""
+        j = torch.randint(n_tr, (n,), device=dev)
         t = {k: v[j] for k, v in gt['tr'].items()}
-        s = state(gt, t['cur'], t['root'], t['sub0'], t['move'], t['prev'])
-        new = {'plan': t['plan'], 'k': t['k'], 'sub0': t['sub0'].float(), 'move': t['move'].float(),
-               'tiles0': gt['tiles'][t['root']].long(), **{'s_' + k: v for k, v in s.items()}}
-        for k, v in new.items():
+        s = state(gt, t['cur'], t['root'], t['sub0'], t['move'], t['prev'], t.get('hist'))
+        return {'plan': t['plan'], 'k': t['k'], 'sub0': t['sub0'].float(), 'move': t['move'].float(),
+                'tiles0': gt['tiles'][t['root']].long(), **{'s_' + k: v for k, v in s.items()}}
+
+    def pool_reset(rows: torch.Tensor) -> None:
+        for k, v in pool_new(len(rows)).items():
             if k not in pool:
                 pool[k] = torch.zeros((a.batch, *v.shape[1:]), dtype=v.dtype, device=dev)
             pool[k][rows] = v
 
+    def pool_reset_masked(end: torch.Tensor) -> None:
+        """Rows where `end` restart at random real states, without a GPU->CPU sync (new starts for all rows are
+        drawn, the finished rows take them)."""
+        for k, v in pool_new(a.batch).items():
+            pool[k] = torch.where(end.view(-1, *([1] * (v.dim() - 1))), v, pool[k])
+
+    step_state_fn = torch.compile(step_state, dynamic=True) if a.compile else step_state
+
     def rollout_loss() -> tuple[torch.Tensor, dict]:
+        """One imagined decision of the pool, through the same compiled loss step as the real batches (the batch's
+        next frames gathered into plain tensors, sparse token layout)."""
         if not pool:
             pool_reset(torch.arange(a.batch, device=dev))
         j = plan_tr[pool['plan'], pool['k']]
         t = {k: v[j] for k, v in gt['tr'].items()}
         s = {k[2:]: v for k, v in pool.items() if k.startswith('s_')}
         real_after = t['move'].float() + 16 * t['mmove'].float()  # Mario's real movement after this decision
-        loss, parts, o = step_loss(gt, s, t, (real_after - pool['move']) / 16)
+        gb = {k: gt[k][t['nxt']] for k in ('mario', 'spr', 'ext', 'clu', 'bnc', 'cam') if k in gt}
+        tb = {**t, 'nxt': torch.arange(len(j), device=dev)}
+        lay = model.layout(torch.cat([s[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1)) if sparse \
+            else None
+        loss, parts, o = step_fn(gb, s, tb, (real_after - pool['move']) / 16, lay)
         with torch.no_grad():
-            s2, mv2 = step_state(s, {k: v.detach() for k, v in o.items()}, pool['sub0'], pool['move'], pool['tiles0'],
-                                 t['act'].long())
+            s2, mv2 = step_state_fn(s, {k: v.detach() for k, v in o.items()}, pool['sub0'], pool['move'],
+                                    pool['tiles0'], t['act'].long())
             for k, v in s2.items():
                 pool['s_' + k] = v
             pool['move'] = mv2
             pool['k'] = pool['k'] + 1
             nxt = plan_tr[pool['plan'], pool['k'].clamp(max=PLAN)]
-            end = (t['st'] != 0) | (pool['k'] >= PLAN) | (nxt < 0)
-            if end.any():
-                pool_reset(end.nonzero()[:, 0])
+            pool_reset_masked((t['st'] != 0) | (pool['k'] >= PLAN) | (nxt < 0))
         return loss, {'r_' + k: v for k, v in parts.items() if k in ('status', 'move', 'sprites')}
 
     @torch.no_grad()
@@ -571,7 +617,8 @@ def main() -> None:
                  **({'frame': g['frame'][root_f].long()} if 'frame' in g else {}),
                  **({'cam': g['cam'][root_f].float()} if 'cam' in g else {}),
                  **({'smisc': g['smisc'][root_f].long()} if 'smisc' in g else {}),
-                 **({'lflags': g['lflags'][root_f].float()} if 'lflags' in g else {})}
+                 **({'lflags': g['lflags'][root_f].float()} if 'lflags' in g else {}),
+                 **(hist_state(g, pl['hist'][ix]) if 'hist' in pl else {})}
             sub0 = s['mario'][:, 2:4] * 16
             move = torch.zeros(len(ix), 2, device=dev)
             alive = torch.ones(len(ix), device=dev)  # P(still playing: neither dead nor at a goal / door)
@@ -621,7 +668,7 @@ def main() -> None:
         for c in range(0, len(idx), 2048):
             i = idx[c:c + 2048]
             t = {k: v[i] for k, v in g['tr'].items()}
-            s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'])
+            s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'], t.get('hist'))
             with torch.autocast('cuda', dtype=torch.float16, enabled=dev == 'cuda'):
                 o = model(s, t['act'].long())
             acc_st.append((o['status'].argmax(-1) == t['st']).float())

@@ -84,7 +84,7 @@ def main() -> None:
         for off, r in sorted(real.items(), reverse=True):
             e = ring[-off]
             prev = int(ring[-off - 1]['plan'][0]) if off < len(ring) else 0
-            ctx = pl.batch([e['objs']])
+            ctx = pl.batch([e['objs']], [[r['objs'] for r in ring[max(0, len(ring) - off - 16):len(ring) - off]]])
             ctx['prev'] = torch.tensor([prev], device='cuda')
             cand = torch.from_numpy(r['cand'].astype(np.int64)).cuda()[None]
             val, pd, gain = pl.value(ctx, cand)

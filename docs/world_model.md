@@ -612,6 +612,24 @@ spotlight, light switch: 169 numbers) with 3x the spawns: `scripts/dev/wm/collec
 emulator lookahead drive, objects + extra RAM fields) -> `runs/smw/obj_rand`. This is domain randomisation over the
 game's own assets, not a choice of the held-out levels' sprites; the held-out levels stay unseen. Then
 `chain_rand.sh`: ospFRxr = ospFRx fine-tuned on obj_rand + obj_misc (sized like obj_misc), plays, death audit.
+(Stopped 00:30 for the history model; 21 randomized files recorded so far, kept.)
+
+**History as input** (2026-12-11; Felix: the object model saw one time point only). Until now each state was a single
+decision's RAM snapshot (speeds are the game's own values, so kinematics needed no history), but sprites move
+differently from identical-looking states 18% of the time, and an unknown object's behaviour can only be read from
+what it has been doing. `--hist K`: every sprite token gets its own slot's last K decisions (while it holds the same
+type: position, speed, status, displacement until now), the Mario token Mario's last K speeds and ground / air / swim
+/ climb flags; recordings give it from the 30 context frames before each branch plus the plan's own frames
+(`load(hist=K)`, `tr['hist']`), the planner from the episode's previous decisions, rollouts roll it forward with the
+imagined states. Running: `chain_hist.sh` (ospH = ospF's recipe + `--hist 8` + `--rollout 1`, from scratch, 3 epochs;
+baseline ospR = the same without history), live view `scripts/dev/wm/progress_view.py ospH`.
+
+**Speed** (`--profile 40`, 40 files, batch 512, with `--rollout 1`): the history costs +7% (208 -> 222 ms per batch),
+but the imagined-rollout half of every step ran uncompiled with a GPU->CPU sync: now it goes through the same compiled
+loss step (batch-local frames, sparse layout), `step_state` is compiled, and finished pool rows restart by a mask
+instead of `end.any()`: **222 -> 113 ms per batch** (GPU busy 47% -> 76%, 3238 -> 2062 kernels), same losses. Also fixed:
+`tile_lookup` had lost its `@torch.compiler.disable` (placed above the new `tile_classes` on 12-10), which made the
+ospFRc / ospFR2 fine-tunes run at half speed.
 
 ## Diagnosis
 

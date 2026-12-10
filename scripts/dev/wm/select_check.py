@@ -69,7 +69,7 @@ def set_a(planners: list[ObjPlanner], deaths: list[Path], offs=(12, 8)):
                 cand = torch.from_numpy(r['cand'].astype(np.int64)).cuda()[None]
                 pp, gg = [], []
                 for pl in planners:
-                    ctx = pl.batch([e['objs']])
+                    ctx = pl.batch([e['objs']], [[r['objs'] for r in ring[max(0, len(ring) - off - 16):len(ring) - off]]])
                     ctx['prev'] = torch.tensor([prev], device='cuda')
                     _v, pd, gain = pl.value(ctx, cand)
                     pp.append(pd[0].cpu().numpy())

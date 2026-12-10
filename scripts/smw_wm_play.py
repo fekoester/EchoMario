@@ -246,8 +246,9 @@ class ObjPlanner(Planner):
                         for m in self.omodels}
         self.overflows = 0  # rollouts redone with a larger object budget (sparse models)
 
-    def batch(self, objs: list[dict]) -> dict:
-        """Objects of G episodes (smw_objects.extract) -> batched state tensors."""
+    def batch(self, objs: list[dict], hists: list[list[dict]] | None = None) -> dict:
+        """Objects of G episodes (smw_objects.extract) -> batched state tensors. hists: per episode the objects of
+        its previous decisions (oldest first; models with hist use the last `hist` of them, missing ones = unknown)."""
         def st(k, dt):
             return torch.from_numpy(np.stack([o[k] for o in objs]).astype(dt)).to(self.dev)
         out = {'mario': st('mario', np.float32), 'spr': st('sprites', np.int64), 'ext': st('extended', np.int64),
@@ -263,6 +264,17 @@ class ObjPlanner(Planner):
                 out['smisc'] = st('sprites_misc', np.int64)
         if any(getattr(m, 'level_flags', False) for m in self.omodels):
             out['lflags'] = st('flags', np.float32)
+        k = max(getattr(m, 'hist', 0) for m in self.omodels)
+        if k:
+            from smw_obj_model import HMAR_COLS, HSP_COLS  # noqa: PLC0415
+            hsp = np.zeros((len(objs), k, 12, 7), np.float32)
+            hmar = np.zeros((len(objs), k, 7), np.float32)
+            for i, h in enumerate(hists or [[] for _ in objs]):
+                for j, o in enumerate(h[-k:][::-1]):  # newest last
+                    hsp[i, k - 1 - j] = np.asarray(o['sprites'], np.float32)[:, list(HSP_COLS)]
+                    hmar[i, k - 1 - j, 0] = 1
+                    hmar[i, k - 1 - j, 1:] = np.asarray(o['mario'], np.float32)[list(HMAR_COLS)]
+            out['hsp'], out['hmar'] = torch.from_numpy(hsp).to(self.dev), torch.from_numpy(hmar).to(self.dev)
         return out
 
     @torch.inference_mode()
@@ -461,7 +473,7 @@ def main() -> None:
           flush=True)
 
     def fresh() -> dict:
-        return {'trace': deque(maxlen=8), 'tokens': deque(maxlen=CTX), 'stok': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev), 'pred': None}
+        return {'trace': deque(maxlen=8), 'ohist': deque(maxlen=16), 'tokens': deque(maxlen=CTX), 'stok': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev), 'pred': None}
 
     state: dict[int, dict] = {}
     for i, c in enumerate(pipes):
@@ -516,7 +528,9 @@ def main() -> None:
         tg = time.time()
         ids = list(pending)
         if a.obj:
-            ctx, sp = planner.batch([state[i]['objs'] for i in ids]), None
+            ctx, sp = planner.batch([state[i]['objs'] for i in ids], [list(state[i]['ohist']) for i in ids]), None
+            for i in ids:  # this decision's objects become history for the next ones
+                state[i]['ohist'].append(state[i]['objs'])
         else:
             tok, sp = planner.encode([pending[i] for i in ids], maps=True)
             ctx = []
