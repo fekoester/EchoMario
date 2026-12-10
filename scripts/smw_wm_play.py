@@ -112,6 +112,21 @@ class Planner:
             p[..., k] = torch.where(keep[..., k], p[..., k - 1], p[..., k])
         return p
 
+    def structured(self, g: int, n: int) -> torch.Tensor:
+        """--struct-cands (2026-12-11, stall_search.py: at stall spots no sticky plan gets past; going left first opens
+        ChocolateIsland3, up / down held first L5A): half the plans go left / left-jump for 1-12 decisions, half hold up
+        or down for 1-8, then a sticky plan."""
+        p = self.sticky(g, n)
+        k = torch.arange(PLAN, device=self.dev)
+        h = n // 2
+        n_left = self.randint(12, g, h, 1) + 1
+        left = torch.where(self.rand(g, h, PLAN) < 0.5, 6, 7)  # left, left_jump
+        p[:, :h] = torch.where(k < n_left, left, p[:, :h])
+        n_ud = self.randint(8, g, n - h, 1) + 1
+        ud = 8 + self.randint(2, g, n - h, 1)  # up or down, held
+        p[:, h:] = torch.where(k < n_ud, ud.expand(-1, -1, PLAN), p[:, h:])
+        return p
+
     def mutate(self, plans: torch.Tensor, p: float = 0.2) -> torch.Tensor:
         return torch.where(self.rand(*plans.shape) < p, self.randint(MOVE, *plans.shape), plans)
 
@@ -246,6 +261,7 @@ class ObjPlanner(Planner):
                         for m in self.omodels}
         self.overflows = 0  # rollouts redone with a larger object budget (sparse models)
         self.hist_pad = False  # --hist-pad: missing history at an episode's start = copies of the earliest frame
+        self.struct_cands = False  # --struct-cands: 16 left-first / up-down-first candidates (structured)
 
     def batch(self, objs: list[dict], hists: list[list[dict]] | None = None) -> dict:
         """Objects of G episodes (smw_objects.extract) -> batched state tensors. hists: per episode the objects of
@@ -343,8 +359,10 @@ class ObjPlanner(Planner):
         ctx = {**ctx, 'prev': prev[:, 0].long()}
         shifted = torch.cat([prev[:, 1:], prev[:, -1:]], 1)[:, None]
         const = torch.arange(N_ACT, device=self.dev)[None, :, None].expand(g, N_ACT, PLAN)
+        n_st = 16 if self.struct_cands else 0
         cand = torch.cat([shifted, self.mutate(shifted.expand(g, self.n_mut, PLAN)), const,
-                          self.sticky(g, self.n_plans - 1 - self.n_mut - N_ACT)], 1)
+                          self.sticky(g, self.n_plans - 1 - self.n_mut - N_ACT - n_st),
+                          *([self.structured(g, n_st)] if n_st else [])], 1)
         val, pd, gain = self.value(ctx, cand, None, prior, dc)
         for _ in range(self.cem):
             top = val.topk(self.elite, 1).indices
@@ -403,6 +421,8 @@ def main() -> None:
                    'game: predicted vs real P(dead) / ground of the chosen plans (<out>.audit.json)')
     p.add_argument('--save-snaps', default='', help='folder: every episode saves the emulator state, objects and 8 '
                    'decisions of history every 25th decision (at most 20; scripts/dev/wm/snap_real.py)')
+    p.add_argument('--struct-cands', action='store_true', help='--obj: 16 of the candidates go left first or hold '
+                   'up / down first (stall spots that no sticky plan passes)')
     p.add_argument('--hist-pad', action='store_true', help='history models: at an episode start, fill the missing '
                    'history with copies of the earliest frame instead of "unknown"')
     p.add_argument('--save-deaths', default='', help='folder: every episode that ends in death saves the emulator '
@@ -417,7 +437,7 @@ def main() -> None:
                           risk=a.risk)
     planner.prior_w = a.prior
     if a.obj:
-        planner.hist_pad = a.hist_pad
+        planner.hist_pad, planner.struct_cands = a.hist_pad, a.struct_cands
     student = Student(a.student, dev) if a.student else None
     base = Path(a.base)
     m = np.load(base / 'student' / 'meta.npz')
