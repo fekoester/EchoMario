@@ -631,6 +631,14 @@ instead of `end.any()`: **222 -> 113 ms per batch** (GPU busy 47% -> 76%, 3238 -
 `tile_lookup` had lost its `@torch.compiler.disable` (placed above the new `tile_classes` on 12-10), which made the
 ospFRc / ospFR2 fine-tunes run at half speed.
 
+**ospH during training** (probes every half epoch; checkpoints played while training continues, `ckpt_play.sh`):
+@0.5 Brier@30 0.198 (ospR @0.5: 0.231), picked plan dies 37.0%, Mario drift @30 69 px; @1.0 0.209; @1.5 0.195. The @0.5
+weights played once: **0.256** (0 goals, 27 of 32 died; ospF 0.378), with many early deaths (31% of episodes die within
+100 steps, ospF / ospFR / ospR 12-19%). Death audit of the same weights on ospFR's deaths: AUC 0.71 / 0.63 / 0.73 at 12
+/ 8 / 4 decisions before (ospR 0.66 / 0.69 / 0.74), so no collapse without history (the saved ring has none 12
+before). `--hist-pad` (missing history at an episode's start = copies of the earliest frame): 0.258, early deaths 31
+-> 22%: the empty start history explains at most a small part; single episodes swing by up to 0.6 between the two runs.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
