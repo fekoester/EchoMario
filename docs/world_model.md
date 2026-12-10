@@ -564,6 +564,22 @@ the property bytes whose last layer starts at zero). Both start as no-ops, so th
 `--init` and fine-tuned. Running: `chain_tc.sh` (ospFRc = ospFR + tile classes, control ospFR2 = the same fine-tuning
 without), then `chain_tp.sh` (ospFRcp = both); each 1 epoch `--rollout 1`, 2 plays, death audit, killer spots.
 
+**ospFRc (tile classes)**: held-out probe Brier@30 0.187 (half epoch) / 0.190, picked plan dies 36.5-36.9% (ospFR
+0.194, 39.4%). Death audit on ospFR's deaths (12 / 10 / 8 / 6 before): AUC **0.74 / 0.78 / 0.77 / 0.78** (ospFR 0.68 /
+- / 0.73 / -), pick dies 68 / 82 / 74 / 81% (ospFR 81 / - / 78 / -); at LE8 12 before its pick holds back and survives
+on 2 of 3 spots (ospFR 0 of 3). Play 0.379 / 0.306 = 0.343 (goals 3 / 1), paired -0.041 (se 0.034) vs ospFR: LE8
+still dies at 0.35 in all 4 episodes, Bridges1 0.07-0.09, ChocolateIsland2 0.26. Its own deaths: AUC 0.67-0.72, pick
+dies 82-88%.
+
+**Why holding back does not pass LE8** (`spot_search.py`: from the saved state 12 decisions before a death, plans that
+wait w decisions and then act, real game, horizon w + 30): LE8 - only acting at once survives (10%, 2.5 tiles), any
+waiting dies; Bridges1 - survivors only when acting within ~4 decisions; ChocolateIsland2 - 40-58% survive whatever
+the wait, up to 29 tiles (passable; the model misjudges it). **Auto-scroll**: the camera relative to Mario (recorded,
+`misc` cam_dx, not a model input) is ~ -108 px in normal levels, but -8 to -20 px in LEC and L5A: Mario is pinned at
+the screen's left edge by an auto-scrolling screen, so waiting or going back is fatal there, and the model cannot see
+it (LEC: every plan dies 12 decisions before; L5A: oracle 0.30, ours 0.03). Next candidate input: the camera offset,
+with its movement predicted in rollouts.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
