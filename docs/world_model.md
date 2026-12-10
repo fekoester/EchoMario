@@ -579,6 +579,10 @@ the wait, up to 29 tiles (passable; the model misjudges it). **Auto-scroll**: th
 the screen's left edge by an auto-scrolling screen, so waiting or going back is fatal there, and the model cannot see
 it (LEC: every plan dies 12 decisions before; L5A: oracle 0.30, ours 0.03). Next candidate input: the camera offset,
 with its movement predicted in rollouts.
+`--cam-input` (2026-12-10): the camera relative to Mario as input to the Mario token and its change as an output,
+updated in rollouts (zero-initialised, also an add-on to ospFR). Only 1.3% of the training frames have Mario near the
+left screen edge (DonutPlains2 7.5%, mostly not auto-scroll), so there is little to learn it from yet. Queued:
+ospFRx = ospFR + tile classes + property base + camera (`chain_tp.sh`).
 
 ## Diagnosis
 
