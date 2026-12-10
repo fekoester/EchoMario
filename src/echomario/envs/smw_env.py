@@ -466,7 +466,8 @@ class SMWEnv(gym.Env):
         self._power = m['power']
         self._spawns, self._spawn_next = [], 0
         if options.get('mutate') is not None and int(options['mutate']) >= 0:
-            self._spawns = mutate_level(self, int(options['mutate']))
+            self._spawns = mutate_level(self, int(options['mutate']), options.get('mutate_enemies'),
+                                        float(options.get('mutate_spawns', 1.0)))
             w = self._wram()
         for a in options.get('prefix', ()):
             self.emulate(int(a))
@@ -669,11 +670,13 @@ MUTATION_ENEMIES = (0x0F, 0x04, 0x05, 0x0D, 0x11, 0x13)  # Galoomba, green / red
 EMPTY_TILE, BLOCK_TILE = 0x025, 0x130
 
 
-def mutate_level(env: 'SMWEnv', seed: int) -> list[tuple[int, int, int, int]]:
+def mutate_level(env: SMWEnv, seed: int, enemies=None, spawns_x: float = 1.0) -> list[tuple[int, int, int, int]]:
     """Automatic level variation: a seeded set of edits of the loaded level's tile map in RAM (pits cut into flat
     ground, block walls and steps), plus enemies that spawn when Mario comes near (returned as (trigger x, sprite,
     x, y) for SMWEnv._fire_spawns). The game's own physics handles everything; the start (first 12 tile columns
-    after Mario) and the last 16 columns are left alone. Horizontal levels only (vertical ones are not changed)."""
+    after Mario) and the last 16 columns are left alone. Horizontal levels only (vertical ones are not changed).
+    enemies: the sprite numbers to draw from (default MUTATION_ENEMIES; scripts/dev/wm/sprite_probe.py lists every
+    sprite that works on its own, for training on the game's whole sprite catalogue); spawns_x: more spawns."""
     from echomario.envs.smw_tiles import TILE_CLASS  # noqa: PLC0415
 
     w = env._wram()
@@ -726,12 +729,13 @@ def mutate_level(env: 'SMWEnv', seed: int) -> list[tuple[int, int, int, int]]:
                 used.update(range(c - 3, c + n + 3))
                 break
     spawns = []
-    for _ in range(int(rng.integers(screens // 3, screens // 2 + 2))):
+    for _ in range(int(spawns_x * rng.integers(screens // 3, screens // 2 + 2))):
         cand = [c for c in flat if c not in used]
         if not cand:
             break
         c = int(rng.choice(cand))
-        spawns.append(((c - 11) * 16, int(rng.choice(MUTATION_ENEMIES)), c * 16, (int(ground[c]) - 1) * 16))
+        spawns.append(((c - 11) * 16, int(rng.choice(enemies if enemies else MUTATION_ENEMIES)), c * 16,
+                       (int(ground[c]) - 1) * 16))
         used.update(range(c - 2, c + 3))
     return sorted(spawns)
 

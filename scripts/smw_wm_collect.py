@@ -222,14 +222,16 @@ def job(arg):
 
 
 def job_mutated(arg):
-    level, mutate, noop, cfg, wpath, seed, out_path = arg
+    level, mutate, noop, cfg, wpath, seed, out_path, *rest = arg
+    enemies = rest[0] if rest else None
     from smw_lookahead import choose  # noqa: PLC0415
     rng = np.random.default_rng(seed)
     zz = np.load(wpath, allow_pickle=True)
     pol = TransformerPolicy({n[2:]: zz[n] for n in zz.files if n.startswith('w:')}, json.loads(str(zz['kw'])))
     env = SMWEnv(level, max_steps=3600, **grid_kwargs(cfg))
     env.through_exits = True
-    obs, info = env.reset(options={'mutate': mutate})
+    obs, info = env.reset(options={'mutate': mutate, **({'mutate_enemies': enemies, 'mutate_spawns': 3.0} if enemies
+                                                        else {})})
     env.set_render(False)
     for _ in range(noop):
         obs, *_ = env.step(0)
@@ -299,10 +301,17 @@ def main() -> None:
     p.add_argument('--detour', type=float, default=0.04, help='probability per path decision of a student detour')
     p.add_argument('--max-jobs', type=int, default=0, help='0: no limit (sources are cycled)')
     p.add_argument('--mutate', action='store_true', help='seeded variations of the training levels, lookahead driver')
+    p.add_argument('--mutate-sprites', default='', help='--mutate: draw the spawned sprites from the usable ones of '
+                   'this sprite_probe.py json (the game\'s whole catalogue) instead of 6 common enemies')
     p.add_argument('--until', default='23:59')
     p.add_argument('--objects', action='store_true', help='also record every object of the scene (smw_objects.py) and '
                    'the objects after every decision of every plan (object world model)')
     a = p.parse_args()
+    enemies = None
+    if a.mutate_sprites:  # usable sprites minus those that end or take over the episode (goal tape, boss scenes, ...)
+        skip = {0x7B, 0xA0, 0xC5, 0xA9, 0x29, 0xB9, 0xC6, 0xC8}
+        enemies = [r['num'] for r in json.load(open(a.mutate_sprites)) if r['usable'] and r['num'] not in skip]
+        print(f'mutation sprites: {len(enemies)} of the game\'s sprite numbers', flush=True)
     global OBJECTS
     OBJECTS = a.objects
     base, out = Path(a.base), Path(a.out)
@@ -334,7 +343,7 @@ def main() -> None:
         if a.mutate:
             lv = train_levels[int(rng.integers(len(train_levels)))]
             return (lv, int(rng.integers(1 << 20)), int(rng.integers(0, 41)), cfg, a.student, int(rng.integers(1 << 30)),
-                    out / a.part / f'{lv}~mut{run_id}_{i}.npz')
+                    out / a.part / f'{lv}~mut{run_id}_{i}.npz', enemies)
         if not order:
             order.extend(rng.permutation(srcs).tolist())
         src = order.pop()
