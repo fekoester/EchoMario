@@ -131,7 +131,7 @@ def wide_tiles(f: Path, z, uniq: np.ndarray, root_obj: np.ndarray, ok_b: np.ndar
 
 
 def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bool = False,
-         lflags: bool = False, smisc: bool = True) -> dict:
+         lflags: bool = False, smisc: bool = True, cam: bool = False) -> dict:
     """All object frames on the GPU plus a transition table. Frames: mario (N, 24) fp16, spr (N, 12, 20), ext, clu,
     bnc as Packed (int16 positions + uint8 rest; indexing gives int16); tiles only of branch starts (R, 22, 28) int16,
     with wide the stitched maps (R, WIDE_ROWS, WIDE_COLS) instead."""
@@ -153,6 +153,8 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
             if 'obj_misc' not in z.files:
                 return None
             out['frame'] = (z['obj_misc'][:, 3].astype(np.int64) & 0xFF).astype(np.uint8)
+            if cam:  # the camera relative to Mario (px): auto-scrolling screens (cam_input models)
+                out['cam'] = z['obj_misc'][:, 6:8].astype(np.int16)
             if smisc:  # the 22 sprite tables: 264 bytes per frame, only for --spr-misc
                 out['smisc'] = z['obj_sprites_misc']
         for k, src in (('spr', 'obj_sprites'), ('ext', 'obj_extended'), ('clu', 'obj_cluster'), ('bnc', 'obj_bounce')):
@@ -217,6 +219,7 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
         return out
     g = cat([{k: z.pop(k) for k in ('mario', 'tiles', *(o + s for o in PACK for s in ('_p', '_b')),
                                     *(('frame',) if misc else ()), *(('smisc',) if misc and smisc else ()),
+                                    *(('cam',) if misc and cam else ()),
                                     *(('lflags',) if lflags else ()))}
              for z in parts])
     for o, (lo, signed) in PACK.items():
@@ -235,6 +238,7 @@ def state(g: dict, cur: torch.Tensor, root: torch.Tensor, sub0: torch.Tensor, mo
             'clu': g['clu'][cur].long(), 'bnc': g['bnc'][cur].long(),
             'tiles': shift_tiles(g['tiles'][root].long(), dr, dc), **({} if prev is None else {'prev': prev.long()}),
             **({'frame': g['frame'][cur].long()} if 'frame' in g else {}),
+            **({'cam': g['cam'][cur].float()} if 'cam' in g else {}),
             **({'smisc': g['smisc'][cur].long()} if 'smisc' in g else {}),
             **({'lflags': g['lflags'][cur].float()} if 'lflags' in g else {})}
 
@@ -280,6 +284,8 @@ def main() -> None:
                    'the tile id embedding becomes a correction (smw_obj_model tile_class); with --init: added to the model')
     p.add_argument('--tile-drop', type=float, default=0.1)
     p.add_argument('--tile-min', type=int, default=200, help='--tile-class: ids seen fewer times (cells) get no correction')
+    p.add_argument('--cam-input', action='store_true', help='the camera relative to Mario as input and its change as '
+                   'output (auto-scrolling screens; recordings with the extra RAM fields; with --init: added)')
     p.add_argument('--prop-add', action='store_true', help='property-byte MLP (zero-init) + type embedding dropped for '
                    'rare types and with --prop-drop (smw_obj_model prop_add); with --init: added to the model')
     p.add_argument('--prop-drop', type=float, default=0.1)
@@ -350,9 +356,9 @@ def main() -> None:
     if a.eval:
         sets = {'test': sets['test']}
     assert not (a.train_on_cpu and a.rollout), '--rollout needs the training set on the GPU'
-    misc = a.misc_data or a.frame_input or a.spr_misc
+    misc = a.misc_data or a.frame_input or a.spr_misc or a.cam_input
     G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain, misc, a.level_flags,
-                 a.spr_misc)
+                 a.spr_misc, a.cam_input)
          for k, v in sets.items() if v}
 
     def nbytes(gs):
@@ -370,12 +376,14 @@ def main() -> None:
           **({'level_flags': True} if a.level_flags else {}), **({'own_motion': True} if a.own_motion else {}),
           **({'type_drop': a.type_drop} if a.type_drop > 0 else {}), **({'prop_embed': True} if a.prop_embed else {}),
           **({'tile_class': True, 'tile_drop': a.tile_drop} if a.tile_class else {}),
-          **({'prop_add': True, 'prop_drop': a.prop_drop} if a.prop_add else {})}
+          **({'prop_add': True, 'prop_drop': a.prop_drop} if a.prop_add else {}),
+          **({'cam_input': True} if a.cam_input else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
         add = {**({'tile_class': True, 'tile_drop': a.tile_drop} if a.tile_class and not kw.get('tile_class') else {}),
-               **({'prop_add': True, 'prop_drop': a.prop_drop} if a.prop_add and not kw.get('prop_add') else {})}
+               **({'prop_add': True, 'prop_drop': a.prop_drop} if a.prop_add and not kw.get('prop_add') else {}),
+               **({'cam_input': True} if a.cam_input and not kw.get('cam_input') else {})}
         added = bool(a.init and add)
         if added:  # fine-tune a model without these parts: they start as no-ops
             kw.update(add)
@@ -422,7 +430,7 @@ def main() -> None:
         (cur = 0..B-1, nxt = B..2B-1, root = 0..B-1) and copied to the GPU as a small stand-alone data dict."""
         t = {k: v[idx] for k, v in g['tr'].items()}
         fr = torch.cat([t['cur'], t['nxt']])
-        gb = {k: g[k][fr] for k in ('mario', 'spr', 'ext', 'clu', 'bnc', 'frame', 'smisc', 'lflags') if k in g}
+        gb = {k: g[k][fr] for k in ('mario', 'spr', 'ext', 'clu', 'bnc', 'frame', 'cam', 'smisc', 'lflags') if k in g}
         gb['tiles'] = g['tiles'][t['root']]
         b = len(idx)
         t['cur'], t['nxt'], t['root'] = torch.arange(b), torch.arange(b, 2 * b), torch.arange(b)
@@ -488,6 +496,9 @@ def main() -> None:
                                                           reduction='none', beta=a.beta), wr)
         total = l_st + l_mv + l_m + l_sp + 0.3 * l_sm
         parts = {'status': l_st, 'move': l_mv, 'mario': l_m, 'sprites': l_sp, 'small': l_sm}
+        if 'cam' in o and 'cam' in s:  # camera relative to Mario after the decision (from a real or imagined state)
+            l_cam = F.smooth_l1_loss(o['cam'], (g['cam'][t['nxt']].float() - s['cam']) / 16, beta=a.beta)
+            total = total + l_cam
         return total, {k: v.detach() for k, v in parts.items()}, o
 
     step_fn = torch.compile(step_loss, dynamic=True) if a.compile else step_loss
@@ -558,6 +569,7 @@ def main() -> None:
                  'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device=dev), z0),  # the start window (also from a wide map)
                  'prev': torch.full((len(ix),), 10, dtype=torch.long, device=dev),  # before the branch: unknown
                  **({'frame': g['frame'][root_f].long()} if 'frame' in g else {}),
+                 **({'cam': g['cam'][root_f].float()} if 'cam' in g else {}),
                  **({'smisc': g['smisc'][root_f].long()} if 'smisc' in g else {}),
                  **({'lflags': g['lflags'][root_f].float()} if 'lflags' in g else {})}
             sub0 = s['mario'][:, 2:4] * 16

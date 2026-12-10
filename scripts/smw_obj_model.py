@@ -165,7 +165,7 @@ class ObjectWorldModel(nn.Module):
                  arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False, frame_input: bool = False,
                  spr_misc: bool = False, level_flags: bool = False, own_motion: bool = False, type_drop: float = 0.0,
                  prop_embed: bool = False, tile_class: bool = False, tile_drop: float = 0.0,
-                 prop_add: bool = False, prop_drop: float = 0.0):
+                 prop_add: bool = False, prop_drop: float = 0.0, cam_input: bool = False):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
         B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
@@ -196,6 +196,12 @@ class ObjectWorldModel(nn.Module):
         self.own_motion, self.type_drop, self.prop_embed = own_motion, type_drop, prop_embed
         self.tile_class, self.tile_drop = tile_class, tile_drop
         self.prop_add, self.prop_drop = prop_add, prop_drop
+        self.cam_input = cam_input
+        if cam_input:
+            self.cam_lin, self.h_cam = nn.Linear(2, d), nn.Linear(d, 2)
+            for m_ in (self.cam_lin, self.h_cam):
+                nn.init.zeros_(m_.weight)
+                nn.init.zeros_(m_.bias)
         assert not (prop_add and (prop_embed or type_drop > 0)), 'prop_add replaces prop_embed / type_drop'
         nf = 32  # fourier features of a position
         self.kind = nn.Embedding(7, d)  # mario, action, sprite, extended, cluster, bounce, terrain
@@ -278,6 +284,8 @@ class ObjectWorldModel(nn.Module):
         k = self.kind.weight
         wdt = k.dtype  # fp32 (training, autocast) or fp16 (planner): features are computed in fp32, then cast
         t_m = self.mario(s['mario'].to(wdt)) + k[0]
+        if self.cam_input:
+            t_m = t_m + self.cam_lin((s['cam'].float() / 128).to(wdt))
         if self.level_flags:
             t_m = t_m + self.lflag_lin(s['lflags'].to(wdt))
         t_m = t_m[:, None]
@@ -430,6 +438,8 @@ class ObjectWorldModel(nn.Module):
             t_in = s['spr'][..., 1].clamp(0, 255)
             keep = (~self.type_seen[t_in]) & (s['spr'][..., 0] > 0)
             out['spr_type'] = out['spr_type'] + 1e4 * keep[..., None].to(o.dtype) * F.one_hot(t_in, 256).to(o.dtype)
+        if self.cam_input:
+            out['cam'] = self.h_cam(hm)
         if self.own_motion:  # corrections to "keeps its speed" (speeds: 1/16 px per frame, 8 frames per decision)
             v = s['spr'][..., 5:7].to(o.dtype)
             own = v / 32 + out['spr_dpos']  # tiles
@@ -507,6 +517,8 @@ def step_state(s: dict, out: dict, sub0: torch.Tensor, move: torch.Tensor, tiles
         nxt['prev'] = s['prev']
     if 'frame' in s:  # one decision = 8 frames
         nxt['frame'] = torch.remainder(s['frame'] + 8, 256)
+    if 'cam' in s:  # camera relative to Mario: predicted change (cam_input models), else held
+        nxt['cam'] = s['cam'] + out['cam'].float() * 16 if 'cam' in out else s['cam']
     if 'lflags' in s:  # level-wide: constant
         nxt['lflags'] = s['lflags']
     if 'smisc' in s:  # not predicted: held, cleared for slots that are empty now

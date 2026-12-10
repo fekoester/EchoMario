@@ -257,6 +257,8 @@ class ObjPlanner(Planner):
         if 'misc' in objs[0]:  # the frame counter $14 (models with frame_input; +8 per imagined decision)
             if any(getattr(m, 'frame_input', False) for m in self.omodels):
                 out['frame'] = st('misc', np.int64)[:, 3] & 0xFF
+            if any(getattr(m, 'cam_input', False) for m in self.omodels):  # camera relative to Mario (px)
+                out['cam'] = st('misc', np.float32)[:, 6:8]
             if any(getattr(m, 'spr_misc', False) for m in self.omodels):
                 out['smisc'] = st('sprites_misc', np.int64)
         if any(getattr(m, 'level_flags', False) for m in self.omodels):
