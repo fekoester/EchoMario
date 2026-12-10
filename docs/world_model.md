@@ -698,6 +698,22 @@ reach fewer goals: their better-calibrated (higher) P(dead) makes the planner wa
 benchmark judges single 30-decision choices and cannot see that. Test: stall mode (`--stall-steps 100
 --stall-death-cost 5`), `stall_test.sh`.
 
+ospH over 4 runs: 0.320 / 0.388 / 0.364 / 0.351 = **0.356** (sd 0.028; goals 1-2, stalled 7-10 of 32 per run). Stall mode
+(death cost 20 -> 5 after 100 stalled steps), first run: 0.358, still 12 stalls: **the stalls are not caution.** The
+plays' traces (P(dead), imagined gain of the last 8 chosen plans) in stalled episodes:
+
+| model | stalled episodes | imagined gain (tiles) | share > 5 tiles | P(dead) |
+|---|---|---|---|---|
+| ospF | 30 | 4.5 | 24% | 0.01 |
+| ospFR | 16 | 6.7 | 42% | 0.05 |
+| ospR | 26 | 9.3 | 56% | 0.06 |
+| ospH | 37 | 7.5 | 58% | 0.05 |
+
+Where they are stuck, the rollout-trained models imagine 7.5-9 tiles of safe progress that does not happen (walking
+through an obstacle, up an edge they cannot climb); ospF more often sees that it is stuck. A progress misprediction at
+a few spots (Bridges2, DonutPlains3, L16, L4B, L5A, LE7, VanillaDome5), not over-caution. Next test
+(`stall_test2.sh`): stall mode with exploration (random +-8 tiles on plan values after 60 steps without progress).
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
