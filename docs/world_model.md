@@ -462,6 +462,22 @@ The first change that moves the judgement at the real death spots: long-range dr
 Full scale: `scripts/dev/wm/chain_roll.sh` (ospFR = ospF fine-tuned 1 epoch with `--rollout 1`, plays + death audit;
 then ospR from scratch with `--rollout 1`, plays).
 
+**ospFR at full scale** (ospF fine-tuned 1 epoch with `--rollout 1`, lr 1e-4, 50 min): held-out probe Brier@8 / @30
+0.095 / 0.238 -> **0.086 / 0.194** (best of all models), picked plan dies 44.3 -> 39.4%, Mario drift @30 86 -> 59
+px, sprites 158 -> 131 px (`arch_diag` on 40 files: Mario @30 78.5 -> 56.9, sprites 157 -> 135). But play does not
+move: 0.399 / 0.368 (mean 0.384, goals 4 / 3) vs ospF 0.378 (4 runs); paired +0.006 (se 0.020), better on 9 of 32
+episodes, worse on 9. Death audit (12 / 8 / 4 decisions before):
+
+| | ospF on ospF's deaths | ospFR on ospF's deaths | ospF on ospFR's deaths | ospFR on ospFR's deaths |
+|---|---|---|---|---|
+| AUC dying vs surviving | 0.60 / 0.62 / 0.65 | 0.65 / 0.65 / 0.68 | 0.60 / 0.68 / 0.69 | 0.68 / 0.73 / 0.75 |
+| model's pick dies | 100 / 89 / 88% | 89 / 83 / 83% | 90 / 70 / 76% | 81 / 78 / 81% |
+| chosen plan P(dead) | 0.07 / 0.02 / 0.09 | 0.43 / 0.40 / 0.57 | | 0.17 / 0.11 / 0.30 |
+
+The ranking is better, but the plan with the best value is still mostly a fatal one the model misjudges (optimizer's
+curse: the plans that promise the most ground are the risky ones). Next: selection rules tested offline on the
+death spots, where the real outcome of every candidate is known.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
