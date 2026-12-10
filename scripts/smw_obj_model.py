@@ -150,7 +150,7 @@ class TerrainLayer(nn.Module):
 class ObjectWorldModel(nn.Module):
     def __init__(self, d: int = 256, layers: int = 6, heads: int = 8, width: int = 32, dropout: float = 0.0,
                  arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False, frame_input: bool = False,
-                 spr_misc: bool = False, level_flags: bool = False, own_motion: bool = False):
+                 spr_misc: bool = False, level_flags: bool = False, own_motion: bool = False, type_drop: float = 0.0):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
         B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
@@ -161,11 +161,16 @@ class ObjectWorldModel(nn.Module):
         the sprite's own movement in the level = current speed x 8 frames + output, and its movement relative to Mario
         ('spr_dpos', as before) = own movement - Mario's predicted movement (detached). Without it the model predicted
         sprite motion no better than "keeps its speed" (scripts/dev/wm/sprite_onestep.py). Extra output 'spr_own'
-        (tiles), trained against the real own movement."""
+        (tiles), trained against the real own movement.
+        type_drop (2026-12-10): an "unknown type" embedding (row 256). In training each sprite's type is replaced by it
+        with this probability, and always for types rare in the training data (buffer type_seen, set by the trainer),
+        so the model learns to predict a sprite from what carries over to new levels (property bytes, speeds, blocked
+        bits). 25% of the sprites on the held-out levels have types that are unseen or rare in training. In eval an
+        unseen type keeps its own type number in the prediction (the model cannot name it)."""
         super().__init__()
         self.d, self.arch, self.prev_act, self.timer_vals = d, arch, prev_act, timer_vals
         self.frame_input, self.spr_misc, self.level_flags = frame_input, spr_misc, level_flags
-        self.own_motion = own_motion
+        self.own_motion, self.type_drop = own_motion, type_drop
         nf = 32  # fourier features of a position
         self.kind = nn.Embedding(7, d)  # mario, action, sprite, extended, cluster, bounce, terrain
         self.mario = nn.Linear(MARIO_DIM, d)
@@ -177,6 +182,9 @@ class ObjectWorldModel(nn.Module):
         if level_flags:
             self.lflag_lin = nn.Linear(2, d)  # water level / layer 2, added to the Mario token
         self.spr_type, self.spr_status, self.spr_state = nn.Embedding(256, d), nn.Embedding(16, d), nn.Embedding(256, d)
+        if type_drop > 0:  # row 256: unknown type; type_seen: types common enough in the training data
+            self.spr_type = nn.Embedding(257, d)
+            self.register_buffer('type_seen', torch.ones(256, dtype=torch.bool))
         self.spr_slot = nn.Embedding(N_SPR, d)
         self.spr_lin = nn.Linear(nf + 4 + 48 + 8 + 3 + 1 + 3 * timer_vals + 22 * 8 * spr_misc, d)  # pos, speeds+facing+present,
         #                                                                         tweakers, blocked, timers, state
@@ -243,7 +251,13 @@ class ObjectWorldModel(nn.Module):
                           (sp[..., 16:19] > 0).float(), (sp[..., 15:16] > 0).float(),
                           *([sp[..., 16:19].float() / 255] if self.timer_vals else []),
                           *([bits(s['smisc']).flatten(-2)] if self.spr_misc else [])], -1).to(wdt)
-        t_s = (self.spr_lin(cont) + self.spr_type(sp[..., 1].clamp(0, 255)) + self.spr_status(sp[..., 2].clamp(0, 15))
+        tid = sp[..., 1].clamp(0, 255)
+        if self.type_drop > 0:
+            unk = ~self.type_seen[tid]
+            if self.training:
+                unk = unk | (torch.rand(tid.shape, device=tid.device) < self.type_drop)
+            tid = torch.where(unk, 256, tid)
+        t_s = (self.spr_lin(cont) + self.spr_type(tid) + self.spr_status(sp[..., 2].clamp(0, 15))
                + self.spr_state(sp[..., 15].clamp(0, 255)) + self.spr_slot.weight + k[2])
         t_s = t_s * pres[..., None] + (self.spr_slot.weight + k[2]) * (1 - pres[..., None])  # empty slot: slot + kind
 
@@ -358,6 +372,10 @@ class ObjectWorldModel(nn.Module):
                'spr_present': o[..., 0], 'spr_type': o[..., 1:257], 'spr_status': o[..., 257:273],
                'spr_dpos': o[..., 273:275], 'spr_vel': o[..., 275:277], 'spr_facing': o[..., 277],
                'small': self.h_small(hsm)}
+        if self.type_drop > 0 and not self.training:  # an unseen type keeps its number (the model cannot name it)
+            t_in = s['spr'][..., 1].clamp(0, 255)
+            keep = (~self.type_seen[t_in]) & (s['spr'][..., 0] > 0)
+            out['spr_type'] = out['spr_type'] + 1e4 * keep[..., None].to(o.dtype) * F.one_hot(t_in, 256).to(o.dtype)
         if self.own_motion:  # corrections to "keeps its speed" (speeds: 1/16 px per frame, 8 frames per decision)
             v = s['spr'][..., 5:7].to(o.dtype)
             own = v / 32 + out['spr_dpos']  # tiles

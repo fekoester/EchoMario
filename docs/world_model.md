@@ -372,6 +372,46 @@ Bridges1 run 2, L4B, L54, L0F). Mean P(dead) 8..1 decisions before death: 0.03 0
 in 86% of deaths it was below 0.3 four decisions (~0.5 s) before. Progress (furthest x) rather than deaths is the
 score, so a more careful planner only counts if it also gets further.
 
+**Death-spot audit** (2026-12-10; `smw_wm_play.py --save-deaths` keeps the emulator state, objects and chosen plan of
+the last 12 decisions of every death; `scripts/dev/wm/death_play.sh`, then `death_real.py`: 128 candidate plans built
+like the planner's played in the real game from 12 ... 1 decisions before each death; `death_model.py`: the same plans
+imagined by the model). ospF, 4 held-out plays (0.398, 0.348, 0.376, 0.390: mean 0.378), 43 deaths (23 with a sprite
+within 32 px at the death, 20 pits / other):
+
+| Decisions before death | 12 | 10 | 8 | 6 | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|---|---|---|---|
+| Avoidable (a candidate survives 30 decisions) | 90% | 90% | 83% | 79% | 56% | 49% | 30% | 16% |
+| Candidates that survive | 23% | 20% | 16% | 13% | 10% | 7% | 3% | 3% |
+| Model's pick dies (avoidable spots) | 100% | 95% | 89% | 82% | 88% | 95% | 100% | 100% |
+| Model P(dead): dying / surviving plans | 0.49 / 0.29 | 0.46 / 0.26 | 0.52 / 0.29 | 0.55 / 0.31 | 0.67 / 0.32 | 0.74 / 0.32 | 0.77 / 0.39 | 0.83 / 0.52 |
+| AUC (dying vs surviving, 0.5 = blind) | 0.60 | 0.58 | 0.62 | 0.65 | 0.65 | 0.70 | 0.72 | 0.49 |
+| Chosen plan: model P(dead) / really dies | 0.07 / 90% | 0.03 / 93% | 0.02 / 93% | 0.02 / 86% | 0.09 / 95% | 0.36 / 98% | 0.48 / 100% | 0.69 / 100% |
+
+Nearly every death was avoidable 1.5 s before (LEC is the exception: no candidate survives even 12 decisions
+before), but the model barely tells the dying plans from the surviving ones (AUC 0.6), and the planner picks exactly
+the plans the model wrongly believes safe (P(dead) 0.02-0.07, real 90%). Along the chosen plan from 12 decisions
+before, imagined Mario is 19 px off after 4 decisions and 29 px after 8, the sprite nearest to him 36 / 72 px, and
+the imagined P(dead) per decision stays ~0 up to the real death.
+
+**Why imagined sprites are wrong** (2026-12-10):
+- Frozen inputs (`sprite_stale.py`): in rollouts the sprites' blocked bits, state byte and timers are held at their
+  start values (25% of the state bytes really change within 8 decisions). Writing the real values in at every step
+  lowers sprite drift only ~8% (113.8 -> 105.5 px after 16 decisions): a minor cause.
+- One step is already wrong (`sprite_onestep.py`, 898k held-out sprite steps): a sprite's own movement per decision
+  is 5.2 px off, no better than "keeps its current speed" (5.0 px; next x speed 2.76 vs 0.59 off). Line-guided
+  platforms, chainsaws and ropes (0x63-0x65), Boo Blocks (0xAF), Rip Van Fish (0x3D) are the worst: e.g. 0x64 barely
+  moves (0.45 px) but is predicted 5.7 px off.
+- Unknown types: on held-out files of the training levels the sprite one-step error is 2.4 px, on the held-out
+  levels 7.4 px. 11.6% of the held-out levels' sprite frames have types never seen in training (0xBF Mega Mole,
+  0x64 rope, 0xAF Boo Block, 0xAE Fishin' Boo, 0x52 ghost-house hole) and 13.5% types seen < 0.1% of the time
+  (0x65 chainsaw, 0x3D Rip Van Fish). Their type embeddings are untrained, and in rollouts they even turn into known
+  types.
+- `--own-motion` (sprite head predicts corrections: next speed = speed + output, own movement = speed x 8 frames +
+  output, relative movement = own - Mario's predicted movement): quick runs (100 files, 2 seeds) own error 6.2 ->
+  5.8 / 6.7 -> 6.0 px, x speed error halved (4.0 -> 1.9), still worse than "keeps its speed". Next: `--type-drop`
+  (an "unknown type" embedding, used for rare types and randomly in training; unseen types keep their number in
+  rollouts), `scripts/dev/wm/type_sweep.sh`.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
