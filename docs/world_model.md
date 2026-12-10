@@ -536,6 +536,18 @@ well-seen ids of their 16-id range; in SMW a tile's behaviour follows its number
 training) at LE8, 12 decisions before: picks imagine 3-7 tiles instead of 26-27 (no more jump onto the phantom
 ground), the best real survivor ranks 1st-2nd instead of 74th; 8 before (lost) P(dead) 0.19-0.46 instead of
 0.04-0.13. Bridges1 is unchanged (its deaths are the rare chainsaw / line-platform sprites).
+In play ospFRt is not better: 0.360 / 0.331 = 0.345 (goals 3 / 2) vs ospFR 0.384, paired -0.038 (se 0.032). LE8
+still ends at 0.28-0.36 (3 deaths, 1 stall: it no longer jumps onto the phantom ground but finds no way across);
+YoshiIsland1 (0.95 -> 0.52) and VanillaDome5 (0.75 -> 0.63) lose (201 replaced rows change other levels too). Not
+adopted.
+
+**Where the oracle passes and we do not** (oracle = the same planner with the real game as model,
+`runs/smw/wm_f0/oracle_p24.json`, per start; ours = ospFR): ChocolateIsland2 1.00 / 1.00 vs 0.12-0.29 (pits), Bridges1
+0.75 / 0.70 vs 0.06 (chainsaws 0x65, line platforms 0x63), LE8 0.86 + goal (both starts) vs 0.35 (line track tile
+0x029, the way across is presumably the line platform), VanillaDome5 0.95 + goal vs 0.75-0.84, L5A 0.30 vs 0.03, L49
+0.23 vs 0.01, Bridges2 0.26 vs 0.18. LEC: the oracle dies too (0.24-0.30). So the gap to the oracle sits at a handful
+of spots and is the model's, not the planner's; two of the largest (Bridges1, LE8) are line-guided sprites (0x62-0x67:
+rare or unseen in training) moving along track tiles the model does not know.
 
 ## Diagnosis
 
