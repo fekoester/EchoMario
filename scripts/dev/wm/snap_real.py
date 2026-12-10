@@ -61,14 +61,17 @@ def main() -> None:
     jobs = [(str(f), i, cfg) for f in files for i in range(len(pickle.load(open(f, 'rb'))['snaps']))]
     print(f'{len(files)} episodes, {len(jobs)} snapshots on {a.workers} workers', flush=True)
     res: dict[str, dict] = {}
+    need: dict[str, int] = {}
+    for f, _i, _c in jobs:
+        need[Path(f).stem] = need.get(Path(f).stem, 0) + 1
     with Pool(a.workers) as pool:
         for n, (name, i, v) in enumerate(pool.imap_unordered(one, jobs), 1):
             res.setdefault(name, {})[i] = v
+            if len(res[name]) == need[name]:  # an episode is complete: save it now (an interruption keeps it)
+                with open(out / f'{name}.pkl', 'wb') as fh:
+                    pickle.dump(res[name], fh)
             if n % 50 == 0 or n == len(jobs):
                 print(f'  {n}/{len(jobs)}', flush=True)
-    for name, v in res.items():
-        with open(out / f'{name}.pkl', 'wb') as fh:
-            pickle.dump(v, fh)
     st = np.array([s for v in res.values() for r in v.values() for s in [(r['status'] == 1).mean()]])
     if len(st):
         print(f'{len(st)} snapshots: on average {st.mean():.0%} of the candidates die; {np.mean(st == 1):.0%} of the '
