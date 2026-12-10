@@ -603,6 +603,16 @@ bytes (how a chainsaw follows its track, that a moving hole is a hole) cannot be
 An idea for that: adapt the model during the episode on its own observed transitions (the sprite is usually seen
 moving for a while before Mario reaches it).
 
+**The game's whole sprite catalogue as training data** (2026-12-11). `scripts/dev/wm/sprite_probe.py`: every sprite number
+0x00-0xC8 spawned like the mutation's enemies next to Mario in YoshiIsland2 and watched for 2 s: 177 of 201 stay alive
+(92 move, 55 hurt Mario; `runs/smw/sprite_probe.json`), including nearly all held-out killers (0x2B, 0x48, 0x52, 0xBF,
+0x9A, 0xC0, 0x46, 0x3D, 0x63, 0x64, 0xAF; not the chainsaw 0x65, which needs its track). The level mutation
+(`smw_env.mutate_level`) can now draw its spawned sprites from that list (minus goal tape, boss scenes, message box,
+spotlight, light switch: 169 numbers) with 3x the spawns: `scripts/dev/wm/collect_rand.sh` (CPU only: student +
+emulator lookahead drive, objects + extra RAM fields) -> `runs/smw/obj_rand`. This is domain randomisation over the
+game's own assets, not a choice of the held-out levels' sprites; the held-out levels stay unseen. Then
+`chain_rand.sh`: ospFRxr = ospFRx fine-tuned on obj_rand + obj_misc (sized like obj_misc), plays, death audit.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
