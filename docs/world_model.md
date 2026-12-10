@@ -675,6 +675,10 @@ ospR (worst play score) decides best. Either the play differences are mostly noi
 turns on a few rare states (ospR stalled at VanillaDome5 in all 4 runs) that a 30-decision candidate set does not
 capture.
 
+Drift with history (`arch_diag --hist 8`, 40 held-out files), ospR vs ospH: Mario @8 / @30 21.8 / 58.2 vs 21.1 / 56.1 px,
+sprites @8 / @30 57.9 / 138.8 vs 55.7 / 132.0 px, one-step sprite error near / far 5.60 / 6.53 vs 5.54 / 6.52 px: the
+history changes the imagination only by ~5%.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
