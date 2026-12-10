@@ -401,6 +401,8 @@ def main() -> None:
     p.add_argument('--obj', action='store_true', help='weights are an object world model (smw_obj_train.py)')
     p.add_argument('--audit', action='store_true', help='every chosen plan is also played out in a copy of the real '
                    'game: predicted vs real P(dead) / ground of the chosen plans (<out>.audit.json)')
+    p.add_argument('--save-snaps', default='', help='folder: every episode saves the emulator state, objects and 8 '
+                   'decisions of history every 25th decision (at most 20; scripts/dev/wm/snap_real.py)')
     p.add_argument('--hist-pad', action='store_true', help='history models: at an episode start, fill the missing '
                    'history with copies of the earliest frame instead of "unknown"')
     p.add_argument('--save-deaths', default='', help='folder: every episode that ends in death saves the emulator '
@@ -463,7 +465,9 @@ def main() -> None:
                     job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps,
                                      'objects': a.obj, 'wide': a.wide_terrain, 'audit': a.audit,
                                      **({'deaths': str(Path(a.save_deaths) / f'{lv}_{n}_{a.tag}.pkl')}
-                                        if a.save_deaths else {})})
+                                        if a.save_deaths else {}),
+                                     **({'snaps': str(Path(a.save_snaps) / f'{lv}_{n}_{a.tag}.pkl')}
+                                        if a.save_snaps else {})})
         job_list.sort(key=lambda j: j['part'] != 'test')
         jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)

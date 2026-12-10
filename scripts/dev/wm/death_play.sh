@@ -8,7 +8,7 @@ W=$1; shift
 PIDS=()
 for tag in "$@"; do
   PYTHONPATH=scripts $GPU scripts/smw_wm_play.py "$W" --obj --workers 8 --plans 128 --cem 0 --mutations 8 --parts test \
-    --audit --risk 1 --gain-cap 27 --compile --wide-terrain --tag "$tag" --save-deaths "${DEATHS:-runs/smw/obj_f0/deaths}" \
+    --audit --risk 1 --gain-cap 27 --compile --wide-terrain --tag "$tag" --save-deaths "${DEATHS:-runs/smw/obj_f0/deaths}" --save-snaps runs/smw/obj_f0/snaps \
     > "runs/smw/obj_f0/$tag.log" 2>&1 &
   PIDS+=($!)
 done

@@ -639,6 +639,14 @@ weights played once: **0.256** (0 goals, 27 of 32 died; ospF 0.378), with many e
 before). `--hist-pad` (missing history at an episode's start = copies of the earliest frame): 0.258, early deaths 31
 -> 22%: the empty start history explains at most a small part; single episodes swing by up to 0.6 between the two runs.
 
+**Play-state benchmark** (2026-12-11; offline metrics have not predicted play, play is noisy): plays save snapshots
+(`--save-snaps`: every 25th decision, at most 20 per episode, with 8 decisions of history; `death_play.sh` does it for
+every play now, `runs/smw/obj_f0/snaps`, ROM-derived), `snap_real.py` plays 128 candidates (10 held buttons + sticky
+random plans) from each in the real game, `snap_model.py` scores each model's pick among the same plans exactly as
+the planner would: pick dies, real value (ground - 20 if dead, the planner's trade-off), regret to the best plan,
+quality ((pick - mean) / (best - mean): 1 = best, 0 = random), AUC. ~1000 snapshots from 4 plays: a less noisy number
+in the states play actually reaches.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC

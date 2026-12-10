@@ -112,7 +112,8 @@ def main() -> None:
         if ctx_frames:
             conn.send(('init', ctx_frames[-(CTX - 1):]))
         done, steps, d, outcome = False, 0, 0, None
-        ring = deque(maxlen=12) if job.get('deaths') else None  # last decisions: state, objects, plan (job 'deaths')
+        ring = deque(maxlen=12) if job.get('deaths') or job.get('snaps') else None  # last decisions (job 'deaths')
+        snaps = []  # job 'snaps': every 25th decision (at most 20): state, objects, the 8 decisions before
         while not done:
             o = np.asarray(obs, np.float32)
             msg = ('obs', pack(o), outcome, int(env.track.since_progress))
@@ -121,6 +122,9 @@ def main() -> None:
             if ring is not None:
                 ring.append({'d': d, 'sim': env.get_sim_state(), 'objs': msg[4] if len(msg) > 4 else None,
                              'progress': float(info.get('progress', 0.0)) if isinstance(info, dict) else 0.0})
+                if job.get('snaps') and d % 25 == 12 and len(snaps) < 20:
+                    snaps.append({'d': d, 'sim': ring[-1]['sim'], 'objs': ring[-1]['objs'],
+                                  'hist': [r['objs'] for r in list(ring)[-9:-1]]})
             conn.send(msg)
             outcome = None
             msg = conn.recv()
@@ -145,7 +149,13 @@ def main() -> None:
                     done = True
                     break
         env.close()
-        if ring is not None and info['died']:
+        if snaps:
+            out = Path(job['snaps'])
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with open(out, 'wb') as fh:
+                pickle.dump({'level': job['level'], 'noop': job['noop'], 'max_steps': job['max_steps'], 'snaps': snaps},
+                            fh)
+        if job.get('deaths') and ring is not None and info['died']:
             out = Path(job['deaths'])
             out.parent.mkdir(parents=True, exist_ok=True)
             with open(out, 'wb') as fh:
