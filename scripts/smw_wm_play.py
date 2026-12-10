@@ -245,6 +245,7 @@ class ObjPlanner(Planner):
         self.step_fn = {id(m): torch.compile(partial(obj_step, m)) if compile else partial(obj_step, m)
                         for m in self.omodels}
         self.overflows = 0  # rollouts redone with a larger object budget (sparse models)
+        self.hist_pad = False  # --hist-pad: missing history at an episode's start = copies of the earliest frame
 
     def batch(self, objs: list[dict], hists: list[list[dict]] | None = None) -> dict:
         """Objects of G episodes (smw_objects.extract) -> batched state tensors. hists: per episode the objects of
@@ -270,6 +271,9 @@ class ObjPlanner(Planner):
             hsp = np.zeros((len(objs), k, 12, 7), np.float32)
             hmar = np.zeros((len(objs), k, 7), np.float32)
             for i, h in enumerate(hists or [[] for _ in objs]):
+                h = list(h)
+                if self.hist_pad and len(h) < k:  # episode start: pad with the earliest frame (as if it had been so)
+                    h = [h[0] if h else objs[i]] * (k - len(h)) + h
                 for j, o in enumerate(h[-k:][::-1]):  # newest last
                     hsp[i, k - 1 - j] = np.asarray(o['sprites'], np.float32)[:, list(HSP_COLS)]
                     hmar[i, k - 1 - j, 0] = 1
@@ -397,6 +401,8 @@ def main() -> None:
     p.add_argument('--obj', action='store_true', help='weights are an object world model (smw_obj_train.py)')
     p.add_argument('--audit', action='store_true', help='every chosen plan is also played out in a copy of the real '
                    'game: predicted vs real P(dead) / ground of the chosen plans (<out>.audit.json)')
+    p.add_argument('--hist-pad', action='store_true', help='history models: at an episode start, fill the missing '
+                   'history with copies of the earliest frame instead of "unknown"')
     p.add_argument('--save-deaths', default='', help='folder: every episode that ends in death saves the emulator '
                    'state, objects and played plan of its last 12 decisions there (scripts/dev/wm/death_audit.py)')
     a = p.parse_args()
@@ -408,6 +414,8 @@ def main() -> None:
         planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
                           risk=a.risk)
     planner.prior_w = a.prior
+    if a.obj:
+        planner.hist_pad = a.hist_pad
     student = Student(a.student, dev) if a.student else None
     base = Path(a.base)
     m = np.load(base / 'student' / 'meta.npz')
