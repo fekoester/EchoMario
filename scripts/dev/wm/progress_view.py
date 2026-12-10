@@ -29,7 +29,7 @@ def curve(tag: str) -> list[dict]:
 def play(tag: str) -> str:
     runs = []
     for f in sorted(M.glob(f'{tag}.*.play.json')):
-        if 'smoke' in f.name or 'audit' in f.name or '.pad.' in f.name:
+        if 'smoke' in f.name or 'audit' in f.name or '.pad.' in f.name or '.st_' in f.name or 'leaktest' in f.name:
             continue
         d = json.loads(f.read_text())
         if len(d) == 32:
