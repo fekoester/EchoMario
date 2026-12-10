@@ -478,6 +478,25 @@ The ranking is better, but the plan with the best value is still mostly a fatal 
 curse: the plans that promise the most ground are the risky ones). Next: selection rules tested offline on the
 death spots, where the real outcome of every candidate is known.
 
+**Selection rules offline** (`scripts/dev/wm/select_check.py`: A = 67 / 62 avoidable death spots of ospF and ospFR, 12 /
+8 decisions before, 128 candidates with real outcomes; B = 4000 recorded held-out branch points, 8 plans each, random
+plan dies 52%, best 14%):
+
+| rule | A: pick dies @12 / @8 | B: pick dies | B: real gain | B: value (gain alive, -20 dead) |
+|---|---|---|---|---|
+| ospF, now (death cost 20) | 96 / 81% | 40% | 9.4 | -0.94 |
+| **ospFR, now** | 85 / 81% | **35%** | **10.0** | **+0.92** |
+| ospFR, death cost 60 | 76 / 77% | 36% | 9.2 | 0.00 |
+| ospFR, most ground among P(dead) < 0.3 | 78 / 74% | 36% | 9.7 | +0.43 |
+| ospFR, safest | 67 / 66% | 36% | 8.3 | -0.88 |
+| ensemble ospF + ospFR, mean / risk 1 / risk 2 | 88-78% | 36-40% | 9.5-8.4 | +0.26 / -1.12 / -1.85 |
+| oracle | | 14% | | 10.25 |
+
+ospFR is clearly the better planner model in ordinary situations, and the current rule is the best: more caution
+saves Mario at the death spots but loses more ground elsewhere; ensembles lose too. That play does not move
+(+0.006, se 0.020 over 2 runs) points to the few spots per level that end every run (Bridges1 0.07, LEC 0.20, LE8
+0.35, L49, L5A, L0F, L4B: the same in every run of every model), not to average decisions.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
