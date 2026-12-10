@@ -266,6 +266,9 @@ def main() -> None:
     p.add_argument('--type-drop', type=float, default=0.0, help='unknown-type embedding: replace sprite types by it '
                    'with this probability in training, always for types seen < --type-min times (smw_obj_model)')
     p.add_argument('--type-min', type=int, default=2000)
+    p.add_argument('--prop-embed', action='store_true', help='sprite identity = MLP of the property bytes + a per-type '
+                   'correction starting at zero (smw_obj_model prop_embed)')
+    p.add_argument('--corr-wd', type=float, default=0.1, help='--prop-embed: weight decay of the per-type corrections')
     p.add_argument('--spr-misc', action='store_true', help='the 22 extra sprite RAM tables as input (same data)')
     p.add_argument('--misc-data', action='store_true', help='load the extra RAM fields (needed by --frame-input / '
                    '--spr-misc; skips files without them), also for a baseline on the same files')
@@ -348,14 +351,14 @@ def main() -> None:
           **({'prev_act': True} if a.prev_act else {}), **({'timer_vals': True} if a.timer_vals else {}),
           **({'frame_input': True} if a.frame_input else {}), **({'spr_misc': True} if a.spr_misc else {}),
           **({'level_flags': True} if a.level_flags else {}), **({'own_motion': True} if a.own_motion else {}),
-          **({'type_drop': a.type_drop} if a.type_drop > 0 else {})}
+          **({'type_drop': a.type_drop} if a.type_drop > 0 else {}), **({'prop_embed': True} if a.prop_embed else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
     model = ObjectWorldModel(**kw).to(dev)
     if a.eval or a.init:
         model.load_state_dict({k[2:]: torch.from_numpy(z[k]) for k in z.files if k.startswith('w:')})
-    elif kw.get('type_drop', 0) > 0 and 'train' in G:  # types seen at least --type-min times (sprite frames)
+    elif (kw.get('type_drop', 0) > 0 or kw.get('prop_embed')) and 'train' in G:  # types seen at least --type-min times (sprite frames)
         rest = G['train']['spr'].rest  # Packed: columns 0 present, 1 type
         cnt = torch.zeros(256, dtype=torch.long, device=rest.device)
         for c in range(0, len(rest), 1 << 20):
@@ -364,7 +367,10 @@ def main() -> None:
         model.type_seen.copy_((cnt >= a.type_min).to(model.type_seen.device))
         print(f'sprite types: {int((cnt > 0).sum())} in the training data, {int(model.type_seen.sum())} seen >= '
               f'{a.type_min} times (the rest -> unknown type)', flush=True)
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01, fused=dev == 'cuda')  # one kernel
+    groups = [{'params': [q for n_, q in model.named_parameters() if not (kw.get('prop_embed') and n_ == 'spr_type.weight')]}]
+    if kw.get('prop_embed'):  # per-type corrections: pulled to zero unless the data keeps them up
+        groups.append({'params': [model.spr_type.weight], 'weight_decay': a.corr_wd})
+    opt = torch.optim.AdamW(groups, lr=a.lr, weight_decay=0.01, fused=dev == 'cuda')  # one kernel
     tr = G.get('train', G['test'])['tr']
     n_tr = len(tr['cur'])
     steps = int(a.epochs * (n_tr // a.batch) * (1 + a.rollout))

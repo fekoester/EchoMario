@@ -98,6 +98,11 @@ def main() -> None:
                    (3, 'smushed'), (1, 'init')):
         row(f'{st:2d} {nm}', ok & (r['status'] == st))
     row('other', ok & ~np.isin(r['status'], [1, 2, 3, 8, 9, 10, 11]))
+    print(' types new to the model (fold 0: never in the obj_misc training files / < 0.1% of the sprite frames):')
+    typ0 = r['type'].astype(int)
+    row('unseen (BF 64 AF AE 52)', ok & np.isin(typ0, [0xBF, 0x64, 0xAF, 0xAE, 0x52]))
+    row('rare (65 3D)', ok & np.isin(typ0, [0x65, 0x3D]))
+    row('common', ok & ~np.isin(typ0, [0xBF, 0x64, 0xAF, 0xAE, 0x52, 0x65, 0x3D]))
     print(' blocked bits (normal status):')
     nrm = ok & (r['status'] == 8)
     row('on ground (bit 2)', nrm & ((r['blocked'].astype(int) & 4) > 0))
