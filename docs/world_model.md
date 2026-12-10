@@ -749,6 +749,13 @@ and pick a plan that really dies. Not a general weakness: in one step all models
 a few such level-specific maneuvers, and which model happens to imagine a given one right varies from model to
 model regardless of its average accuracy: a level-sample problem of the evaluation, not run-to-run noise.
 
+**What gets past the planner-limited stall spots** (`stall_search.py`: 124 stall states where no candidate gains > 2
+tiles; 32 real-game plans per family; share of states with a surviving plan > 5 tiles): sticky 30 decisions (the
+planner's kind) 0%; sticky 60 decisions 6% (L4B 31%); first left 9% (ChocolateIsland3 50%, L4B 35%); up / down held
+first 7% (L5A 50%: a pipe or door); timed run-jumps 8% (L4B 38%); jump-heavy 6%. DonutPlains3, LE7, L16, Bridges2: 0% for
+every family (the oracle stalls there too). Better candidates could open L4B (longer plans), L5A (up / down) and
+ChocolateIsland3 (left) - three levels.
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
