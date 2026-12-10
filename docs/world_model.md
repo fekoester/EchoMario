@@ -549,6 +549,21 @@ adopted.
 of spots and is the model's, not the planner's; two of the largest (Bridges1, LE8) are line-guided sprites (0x62-0x67:
 rare or unseen in training) moving along track tiles the model does not know.
 
+**Sprite types at the death spots** (`scripts/dev/wm/rare_sprites.py`: sprites within 64 px of Mario at the last saved
+decision of all 4 death-spot folders; coverage in 85M training sprite frames of obj_misc + obj_f0): most are types the
+training levels never or barely contain. Never: 0x2B (15 spots, Bridges2 / L49), 0x48 (11, L0F), 0x52 (6,
+ChocolateIsland2), 0xBF (6, L16), 0x9A (6), 0xC0, 0x46. One training level only: 0x63 (14 spots, Bridges1; only L50,
+0.33%), 0x3D (14, L54; only Forest2, 0.007%), 0x65 (7, Bridges1; only L50, 0.03%). More data from the training
+levels cannot teach the never-seen ones; only what carries over (the property bytes) can.
+
+**Tile classes and sprite property base as add-ons** (2026-12-10): `--tile-class` (a cell = embedding of the tile's
+measured game behaviour, `src/echomario/envs/smw_tiles.py`: empty / solid / platform / slope / water / climb / hazard /
+coin, + the id embedding as a correction; ids seen < 200 times get none; 10% of cells drop it in training) and
+`--prop-add` (sprite identity = type embedding, dropped for types seen < 2000 times and for 10% in training, + an MLP of
+the property bytes whose last layer starts at zero). Both start as no-ops, so they can be added to ospFR with
+`--init` and fine-tuned. Running: `chain_tc.sh` (ospFRc = ospFR + tile classes, control ospFR2 = the same fine-tuning
+without), then `chain_tp.sh` (ospFRcp = both); each 1 epoch `--rollout 1`, 2 plays, death audit, killer spots.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
