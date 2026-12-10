@@ -445,6 +445,23 @@ Both halve the error on unseen types and are equal within noise; unseen types ar
 speed". Long rollouts and the death judgement do not move; Mario's drift @30 is worse in all runs with
 `--own-motion` (unknown type alone: 130 px, the best).
 
+**Training on imagined states works** (`--rollout 1`: one imagined-rollout batch per real batch, a pool of plans
+imagined with the model's own predictions, every imagined step trained against what really happened;
+`roll_sweep.sh`, same files as the fb_s* baselines, seed 0 / 1):
+
+| | baseline | `--rollout 1` |
+|---|---|---|
+| Mario drift @16 / @30 | 88 / 140, 75 / 131 px | **56 / 80, 59 / 83 px** |
+| sprite drift @30 | 245 / 251 px | **163 / 177 px** |
+| held-out Brier@30, picked plan dies (trainer probe) | 0.271 / 0.260, 49.2% / 48.6% | **0.228 / 0.229, 39.8% / 42.4%** |
+| death spots: AUC 12 / 10 decisions before | 0.60 / 0.63, 0.52 / 0.62 | **0.68 / 0.68, 0.64 / 0.71** |
+| death spots: model's pick dies, 12 / 8 before | 83 / 77%, 75 / 71% | **75 / 74%, 75 / 66%** |
+| Mario one step | 2.0-3.0 px | 2.4-4.0 px |
+
+The first change that moves the judgement at the real death spots: long-range drift -40%, one step slightly worse.
+Full scale: `scripts/dev/wm/chain_roll.sh` (ospFR = ospF fine-tuned 1 epoch with `--rollout 1`, plays + death audit;
+then ospR from scratch with `--rollout 1`, plays).
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
