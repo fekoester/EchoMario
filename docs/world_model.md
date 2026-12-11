@@ -764,6 +764,10 @@ Over thousands of real play states the order is the reverse of play: ospHr decid
 47%) and plays worst with ospR. The play score over 16 levels measures a few level-specific maneuvers, not decision
 quality.
 
+**Ensemble of models with different failure spots** (ospF + ospFR + ospH, mean P(dead) and gain, risk 0): 0.357 /
+0.370 = **0.363** (goals 1 / 3, died 19 / 20, stalled 12 / 9); VanillaDome5 2 goals in 4. In the range of its members,
+no gain.
+
 **What gets past the planner-limited stall spots** (`stall_search.py`: 124 stall states where no candidate gains > 2
 tiles; 32 real-game plans per family; share of states with a surviving plan > 5 tiles): sticky 30 decisions (the
 planner's kind) 0%; sticky 60 decisions 6% (L4B 31%); first left 9% (ChocolateIsland3 50%, L4B 35%); up / down held
