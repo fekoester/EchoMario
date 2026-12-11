@@ -819,10 +819,14 @@ Each fold is capped at 355 random files (~13M transitions, 8.6 GB on the GPU, li
 | 0 (4 runs each) | 0.378 | 0.375 |
 | 1 | **0.590** | 0.511 |
 | 2 | **0.328** | 0.300 |
+| 3 | **0.414** (64% died) | 0.362 (78% died) |
+| all 64 levels | **0.427** | 0.387 |
 
-After 48 held-out levels: A 0.432, B 0.396, **B - A = -0.036 (se 0.017)**, B better on 9 levels, worse on 21. The folds
-differ a lot in difficulty (fold 1 0.59, fold 2 0.33), so fold 0's 16 levels alone said little; rollout fine-tuning,
-better on every offline metric, plays worse.
+All 64 held-out levels: A 0.427, B 0.387, **B - A = -0.040 (se 0.014, ~3 se)**, B better on 12 levels, worse on 29,
+equal on 23; A is better in every fold. The folds differ a lot in difficulty (fold 1 0.59, fold 2 0.33), so fold 0's
+16 levels alone said little. Rollout fine-tuning, better on every offline metric (Brier, drift, play-state benchmark),
+plays worse; recipe A (`ospF`) stays the reference. The 4-fold score (2 runs per fold, se ~0.014 on a difference) is
+the play metric for model changes from now on.
 
 ### Summary of 2026-12-10/11
 
