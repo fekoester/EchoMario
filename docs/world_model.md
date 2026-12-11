@@ -775,6 +775,11 @@ first 7% (L5A 50%: a pipe or door); timed run-jumps 8% (L4B 38%); jump-heavy 6%.
 every family (the oracle stalls there too). Better candidates could open L4B (longer plans), L5A (up / down) and
 ChocolateIsland3 (left) - three levels.
 
+**Structured candidates** (`--struct-cands`: 16 of the 128 candidates go left first or hold up / down first) with ospF:
+0.360 / 0.369 = 0.365 (normal 0.378); L5A still 0.03 (the up / down plans are there, but the model does not imagine
+what a pipe or door does, so it does not pick them), L4B 0.07-0.09 (would need longer plans), ChocolateIsland3 now
+stalls at its end (1.00, no goal) instead of dying. No gain.
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
@@ -783,7 +788,12 @@ ChocolateIsland3 (left) - three levels.
   the imagination measurably better (Brier@30 0.238 -> 0.181, sprite drift @30 158 -> 121 px) and the decisions in
   real play states better (play-state benchmark), and none raises play: the better models die less but stall more
   and reach fewer goals; the whole play gap is a handful of levels (VanillaDome5, YoshiIsland1, LE7, ChocolateIsland2/3).
-- Planner-side fixes (death cost, risk, ensembles, stall mode with or without exploration) do not help.
+- Planner-side fixes (death cost, risk, ensembles incl. a plain mean of 3 models, stall mode with or without
+  exploration, structured left-first / up-down-first candidates) do not help.
+- Play-state benchmark over 2345 real play states: decision quality improves steadily with every model change
+  (ospF 0.177 -> ospHr 0.310; picked plan dies 47% -> 34%), in the reverse order of the play scores: the 16-level play
+  score is decided by a few level-specific maneuvers (VanillaDome5 bounce, pipes at L5A, ...) and by stall spots no
+  30-decision plan passes (DonutPlains3, LE7, L16, Bridges2; the oracle stalls there too).
 - Best play still ospFR 0.384 (2 runs) / ospF 0.378 (4 runs); oracle 0.590.
 - Infrastructure: 2x faster rollout training, `progress_view.py`, checkpoint plays, play-state benchmark
   (`--save-snaps`, `snap_real.py`, `snap_model.py`), death audits, `stall_spot.py`, `type_drift.py`.
