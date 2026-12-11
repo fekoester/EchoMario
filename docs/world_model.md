@@ -749,6 +749,21 @@ and pick a plan that really dies. Not a general weakness: in one step all models
 a few such level-specific maneuvers, and which model happens to imagine a given one right varies from model to
 model regardless of its average accuracy: a level-sample problem of the evaluation, not run-to-run noise.
 
+**Play-state benchmark, full set** (2345 states from all plays of 12-11 with a choice; on average 46-49% of the 128
+candidates die, 4% lost, ~8% safe):
+
+| model | pick dies | real value | quality | AUC | play |
+|---|---|---|---|---|---|
+| ospF | 47.1% | 2.23 | 0.177 | 0.705 | 0.378 (4) |
+| ospFR | 42.7% | 2.78 | 0.283 | 0.752 | 0.384 (2) |
+| ospR | 36.7% | 2.84 | 0.298 | 0.736 | 0.317 (2) |
+| ospH | 36.5% | 2.84 | 0.300 | 0.762 | 0.356 (4) |
+| ospHr | **33.8%** | **3.29** | **0.310** | **0.772** | 0.317 (2) |
+
+Over thousands of real play states the order is the reverse of play: ospHr decides best (its pick dies 34% vs ospF's
+47%) and plays worst with ospR. The play score over 16 levels measures a few level-specific maneuvers, not decision
+quality.
+
 **What gets past the planner-limited stall spots** (`stall_search.py`: 124 stall states where no candidate gains > 2
 tiles; 32 real-game plans per family; share of states with a surviving plan > 5 tiles): sticky 30 decisions (the
 planner's kind) 0%; sticky 60 decisions 6% (L4B 31%); first left 9% (ChocolateIsland3 50%, L4B 35%); up / down held
