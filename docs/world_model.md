@@ -780,6 +780,15 @@ ChocolateIsland3 (left) - three levels.
 what a pipe or door does, so it does not pick them), L4B 0.07-0.09 (would need longer plans), ChocolateIsland3 now
 stalls at its end (1.00, no goal) instead of dying. No gain.
 
+**Pipes and doors** (Felix, 12-11): on these 16 held-out levels the oracle passes a room (pipe / door) only in L54
+(1 room in both runs, then the goal); L5A is auto-scroll, not a pipe (no candidate there reaches an exit). Our models
+already foresee exits (`exit_check.py`, held-out recorded plans: P(goal or exit by 30) 0.33-0.38 for plans that really
+end in one vs 0.001-0.003; AUC 0.76-0.92) but are underconfident for pipe / door entries (P ~0.24, AUC 0.82-0.90), and
+the planner values an exit at only 5 tiles x P. Goal / exit bonus 25 instead of 5 (ospF, 2 runs): 0.376 / 0.389 =
+0.383 (normal 0.378), goals 4 / 4, 2 rooms per run (normally ~0.5); L54 0.39 / 1.00 / 0.74 / 0.82 (normally 0.37 on
+average): the pipe is taken. Data for confidence: `--updown-plans` (two of the 8 branch plans hold up / down for 1-6
+decisions first; `collect_updown.sh` -> runs/smw/obj_updown), then `chain_updown.sh` (ospFRu).
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
