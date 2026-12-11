@@ -29,7 +29,7 @@ for cfg in "8 benchA_1" "16 benchB_1,benchB_2"; do
   log "play $2 with $1 workers"
   t0=$(date +%s)
   PYTHONPATH=scripts $GPU scripts/smw_wm_play.py $M/ospF_f1.npz --obj --workers $1 --plans 128 --cem 0 --mutations 8 \
-    --parts test --audit --risk 1 --gain-cap 27 --compile --wide-terrain --tag $2 --fold 1 2>&1 | \
+    --base $R/smw/astar_v4_dev --parts test --audit --risk 1 --gain-cap 27 --compile --wide-terrain --tag $2 --fold 1 2>&1 | \
     grep -aE "test: wm|decisions in|Error|Traceback" | tee -a $LOG
   log "play $2: $(( $(date +%s) - t0 )) s wall"
 done
