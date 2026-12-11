@@ -793,6 +793,17 @@ ospFR2 = the same on obj_misc): probe Brier@30 0.191 (ospFR2 0.193), picked plan
 pipe / door exits still P 0.21 (ospFR2 0.25; only 55 such held-out plans), all exits AUC 0.833 (0.809). Play (normal
 bonus 5): 0.375 / 0.369 = **0.372** (ospFR2 0.355, ospFR 0.384), goals 2 / 4, **3 / 6 rooms** per run (ospFR ~0-1),
 L54 0.40 / 0.82 / 1.00 / 1.00 (ospFR 0.51 on average): the model takes pipes and doors more often.
+ospFRu + exit bonus 25: 0.372 / 0.375 = 0.374 (goals 2 / 4, 2 rooms per run; L54 0.81 / 0.82 / 0.14 / 1.00).
+
+| pipes / doors | play (2 runs) | rooms per run | L54 (4 episodes) |
+|---|---|---|---|
+| ospF (bonus 5, 4 runs) | 0.378 | ~0.5 | 0.37 mean |
+| ospF + bonus 25 | 0.383 | 2 | 0.39 / 1.00 / 0.74 / 0.82 |
+| ospFRu (up/down data, bonus 5) | 0.372 | 3-6 | 0.40 / 0.82 / 1.00 / 1.00 |
+| ospFRu + bonus 25 | 0.374 | 2 | 0.81 / 0.82 / 0.14 / 1.00 |
+
+Pipes and doors work now (L54, the only held-out level where the oracle uses a room, goes from ~0.4 to 0.8-1.0), but
+one level is ~0.02 of the 32-episode mean, inside the noise; the overall play stays at ~0.37-0.38.
 
 ### Summary of 2026-12-10/11
 
