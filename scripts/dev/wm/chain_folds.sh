@@ -2,7 +2,8 @@
 # 2026-12-11: models for folds 1-3, so play is measured on 64 held-out levels instead of fold 0's 16. Per fold k:
 # recipe A = ospF's (w10, previous button, frame counter, sparse, 3 epochs) -> ospF_f<k>; recipe B = A + 1 epoch
 # --rollout 1 (lr 1e-4), like ospFR -> ospFR_f<k>; 2 held-out plays each on fold k (in the background while the next
-# fold trains; death_play2.sh waits for memory). Starts after collect_fold0t.sh (its STOPPED line).
+# fold trains; death_play2.sh waits for memory). Starts after collect_fold0t.sh (its STOPPED line). Each fold is capped
+# at 355 random files (~13M transitions, like fold 0's 379 obj_misc files): all ~500 would need 12 GB on the GPU.
 cd "$(dirname "$0")/../../.." || exit 1
 log() { echo "$(date '+%a %H:%M:%S') $*"; }
 until grep -q "STOPPED" runs/smw/obj_misc_t_collect.log 2>/dev/null; do sleep 60; done
@@ -13,6 +14,7 @@ train() {  # tag data extra...
   log "training $T on $D"
   PYTHONPATH=scripts $GPU scripts/smw_obj_train.py --data $D --out $M --tag $T --arch sparse --seed 0 --batch 512 \
     --compile --test-files 20 --probe-every 0.5 --probe-plans 8000 --w-move 10 --w-mcont 10 --prev-act --frame-input \
+    --max-files 355 \
     "$@" 2>&1 | tee $M/$T.log | tr '\r' '\n' | grep -aE --line-buffered "^   PROBE|train:|saved|Error|Traceback"
   [ -f $M/$T.npz ]
 }
