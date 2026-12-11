@@ -805,6 +805,13 @@ ospFRu + exit bonus 25: 0.372 / 0.375 = 0.374 (goals 2 / 4, 2 rooms per run; L54
 Pipes and doors work now (L54, the only held-out level where the oracle uses a room, goes from ~0.4 to 0.8-1.0), but
 one level is ~0.02 of the 32-episode mean, inside the noise; the overall play stays at ~0.37-0.38.
 
+**More held-out levels** (2026-12-11; the 16-level play score cannot show model differences): the 64 levels are split
+into 4 folds of 16. `collect_fold0t.sh` records extra teacher runs on fold 0's held-out levels (`runs/smw/obj_misc_t`,
+never used for a fold-0 model) as training data for the other folds; `build_fold.py k` links every recording into
+`runs/smw/obj_fold<k>` (train = levels not in fold k: 48 levels, ~300 files; test = fold k's); `chain_folds.sh` trains
+per fold recipe A (= ospF's) and B (= A + 1 epoch `--rollout 1`, like ospFR) and plays each twice on its held-out
+levels; `fold_compare.py` compares A and B over all 64 levels (fold 0: ospF / ospFR, 4 runs each).
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
