@@ -19,7 +19,8 @@ train() {  # tag data extra...
     --epochs 3 "$@" 2>&1 | tee $M/$T.log | tr '\r' '\n' | grep -aE --line-buffered "^   PROBE|train:|saved|Error|Traceback"
   [ -f $M/$T.npz ]
 }
-play() {  # model fold tag1 tag2
+play() {  # model fold tag1 tag2 (skipped when both plays exist: restarts after a stop)
+  [ -f $M/$1.$3.play.json ] && [ -f $M/$1.$4.play.json ] && { log "plays of $1 exist"; return 0; }
   PLAY_EXTRA="--fold $2" DEATHS=runs/smw/obj_f0/deaths_f$2 scripts/dev/wm/death_play2.sh $M/$1.npz $3 $4 \
     > runs/smw/obj_f0/plays_$3.log 2>&1 &
 }
