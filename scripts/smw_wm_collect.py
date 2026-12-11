@@ -76,6 +76,22 @@ def unpack(pat: np.ndarray, vel: np.ndarray, sc: np.ndarray) -> np.ndarray:
     return np.concatenate([g.reshape(n, GRID), sc.astype(np.float32)], 1)
 
 
+UPDOWN = False  # --updown-plans (set before the worker pool forks)
+
+
+def branch_plans(rng: np.random.Generator, first=None) -> list:
+    """The N_PLANS plans of a branch point: `first` (the driver's own, if given) + sticky plans; with UPDOWN two of the
+    sticky ones hold up resp. down for 1-6 decisions first (2026-12-11: pipe / door entries are rare in the data and
+    the models foresee them with only P ~0.24)."""
+    plans = ([first] if first is not None else []) + [sticky_plan(rng) for _ in range(N_PLANS - (first is not None))]
+    if UPDOWN:
+        for j, b in ((-1, 8), (-2, 9)):  # up, down
+            p = plans[j].copy()
+            p[:int(rng.integers(1, 7))] = b
+            plans[j] = p
+    return plans
+
+
 def sticky_plan(rng: np.random.Generator) -> np.ndarray:
     p = np.empty(PLAN, np.uint8)
     p[0] = rng.integers(N_ACT) if rng.random() < 0.15 else rng.integers(MOVE)  # up / down now and then (doors, pipes)
@@ -207,7 +223,7 @@ def job(arg):
                 own = np.asarray([acts[min(t + DECIDE * k, len(acts) - 1)] for k in range(PLAN)], np.uint8)
                 through = env.through_exits
                 env.through_exits = False  # a door inside a plan ends it (status 2)
-                rec.branch(env, path_ctx, [own] + [sticky_plan(rng) for _ in range(N_PLANS - 1)], 0)
+                rec.branch(env, path_ctx, branch_plans(rng, own), 0)
                 env.through_exits = through
             if rng.random() < detour_p:
                 n_detours += 1
@@ -250,7 +266,7 @@ def job_mutated(arg):
             ctx.append(rec.frame(obs))
             if (t // DECIDE) % BRANCH_EVERY == 0:
                 env.through_exits = False
-                rec.branch(env, ctx, [sticky_plan(rng) for _ in range(N_PLANS)], 3)
+                rec.branch(env, ctx, branch_plans(rng), 3)
                 env.through_exits = True
             if rng.random() < 0.03:
                 a = int(rng.choice(np.argsort(-pol.values(obs))[:3]))
@@ -277,7 +293,7 @@ def detour(env: SMWEnv, pol, rec: Recorder, ctx: list[int], obs: np.ndarray, rng
             if t:
                 ctx.append(rec.frame(obs))
                 if (t // DECIDE) % BRANCH_EVERY == 0:
-                    rec.branch(env, ctx, [sticky_plan(rng) for _ in range(N_PLANS)], 1)
+                    rec.branch(env, ctx, branch_plans(rng), 1)
             v = pol.values(obs)
             a = int(np.argmax(v)) if rng.random() > 0.2 else int(rng.integers(MOVE))
         obs, _r, te, tr, info = env.step(a)
@@ -301,6 +317,8 @@ def main() -> None:
     p.add_argument('--detour', type=float, default=0.04, help='probability per path decision of a student detour')
     p.add_argument('--max-jobs', type=int, default=0, help='0: no limit (sources are cycled)')
     p.add_argument('--mutate', action='store_true', help='seeded variations of the training levels, lookahead driver')
+    p.add_argument('--updown-plans', action='store_true', help='two of the 8 plans of every branch point hold up / down '
+                   'for 1-6 decisions first (pipe and door entries)')
     p.add_argument('--mutate-sprites', default='', help='--mutate: draw the spawned sprites from the usable ones of '
                    'this sprite_probe.py json (the game\'s whole catalogue) instead of 6 common enemies')
     p.add_argument('--until', default='23:59')
@@ -312,8 +330,8 @@ def main() -> None:
         skip = {0x7B, 0xA0, 0xC5, 0xA9, 0x29, 0xB9, 0xC6, 0xC8}
         enemies = [r['num'] for r in json.load(open(a.mutate_sprites)) if r['usable'] and r['num'] not in skip]
         print(f'mutation sprites: {len(enemies)} of the game\'s sprite numbers', flush=True)
-    global OBJECTS
-    OBJECTS = a.objects
+    global OBJECTS, UPDOWN
+    OBJECTS, UPDOWN = a.objects, a.updown_plans
     base, out = Path(a.base), Path(a.out)
     assert not (a.mutate and a.part == 'test'), 'mutated held-out levels would leak them into training'
     cfg = json.loads((base / 'results.json').read_text())['config']
