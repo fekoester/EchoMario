@@ -98,6 +98,79 @@ class Packed:
         return sum(t.numel() * t.element_size() for t in (self.pos, self.rest))
 
 
+class SparsePacked:
+    """Object frames (N, slots, C) with only the occupied slots stored (2026-12-12; ~23% of sprite slots and ~2% of
+    the other kinds hold something, empty slots are all zeros): per frame its object count (uint8), per object its
+    slot (uint8), int16 positions and uint8 rest as in Packed. Indexing gives exactly the dense int16 rows of Packed
+    (empty slots = zeros), without a GPU->CPU sync: each frame's up-to-`slots` objects are gathered at fixed size and
+    scattered into their slots. 5-6x less memory than Packed for the frames."""
+
+    def __init__(self, count: torch.Tensor, slot: torch.Tensor, pos: torch.Tensor, rest: torch.Tensor, slots: int,
+                 lo: int, signed: tuple):
+        self.start = torch.zeros(len(count) + 1, dtype=torch.int32, device=count.device)
+        self.start[1:] = torch.cumsum(count.to(torch.int32), 0)
+        if not len(rest):  # no object of this kind at all: one zero row, so the fixed-size gather has a target
+            slot, pos, rest = slot.new_zeros(1), pos.new_zeros(1, *pos.shape[1:]), rest.new_zeros(1, *rest.shape[1:])
+        self.slot, self.pos, self.rest, self.lo, self.slots = slot, pos, rest, lo, slots
+        c = rest.shape[-1] + 2
+        cols = [j for j in range(c) if j not in (lo, lo + 1)]
+        self.signed = torch.tensor([j in signed for j in cols], device=rest.device)
+
+    def __getitem__(self, idx):
+        n = len(self)
+        if isinstance(idx, slice):
+            idx = torch.arange(n, device=self.start.device)[idx]
+        idx = torch.as_tensor(idx, device=self.start.device).long()
+        shape, f = idx.shape, idx.reshape(-1)
+        f = torch.where(f < 0, f + n, f)
+        s0 = self.start[f].long()
+        cnt = self.start[f + 1].long() - s0
+        j = torch.arange(self.slots, device=f.device)
+        valid = j[None] < cnt[:, None]  # (B, slots): the frame's k-th stored object exists
+        o = torch.where(valid, s0[:, None] + j[None], 0)
+        b = self.rest[o].to(torch.int16)
+        b = torch.where(self.signed & (b > 127), b - 256, b)
+        row = torch.cat([b[..., :self.lo], self.pos[o], b[..., self.lo:]], -1) * valid[..., None]
+        tgt = torch.where(valid, self.slot[o].long(), self.slots)  # absent -> a spare slot that is dropped
+        out = torch.zeros((len(f), self.slots + 1, row.shape[-1]), dtype=torch.int16, device=f.device)
+        out.scatter_(1, tgt[..., None].expand(-1, -1, row.shape[-1]), row)
+        return out[:, :self.slots].reshape(*shape, self.slots, row.shape[-1])
+
+    def __len__(self) -> int:
+        return len(self.start) - 1
+
+    def nbytes(self) -> int:
+        return sum(t.numel() * t.element_size() for t in (self.start, self.slot, self.pos, self.rest))
+
+
+class Wide:
+    """A compactly stored integer table (e.g. uint8 buttons) that indexes as int64, like the original."""
+
+    def __init__(self, x: torch.Tensor):
+        self.x = x
+
+    def __getitem__(self, idx):
+        return self.x[idx].long()
+
+    def __len__(self) -> int:
+        return len(self.x)
+
+    @property
+    def shape(self):
+        return self.x.shape
+
+    def nbytes(self) -> int:
+        return self.x.numel() * self.x.element_size()
+
+
+def pack_sparse(a: np.ndarray, key: str) -> tuple[np.ndarray, ...]:
+    """(N, slots, C) -> per-frame object counts, per-object slots, int16 positions, uint8 rest (SparsePacked)."""
+    nz = (a != 0).any(-1)
+    fr, sl = np.nonzero(nz)  # frame-major: each frame's objects are contiguous, in slot order
+    pos, rest = pack(a[fr, sl], key)
+    return nz.sum(1).astype(np.uint8), sl.astype(np.uint8), pos, rest
+
+
 def pack(a: np.ndarray, key: str) -> tuple[np.ndarray, np.ndarray]:
     lo, _ = PACK[key]
     rest = np.concatenate([a[..., :lo], a[..., lo + 2:]], -1)
@@ -131,7 +204,7 @@ def wide_tiles(f: Path, z, uniq: np.ndarray, root_obj: np.ndarray, ok_b: np.ndar
 
 
 def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bool = False,
-         lflags: bool = False, smisc: bool = True, cam: bool = False, hist: int = 0) -> dict:
+         lflags: bool = False, smisc: bool = True, cam: bool = False, hist: int = 0, dense: bool = False) -> dict:
     """All object frames on the GPU plus a transition table. Frames: mario (N, 24) fp16, spr (N, 12, 20), ext, clu,
     bnc as Packed (int16 positions + uint8 rest; indexing gives int16); tiles only of branch starts (R, 22, 28) int16,
     with wide the stitched maps (R, WIDE_ROWS, WIDE_COLS) instead."""
@@ -158,7 +231,12 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
             if smisc:  # the 22 sprite tables: 264 bytes per frame, only for --spr-misc
                 out['smisc'] = z['obj_sprites_misc']
         for k, src in (('spr', 'obj_sprites'), ('ext', 'obj_extended'), ('clu', 'obj_cluster'), ('bnc', 'obj_bounce')):
-            out[k + '_p'], out[k + '_b'] = pack(z[src], k)
+            if dense:
+                out[k + '_p'], out[k + '_b'] = pack(z[src], k)
+            else:  # only the occupied slots (SparsePacked)
+                a = z[src]
+                out['slots_' + k] = a.shape[1]
+                out[k + '_n'], out[k + '_s'], out[k + '_p'], out[k + '_b'] = pack_sparse(a, k)
         root_obj = z['frame_obj'][z['ctx'][:, -1]]  # (Nb,) object frame of each branch's start
         ok_b = root_obj >= 0
         uniq, inv = np.unique(root_obj[ok_b], return_inverse=True)
@@ -183,17 +261,19 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
             def hist_of(rows, ks):
                 ix = (c0 + ks)[:, None] - hist + np.arange(hist)[None]
                 return np.where(ix >= 0, seq[rows[:, None], np.maximum(ix, 0)], -1).astype(np.int64)
-        out['tr'] = {'root': rid[bb], 'cur': cur[bb, kk].astype(np.int64), 'nxt': ot[bb, kk].astype(np.int64),
+        ix_t = np.int64 if dense else np.int32  # indices < 2^31; torch indexes with int32 as well (half the memory)
+        out['tr'] = {'root': rid[bb].astype(ix_t), 'cur': cur[bb, kk].astype(ix_t), 'nxt': ot[bb, kk].astype(ix_t),
                      'act': actions[bb, kk], 'st': st[bb, kk], 'mmove': (dxy[bb, kk] - prev_move[bb, kk]) / 16,
-                     'sub0': sub[root_obj[bb]], 'move': prev_move[bb, kk], 'plan': plan_of[bb].astype(np.int64),
-                     'k': kk.astype(np.int64),
+                     'sub0': sub[root_obj[bb]], 'move': prev_move[bb, kk], 'plan': plan_of[bb].astype(ix_t),
+                     'k': kk.astype(ix_t),
                      # previous decision's button (N_ACT = 10 = unknown: the branch start's previous button is not stored)
                      'prev': np.where(kk > 0, actions[bb, np.maximum(kk - 1, 0)], 10).astype(np.uint8)}
-        out['plans'] = {'root_t': rid[ok_b], 'root_f': root_obj[ok_b].astype(np.int64),
-                        'act': actions[ok_b].astype(np.int64), 'st': st[ok_b].astype(np.int64)}
+        out['plans'] = {'root_t': rid[ok_b].astype(ix_t), 'root_f': root_obj[ok_b].astype(ix_t),
+                        'act': actions[ok_b].astype(np.int64 if dense else np.uint8),
+                        'st': st[ok_b].astype(np.int64 if dense else np.uint8)}
         if hist:
-            out['tr']['hist'] = hist_of(bb, kk)
-            out['plans']['hist'] = hist_of(np.nonzero(ok_b)[0], np.zeros(int(ok_b.sum()), int))
+            out['tr']['hist'] = hist_of(bb, kk).astype(ix_t)
+            out['plans']['hist'] = hist_of(np.nonzero(ok_b)[0], np.zeros(int(ok_b.sum()), int)).astype(ix_t)
         out['n'], out['n_root'], out['n_plan'] = len(out['mario']), len(uniq), int(ok_b.sum())
         return out
     def one_safe(f):  # a file still being written by a running collection is skipped, not fatal
@@ -231,15 +311,23 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
                 i += len(a)
             out[k] = x
         return out
-    g = cat([{k: z.pop(k) for k in ('mario', 'tiles', *(o + s for o in PACK for s in ('_p', '_b')),
+    slots = {o: parts[0].get('slots_' + o) for o in PACK}
+    sfx = ('_p', '_b') if dense else ('_n', '_s', '_p', '_b')
+    g = cat([{k: z.pop(k) for k in ('mario', 'tiles', *(o + s for o in PACK for s in sfx),
                                     *(('frame',) if misc else ()), *(('smisc',) if misc and smisc else ()),
                                     *(('cam',) if misc and cam else ()),
                                     *(('lflags',) if lflags else ()))}
              for z in parts])
     for o, (lo, signed) in PACK.items():
-        g[o] = Packed(g.pop(o + '_p'), g.pop(o + '_b'), lo, signed)
+        if dense:
+            g[o] = Packed(g.pop(o + '_p'), g.pop(o + '_b'), lo, signed)
+        else:
+            g[o] = SparsePacked(g.pop(o + '_n'), g.pop(o + '_s'), g.pop(o + '_p'), g.pop(o + '_b'), slots[o], lo,
+                                signed)
     g['tr'] = cat([z.pop('tr') for z in parts])
     g['plans'] = cat([z.pop('plans') for z in parts])
+    if not dense:
+        g['plans']['act'], g['plans']['st'] = Wide(g['plans']['act']), Wide(g['plans']['st'])
     return g
 
 
@@ -281,6 +369,8 @@ def main() -> None:
     p.add_argument('--layers', type=int, default=6)
     p.add_argument('--max-files', type=int, default=0)
     p.add_argument('--max-frames', type=int, default=0, help='use files up to this many object frames')
+    p.add_argument('--dense-frames', action='store_true', help='old storage (all object slots, int64 indices); '
+                   'default: only occupied slots + int32 indices, the same data in ~1/3 of the memory')
     p.add_argument('--extra', default='', help='more training data (comma-separated dirs of *.npz, e.g. on-policy '
                    'recordings of the planner): always used in full; --max-frames fills up with --data files')
     p.add_argument('--test-files', type=int, default=0, help='load only this many held-out files (a fixed random '
@@ -386,13 +476,13 @@ def main() -> None:
     assert not (a.train_on_cpu and a.rollout), '--rollout needs the training set on the GPU'
     misc = a.misc_data or a.frame_input or a.spr_misc or a.cam_input
     G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain, misc, a.level_flags,
-                 a.spr_misc, a.cam_input, a.hist)
+                 a.spr_misc, a.cam_input, a.hist, a.dense_frames)
          for k, v in sets.items() if v}
 
     def nbytes(gs):
-        return sum(t.nbytes() if isinstance(t, Packed) else t.numel() * t.element_size()
+        return sum(t.nbytes() if isinstance(t, (Packed, SparsePacked, Wide)) else t.numel() * t.element_size()
                    for g in gs for t in [*g.values(), *g['tr'].values(), *g['plans'].values()]
-                   if torch.is_tensor(t) or isinstance(t, Packed)) / 1e9
+                   if torch.is_tensor(t) or isinstance(t, (Packed, SparsePacked, Wide))) / 1e9
     print(' | '.join(f"{k}: {len(g['tr']['cur'])} transitions, {len(g['plans']['act'])} plans" for k, g in G.items())
           + f" | {nbytes([g for k, g in G.items() if not (a.train_on_cpu and k == 'train')]):.1f} GB on the GPU"
           + (f", {nbytes([G['train']]):.1f} GB in host memory" if a.train_on_cpu else '')
