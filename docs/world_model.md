@@ -811,6 +811,18 @@ never used for a fold-0 model) as training data for the other folds; `build_fold
 `runs/smw/obj_fold<k>` (train = levels not in fold k: 48 levels, ~300 files; test = fold k's); `chain_folds.sh` trains
 per fold recipe A (= ospF's) and B (= A + 1 epoch `--rollout 1`, like ospFR) and plays each twice on its held-out
 levels; `fold_compare.py` compares A and B over all 64 levels (fold 0: ospF / ospFR, 4 runs each).
+Each fold is capped at 355 random files (~13M transitions, 8.6 GB on the GPU, like fold 0); uncapped fold 1 would be
+18.6M / 12.1 GB and not fit next to the plays. `obj_misc_t`: 188 extra recordings of fold 0's levels.
+
+| fold | A (ospF recipe) | B (A + 1 epoch rollout) |
+|---|---|---|
+| 0 (4 runs each) | 0.378 | 0.375 |
+| 1 | **0.590** | 0.511 |
+| 2 | **0.328** | 0.300 |
+
+After 48 held-out levels: A 0.432, B 0.396, **B - A = -0.036 (se 0.017)**, B better on 9 levels, worse on 21. The folds
+differ a lot in difficulty (fold 1 0.59, fold 2 0.33), so fold 0's 16 levels alone said little; rollout fine-tuning,
+better on every offline metric, plays worse.
 
 ### Summary of 2026-12-10/11
 
