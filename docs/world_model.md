@@ -788,6 +788,11 @@ the planner values an exit at only 5 tiles x P. Goal / exit bonus 25 instead of 
 0.383 (normal 0.378), goals 4 / 4, 2 rooms per run (normally ~0.5); L54 0.39 / 1.00 / 0.74 / 0.82 (normally 0.37 on
 average): the pipe is taken. Data for confidence: `--updown-plans` (two of the 8 branch plans hold up / down for 1-6
 decisions first; `collect_updown.sh` -> runs/smw/obj_updown), then `chain_updown.sh` (ospFRu).
+ospFRu (ospFR + 1 epoch `--rollout 1` on `runs/smw/obj_umix`: 232 up/down recordings + 144 obj_misc files; control
+ospFR2 = the same on obj_misc): probe Brier@30 0.191 (ospFR2 0.193), picked plan dies 36.2% (37.6%). `exit_check.py`:
+pipe / door exits still P 0.21 (ospFR2 0.25; only 55 such held-out plans), all exits AUC 0.833 (0.809). Play (normal
+bonus 5): 0.375 / 0.369 = **0.372** (ospFR2 0.355, ospFR 0.384), goals 2 / 4, **3 / 6 rooms** per run (ospFR ~0-1),
+L54 0.40 / 0.82 / 1.00 / 1.00 (ospFR 0.51 on average): the model takes pipes and doors more often.
 
 ### Summary of 2026-12-10/11
 
