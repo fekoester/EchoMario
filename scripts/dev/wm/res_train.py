@@ -8,8 +8,11 @@ One pass, file chunk by file chunk (small host memory next to other jobs): every
 real next decision) gives the features phi (reservoir state, input, 1) and the targets in the readout's layout
 (status one-hot, Mario's move and next state, per sprite slot present / type / status one-hot, own move, speeds,
 facing; per small slot present / type one-hot / move; empty slots: 0); phi'phi, phi'Y, sums and squares are summed in
-float64 on the GPU, for the training and the validation files. Then the features are standardised, the Gram matrix
-eigendecomposed once, and per output group the ridge penalty with the lowest validation error is taken from a grid.
+float64 on the GPU, for the training and the validation files, and saved (<tag>_sums.pt: --solve-only re-solves
+without the pass). Then the centred Gram matrix (raw feature scale: the features are codes in -1..1 and 0/1 flags) is
+eigendecomposed once in float64, and per output group the ridge penalty with the lowest validation error is taken
+from a grid. (First run: standardised features gave rare features (a tile or object type in a few frames) huge raw
+weights; validation predictions exploded and the selection then over-regularised Mario's move to R^2 0.03.)
 
     env -u HSA_OVERRIDE_GFX_VERSION PYTHONPATH=scripts:scripts/dev/wm ~/venvs/rocm/bin/python \\
         scripts/dev/wm/res_train.py --tag resF
@@ -51,7 +54,11 @@ def targets(t: dict, nxt: dict, cur: dict, dev) -> torch.Tensor:
     sp[..., 0] = pres
     sp[..., 1:257] = F.one_hot(ns[..., 1].clamp(0, 255), 256).float() * pres[..., None]
     sp[..., 257:273] = F.one_hot(ns[..., 2].clamp(0, 15), 16).float() * pres[..., None]
-    sp[..., 273:275] = ((ns[..., 3:5] - cs[..., 3:5]).float() / 16 + mm[:, None]) * pres[..., None]
+    own = (ns[..., 3:5] - cs[..., 3:5]).float() / 16 + mm[:, None]
+    keep_v = cs[..., 5:7].float() / 32  # "keeps its speed" (1/16 px per frame, 8 frames, tiles)
+    # a slot reused by a new sprite elsewhere (2.6% of the moves, 98% of their variance): target = keeps its speed
+    jump = ((own - keep_v).abs() > 3).any(-1, keepdim=True) | (cs[..., :1] == 0)
+    sp[..., 273:275] = torch.where(jump, keep_v, own) * pres[..., None]
     sp[..., 275:277] = ns[..., 5:7].float() / torch.tensor([48.0, 64.0], device=dev) * pres[..., None]
     sp[..., 277] = (ns[..., 7] & 1).float() * pres
     y[:, 5 + MARIO_DIM:5 + MARIO_DIM + 278 * N_SPR] = sp.flatten(1)
@@ -62,7 +69,9 @@ def targets(t: dict, nxt: dict, cur: dict, dev) -> torch.Tensor:
         z = torch.zeros(b, nx.shape[1], 35, device=dev)
         z[..., 0] = pr
         z[..., 1:33] = F.one_hot(nx[..., 0].clamp(0, 31), 32).float() * pr[..., None]
-        z[..., 33:35] = (nx[..., 1:3] - cx[..., 1:3]).float() / 16 * pr[..., None]
+        mv = (nx[..., 1:3] - cx[..., 1:3]).float() / 16
+        jump = (mv.abs() > 3).any(-1, keepdim=True) | (cx[..., :1] == 0)  # reused slot / new object: no move target
+        z[..., 33:35] = torch.where(jump, torch.zeros_like(mv), mv) * pr[..., None]
         sm.append(z)
     y[:, 5 + MARIO_DIM + 278 * N_SPR:] = torch.cat(sm, 1).flatten(1)
     return y
@@ -121,6 +130,7 @@ def main() -> None:
     p.add_argument('--chunk', type=int, default=20, help='files loaded at a time (host memory)')
     p.add_argument('--batch', type=int, default=4096)
     p.add_argument('--dev', default='cuda')
+    p.add_argument('--solve-only', action='store_true', help='re-solve from the saved sums (<tag>_sums.pt)')
     a = p.parse_args()
     dev = a.dev
     t0 = time.time()
@@ -145,9 +155,16 @@ def main() -> None:
     print(f'reservoir {a.n} units, input {model.r_win.shape[0]}, features {model.phi_dim}, outputs {RES_OUT}; '
           f'gain {kw["res_gain"]} (drive std was {sd:.3f}); {len(sets["train"])} training / {len(sets["val"])} '
           f'validation files', flush=True)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    sums = out / f'{a.tag}_sums.pt'
     acc = {k: Acc(model.phi_dim, RES_OUT, dev) for k in sets}
+    if a.solve_only:
+        saved = torch.load(sums, map_location=dev)
+        for k in acc:
+            acc[k].__dict__.update(saved[k])
     with torch.no_grad():
-        for k, fl in sets.items():
+        for k, fl in ({} if a.solve_only else sets).items():
             for c in range(0, len(fl), a.chunk):
                 g = load(fl[c:c + a.chunk], 'cpu', 8, False, True, False, False, False, 0, False)
                 for s, t, y in batches(g, a.batch, dev):
@@ -156,25 +173,22 @@ def main() -> None:
                 el = time.time() - t0
                 print(f'{k}: files {min(len(fl), c + a.chunk)}/{len(fl)}, {acc[k].n} transitions | {el / 60:.1f} min',
                       flush=True)
-    # standardise (the constant column, last, stays out), eigendecompose once, choose the penalty per output group
+    if not a.solve_only:
+        torch.save({k: {f: getattr(v, f) for f in ('G', 'B', 'sp', 'sy', 'syy', 'n')} for k, v in acc.items()}, sums)
+    # centre (the constant column, last, stays out: the bias), eigendecompose once, choose the penalty per output group
     A, V = acc['train'], acc['val']
     n = A.n
     mu, my = A.sp / n, A.sy / n
-    Gc = A.G / n - torch.outer(mu, mu)
-    sd = Gc.diagonal().clamp(min=1e-10).sqrt()
-    sd[-1] = 1.0
     keep = torch.arange(model.phi_dim - 1, device=dev)
-    Gs = (Gc / torch.outer(sd, sd))[keep][:, keep]
-    Bs = ((A.B / n - torch.outer(mu, my)) / sd[:, None])[keep]
-    ev, U = torch.linalg.eigh(Gs.float())
-    ev, U = ev.double(), U.double()
-    UB = U.T @ Bs
-    Gv, Bv, mv = V.G / V.n, V.B / V.n, V.sp / V.n
+    Gc = (A.G / n - torch.outer(mu, mu))[keep][:, keep]
+    Bc = (A.B / n - torch.outer(mu, my))[keep]
+    ev, U = torch.linalg.eigh(Gc)
+    UB = U.T @ Bc
+    Gv, Bv = V.G / V.n, V.B / V.n
 
     def solve(lam):
-        Ws = U @ (UB / (ev + lam)[:, None])  # standardised coordinates
         W = torch.zeros(model.phi_dim, RES_OUT, dtype=torch.float64, device=dev)
-        W[keep] = Ws / sd[keep][:, None]
+        W[keep] = U @ (UB / (ev + lam).clamp(min=1e-12)[:, None])
         W[-1] = my - mu[keep] @ W[keep]
         return W
 
@@ -182,7 +196,7 @@ def main() -> None:
         GW = Gv @ W
         return (V.syy / V.n - 2 * (Bv * W).sum(0) + (W * GW).sum(0)).clamp(min=0)
 
-    lams = [1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 1e2, 1e3, 1e4, 1e5]
+    lams = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0]
     errs = {}
     for lam in lams:
         errs[lam] = val_mse(solve(lam))
@@ -197,8 +211,6 @@ def main() -> None:
         report[name] = {'lambda': best, 'val_r2': round(1 - float(errs[best][ci].sum() / var0[ci].sum()), 4)}
         print(f'  {name:14s} lambda {best:g}  validation R^2 {report[name]["val_r2"]:.4f}', flush=True)
     model.readout.data = W.float()
-    out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
     np.savez(out / f'{a.tag}.npz', kw=json.dumps(kw), **{'w:readout': W.float().cpu().numpy()})
     (out / f'{a.tag}_ridge.json').write_text(json.dumps({'kw': kw, 'train_transitions': A.n, 'val_transitions': V.n,
                                                          'groups': report, 'minutes': round((time.time() - t0) / 60, 1)},
