@@ -303,7 +303,7 @@ def _runs(fold: int, part: str, base: Path) -> list:
     runs = []
     for f in sorted(glob.glob(str(base / 'data' / 'iter0_*.npz'))):
         z = np.load(f)
-        if (fold_of[str(z['level'])] == fold) == (part == 'test'):
+        if part == 'all' or (fold_of[str(z['level'])] == fold) == (part == 'test'):
             runs.append((f, len(z['actions'])))
     return runs
 
@@ -316,6 +316,11 @@ def main() -> None:
     p.add_argument('--workers', type=int, default=15)
     p.add_argument('--hours', type=float, default=9.0)
     p.add_argument('--decisions', type=int, default=80, help='decisions per self-play segment')
+    p.add_argument('--train-part', default='train', help="self-play levels: train (the fold's training levels) or "
+                   "all (2026-12-13: the teacher may learn every level; only the student must not)")
+    p.add_argument('--eval-part', default='test', help='eval segments on: test (held-out levels) or all')
+    p.add_argument('--eval-every', type=float, default=0.0, help='minutes between version evals (newest version; '
+                   '0 = every version)')
     p.add_argument('--eval-segments', type=int, default=32)
     p.add_argument('--eval-decisions', type=int, default=60)
     p.add_argument('--mutations', type=int, default=6)
@@ -342,7 +347,16 @@ def main() -> None:
         return
     root.mkdir(parents=True, exist_ok=True)
     (root / 'policy').mkdir(exist_ok=True)
-    eval_specs = segment_specs(a.fold, 'test', a.eval_segments, 12345, base)
+    eval_specs = segment_specs(a.fold, a.eval_part, a.eval_segments, 12345, base)
+    if a.eval_part == 'all':  # one segment per level: a random run of the level, t uniform
+        by_level = {}
+        for f, n in _runs(a.fold, 'all', base):
+            by_level.setdefault(str(np.load(f)['level']), []).append((f, n))
+        rng_e = np.random.default_rng(12345)
+        eval_specs = []
+        for lv in sorted(by_level):
+            f, n = by_level[lv][rng_e.integers(len(by_level[lv]))]
+            eval_specs.append({'run': f, 't': int(rng_e.integers(0, max(1, n - 40)))})
     end = time.time() + 3600 * a.hours
     log = open(root / 'selfplay.log', 'a')
 
@@ -361,18 +375,25 @@ def main() -> None:
     n_train = len(list((root / 'train').glob('*.npz'))) if (root / 'train').exists() else 0
     evaluated = {int(d.name[1:]) for d in (root / 'eval').glob('v*')} if (root / 'eval').exists() else set()
     say(f'self-play start: {a.workers} workers, segments of {a.decisions} decisions, {n_train} training segments so '
-        f'far, network versions {versions() or "none (v0 = oracle2 search)"}; eval: {len(eval_specs)} held-out '
+        f'far, network versions {versions() or "none (v0 = oracle2 search)"}; eval: {len(eval_specs)} {"held-out" if a.eval_part == "test" else "all-level"} '
         f'segments of {a.eval_decisions} decisions per version')
     pending_eval: list[dict] = []
     seg_id = n_train
     stats = {'dec': 0, 't0': time.time()}
 
+    last_eval = [0.0]
+
     def next_job():
         nonlocal seg_id
         vs = [0] + versions()
-        for v in vs:  # every version is evaluated once (newest first matters less than not skipping any)
+        todo = [v for v in vs if v not in evaluated]
+        if a.eval_every > 0:  # only the newest version, at most every --eval-every minutes (v0 always)
+            todo = [v for v in todo if v == 0] + ([vs[-1]] if vs[-1] not in evaluated and vs[-1] != 0
+                                                  and time.time() - last_eval[0] > 60 * a.eval_every else [])
+        for v in todo:
             if v not in evaluated:
                 evaluated.add(v)
+                last_eval[0] = time.time()
                 for i, s in enumerate(eval_specs):
                     pending_eval.append({**s, 'seed': 100000 + i, 'decisions': a.eval_decisions,
                                          'policy': policy_path(v), 'version': v, 'kind': 'eval', 'id': i,
@@ -380,7 +401,7 @@ def main() -> None:
         if pending_eval:
             return pending_eval.pop(0)
         v = vs[-1]
-        s = segment_specs(a.fold, 'train', 1, 7 * seg_id + 1, base)[0]
+        s = segment_specs(a.fold, a.train_part, 1, 7 * seg_id + 1, base)[0]
         seg_id += 1
         return {**s, 'seed': seg_id, 'decisions': a.decisions, 'policy': policy_path(v), 'version': v,
                 'kind': 'train', 'id': seg_id, 'out': str(root / 'train' / f'{seg_id:06d}_v{v}.npz'), **common}

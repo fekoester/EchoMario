@@ -6,15 +6,20 @@ pick up at their next segment.
 
 Target per decision (the search result): for each first button b the best real value v_b among the candidates
 starting with b (every button has one: the held-button plans), soft target p_b ~ exp((v_b - max v) / tau).
-Validation: the held-out eval segments (never trained on): cross-entropy and how often the network's top button is
-the button the search chose.
+Each version is trained from scratch (continuing from the previous version overfitted: training-level CE fell
+2.17 -> 1.41 over v1-v3 while held-out CE rose 2.67 -> 3.63) with early stopping on a validation split of the
+training levels (every 6th training level by name hash; its self-play is never trained on). Reported, never used for
+any choice: the held-out levels' eval segments (cross-entropy and how often the network's top button is the button
+the search chose).
 
     env -u HSA_OVERRIDE_GFX_VERSION PYTHONPATH=scripts/dev/wm ~/venvs/rocm/bin/python scripts/dev/wm/az_train.py
 """
 from __future__ import annotations
 
 import argparse
+import copy
 import json
+import zlib
 import time
 from pathlib import Path
 
@@ -36,7 +41,7 @@ def load_file(path: Path, tau: float):
     tgt /= tgt.sum(1, keepdims=True)
     chosen_btn = first[off[:-1] + z['chosen'].astype(np.int64)]
     f = feats({k: z[k] for k in OBS_KEYS}, z['prev'], z['stalled'], z['since'])
-    return f, torch.as_tensor(tgt), torch.as_tensor(chosen_btn)
+    return f, torch.as_tensor(tgt), torch.as_tensor(chosen_btn), json.loads(str(z['meta']))['level']
 
 
 def cat(parts):
@@ -61,6 +66,10 @@ def evaluate(net, data, dev, bs=4096):
     return ce / max(1, n), agree / max(1, n)
 
 
+def is_val_level(level: str) -> bool:
+    return zlib.crc32(level.encode()) % 6 == 0
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument('--root', default='runs/smw/az')
@@ -69,11 +78,16 @@ def main() -> None:
     p.add_argument('--new-frac', type=float, default=0.3, help='next version after this many new segments (fraction '
                    'of all, at least --min-new)')
     p.add_argument('--min-new', type=int, default=45)
-    p.add_argument('--steps', type=int, default=3000, help='gradient steps per version (capped at --max-epochs)')
-    p.add_argument('--max-epochs', type=float, default=20.0)
+    p.add_argument('--max-steps', type=int, default=4000)
+    p.add_argument('--eval-every', type=int, default=25)
+    p.add_argument('--patience', type=int, default=8, help='evaluations without a better validation CE')
     p.add_argument('--batch', type=int, default=512)
     p.add_argument('--lr', type=float, default=1e-3)
+    p.add_argument('--wd', type=float, default=1e-2)
     p.add_argument('--hours', type=float, default=9.5)
+    p.add_argument('--split', default='level', help='validation split: level (every 6th training level: does it '
+                   'transfer to new levels) or segment (every 6th segment: does it know the level from another spot; '
+                   'for a teacher that may memorize its levels)')
     a = p.parse_args()
     root = Path(a.root)
     (root / 'policy').mkdir(parents=True, exist_ok=True)
@@ -88,14 +102,11 @@ def main() -> None:
 
     versions = sorted(int(f.stem[1:]) for f in (root / 'policy').glob('v*.pt'))
     v = versions[-1] if versions else 0
-    net = PolicyNet().to(dev)
-    if v:
-        net.load_state_dict(torch.load(root / 'policy' / f'v{v}.pt', map_location=dev))
-    opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)
-    loaded, parts, vparts, vloaded = set(), [], [], set()
+    loaded, parts, vloaded, tparts, pnames = set(), [], set(), [], []
     n_at_last = None
     end = time.time() + 3600 * a.hours
-    say(f'trainer start on {dev}: version {v}')
+    say(f'trainer start on {dev}: version {v}; from scratch per version, early stopping on the validation '
+        f'{"levels" if a.split == "level" else "segments"}')
     hist_path = root / 'train_history.json'
     hist = json.loads(hist_path.read_text()) if hist_path.exists() else []
     while time.time() < end and not (root / 'STOP').exists():
@@ -111,44 +122,61 @@ def main() -> None:
         for f in files:
             if f.name not in loaded:
                 parts.append(load_file(f, a.tau))
+                pnames.append(f.name)
                 loaded.add(f.name)
         for f in sorted((root / 'eval').glob('v*/*.npz')) if (root / 'eval').exists() else []:
             if str(f) not in vloaded and not f.name.endswith('.tmp.npz'):
-                vparts.append(load_file(f, a.tau))
+                tparts.append(load_file(f, a.tau))
                 vloaded.add(str(f))
-        tr = cat(parts)
+        isval = [is_val_level(q[3]) if a.split == 'level' else zlib.crc32(name.encode()) % 6 == 0
+                 for q, name in zip(parts, pnames)]
+        trp = [q for q, iv in zip(parts, isval) if not iv]
+        vap = [q for q, iv in zip(parts, isval) if iv]
+        tr, va = cat(trp), cat(vap)
         n = len(tr[1])
         g = to(tr[0], dev)
-        tgt, ch = tr[1].to(dev), tr[2].to(dev)
-        steps = int(min(a.steps, a.max_epochs * n / a.batch))
-        net.train()
-        tot = 0.0
-        for s in range(steps):
-            idx = torch.randint(0, n, (a.batch,), device=dev)
-            lg = net({k: x[idx] for k, x in g.items()})
-            loss = -(tgt[idx] * F.log_softmax(lg, -1)).sum(-1).mean()
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
-            opt.step()
-            tot += float(loss) if s >= steps - 200 else 0.0
+        tgt = tr[1].to(dev)
+        torch.manual_seed(v)
+        net = PolicyNet().to(dev)
+        opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=a.wd)
+        best, best_state, best_step, bad, step = float('inf'), None, 0, 0, 0
+        while step < a.max_steps and bad < a.patience:
+            net.train()
+            for _ in range(a.eval_every):
+                idx = torch.randint(0, n, (a.batch,), device=dev)
+                lg = net({k: x[idx] for k, x in g.items()})
+                loss = -(tgt[idx] * F.log_softmax(lg, -1)).sum(-1).mean()
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                opt.step()
+            step += a.eval_every
+            net.eval()
+            vce, _ = evaluate(net, va, dev)
+            if vce < best - 1e-4:
+                best, best_state, best_step, bad = vce, copy.deepcopy(net.state_dict()), step, 0
+            else:
+                bad += 1
+        net.load_state_dict(best_state)
         net.eval()
-        tr_ce, tr_agree = evaluate(net, (tr[0], tr[1].cpu(), tr[2]), dev)
-        va_ce, va_agree = evaluate(net, cat(vparts), dev) if vparts else (float('nan'), float('nan'))
+        tr_ce, tr_agree = evaluate(net, tr, dev)
+        va_ce, va_agree = evaluate(net, va, dev)
+        te_ce, te_agree = evaluate(net, cat(tparts), dev) if tparts else (float('nan'), float('nan'))
         v += 1
         tmp = root / 'policy' / f'v{v}.tmp'
         torch.save({k: t.detach().cpu() for k, t in net.state_dict().items()}, tmp)
         tmp.rename(root / 'policy' / f'v{v}.pt')
         n_at_last = len(files)
-        # entropy of the targets: how much the search's verdict says at all (log 19 = 2.94 for no preference)
         ent = float(-(tr[1] * torch.log(tr[1].clamp_min(1e-12))).sum(-1).mean())
-        hist.append({'version': v, 'segments': len(files), 'decisions': n, 'steps': steps, 'train_ce': tr_ce,
-                     'train_agree': tr_agree, 'val_ce': va_ce, 'val_agree': va_agree, 'val_decisions':
-                     sum(len(p[1]) for p in vparts), 'target_entropy': ent, 'seconds': round(time.time() - t0)})
+        hist.append({'version': v, 'segments': len(files), 'decisions': n, 'steps': best_step, 'train_ce': tr_ce,
+                     'train_agree': tr_agree, 'valsplit_ce': va_ce, 'valsplit_agree': va_agree,
+                     'valsplit_decisions': len(va[1]), 'val_ce': te_ce, 'val_agree': te_agree,
+                     'val_decisions': sum(len(q[1]) for q in tparts), 'target_entropy': ent,
+                     'seconds': round(time.time() - t0)})
         hist_path.write_text(json.dumps(hist, indent=1))
-        say(f'v{v}: {len(files)} segments, {n} decisions, {steps} steps | train CE {tr_ce:.3f} agree {tr_agree:.2f} | '
-            f'held-out CE {va_ce:.3f} agree {va_agree:.2f} ({hist[-1]["val_decisions"]} dec) | target entropy '
-            f'{ent:.2f} | {time.time() - t0:.0f} s')
-        del g, tgt, ch
+        say(f'v{v}: {len(files)} segments, {n} training decisions, best at step {best_step} | train CE {tr_ce:.3f} '
+            f'agree {tr_agree:.2f} | validation {a.split}s CE {va_ce:.3f} agree {va_agree:.2f} ({len(va[1])} dec) | '
+            f'held-out CE {te_ce:.3f} agree {te_agree:.2f} | {time.time() - t0:.0f} s')
+        del g, tgt
     say('TRAINER DONE')
 
 
