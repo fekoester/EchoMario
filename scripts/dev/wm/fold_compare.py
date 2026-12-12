@@ -17,6 +17,7 @@ import numpy as np
 
 M = Path('runs/smw/obj_f0/models')
 RUNS = {0: {'A': ('ospF', ['spF_w', 'spF_w2', 'spF_d1', 'spF_d2']), 'B': ('ospFR', ['spFR_d1', 'spFR_d2', 'spFR_d3', 'spFR_d4'])}}
+RUNS[0]['R'] = ('resF', ['pR_f0_1', 'pR_f0_2'])  # 2026-12-13: reservoir imaginator (res_train.py, res_play.sh)
 for k in (1, 2, 3):
     RUNS[k] = {'A': (f'ospF_f{k}', [f'pA_f{k}_1', f'pA_f{k}_2']), 'B': (f'ospFR_f{k}', [f'pB_f{k}_1', f'pB_f{k}_2'])}
 for k in (0, 1, 2, 3):

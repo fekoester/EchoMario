@@ -42,6 +42,12 @@ N_SLOT = N_SPR + N_EXT + N_CLU + N_BOUNCE  # 46 object slots
 DEDUP_MIN = 512  # planner: terrain deduplicated from this many plans per batch
 KERNEL_MIN = 256  # planner: Triton attention kernel from this many plans (below: compiled SDPA path, faster)
 SLOT_KIND = [0] * N_SPR + [1] * N_EXT + [2] * N_CLU + [3] * N_BOUNCE
+# reservoir (arch 'reservoir'): input size without the frame counter (Mario 24, button 10, previous button 11, 12 sprite
+# slots x 128, 34 small slots x 43, 22 x 28 tiles x 4) and the readout's outputs: status 3, Mario's move 2, Mario's next
+# state 24, per sprite slot 278 (present, type 256, status 16, own move 2, speeds 2, facing), per small slot 35
+RES_U_FIXED = MARIO_DIM + N_ACT + N_ACT + 1 + N_SPR * 128 + (N_EXT + N_CLU + N_BOUNCE) * 43 + ROWS * COLS * 4
+RES_OUT = 3 + 2 + MARIO_DIM + N_SPR * 278 + (N_EXT + N_CLU + N_BOUNCE) * 35
+RES_MARIO_BIN = [i for i in MARIO_FLAGS if i != 19]
 SNAP_SUB = True  # rollouts: Mario's position within his tile from his summed movement (consistent with the terrain
 #                   shift) instead of the model's own prediction of it
 
@@ -179,7 +185,9 @@ class ObjectWorldModel(nn.Module):
                  arch: str = 'slots', prev_act: bool = False, timer_vals: bool = False, frame_input: bool = False,
                  spr_misc: bool = False, level_flags: bool = False, own_motion: bool = False, type_drop: float = 0.0,
                  prop_embed: bool = False, tile_class: bool = False, tile_drop: float = 0.0,
-                 prop_add: bool = False, prop_drop: float = 0.0, cam_input: bool = False, hist: int = 0):
+                 prop_add: bool = False, prop_drop: float = 0.0, cam_input: bool = False, hist: int = 0,
+                 res_n: int = 4096, res_ticks: int = 3, res_leak: float = 0.5, res_rho: float = 0.9,
+                 res_density: float = 0.01, res_gain: float = 1.0, res_seed: int = 0):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
         B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
@@ -211,6 +219,9 @@ class ObjectWorldModel(nn.Module):
         self.tile_class, self.tile_drop = tile_class, tile_drop
         self.prop_add, self.prop_drop = prop_add, prop_drop
         self.cam_input, self.hist = cam_input, hist
+        if arch == 'reservoir':  # 2026-12-13: the transformer replaced by a fixed random reservoir + a ridge readout
+            self._init_reservoir(res_n, res_ticks, res_leak, res_rho, res_density, res_gain, res_seed)
+            return
         if hist:
             self.hist_spr, self.hist_mar = nn.Linear(hist * 7, d), nn.Linear(hist * 7, d)
         if cam_input:
@@ -444,9 +455,87 @@ class ObjectWorldModel(nn.Module):
         hslot = torch.cat([dec.reshape(b * N_SLOT, d), dec.new_zeros(1, d)]).index_copy(0, tgt, h)[:-1]
         return h[first] + h[first + 1], hslot.view(b, N_SLOT, d), overflow
 
+    # ------------------------------------------------------------------ reservoir (arch 'reservoir', 2026-12-13)
+    def _init_reservoir(self, n, ticks, leak, rho, density, gain, seed):
+        """Everything random and fixed, made from the seed (not saved: only the readout is a parameter): an embedding
+        of every tile id (4) and sprite type (16; extended / cluster / bounce types 8), the input weights (scaled by
+        gain / sqrt(input size)), a bias and a sparse recurrent matrix with spectral radius ~rho (circular law: entries
+        N(0, 1) at this density have radius sqrt(n * density)). The state settles for `ticks` leaky updates on the
+        decision's input (the model is Markov, like the transformer: one decision from the current objects)."""
+        g = torch.Generator().manual_seed(seed)
+        self.res_ticks, self.res_leak = ticks, leak
+        self.register_buffer('r_tile', torch.randn(N_TILE, 4, generator=g), persistent=False)
+        self.register_buffer('r_stype', torch.randn(256, 16, generator=g), persistent=False)
+        self.register_buffer('r_smtype', torch.randn(3, 32, 8, generator=g), persistent=False)
+        u_dim = RES_U_FIXED + 8 * self.frame_input
+        self.register_buffer('r_win', torch.randn(u_dim, n, generator=g) * (gain / math.sqrt(u_dim)), persistent=False)
+        self.register_buffer('r_b', torch.randn(n, generator=g) * 0.2, persistent=False)
+        w = torch.randn(n, n, generator=g) * (torch.rand(n, n, generator=g) < density)
+        self.register_buffer('r_w', w * (rho / math.sqrt(n * density)), persistent=False)
+        self.phi_dim = n + u_dim + 1
+        self.readout = nn.Parameter(torch.zeros(self.phi_dim, RES_OUT))
+
+    def res_input(self, s: dict, act: torch.Tensor) -> torch.Tensor:
+        """The decision's input vector (B, u_dim): Mario, button, previous button, frame counter bits, every sprite
+        slot (present, position (fourier), speeds, facing, property bytes, blocked bits, timers, state, status, type
+        embedding; zero when empty), the extended / cluster / bounce slots, every terrain cell's tile embedding."""
+        sp = s['spr']
+        pres = (sp[..., 0] > 0).float()[..., None]
+        spr = torch.cat([pres, fourier(sp[..., 3:5].float() / 16), sp[..., 5:6].float() / 48, sp[..., 6:7].float() / 64,
+                         (sp[..., 7:8] & 1).float(), bits(sp[..., 8:14]).flatten(-2), bits(sp[..., 14]),
+                         (sp[..., 16:19] > 0).float(), (sp[..., 15:16] > 0).float(),
+                         F.one_hot(sp[..., 2].clamp(0, 15), 16).float(),
+                         self.r_stype[sp[..., 1].clamp(0, 255)].float()], -1) * pres
+        small = []
+        for j, key in enumerate(('ext', 'clu', 'bnc')):
+            x = s[key]
+            pr = (x[..., 0] > 0).float()[..., None]
+            spd = x[..., 3:5].float() / 48 if x.shape[-1] >= 5 else torch.zeros_like(x[..., 1:3].float())
+            small.append(torch.cat([pr, fourier(x[..., 1:3].float() / 16), spd,
+                                    self.r_smtype[j][x[..., 0].clamp(0, 31)].float()], -1) * pr)
+        prev = s['prev'] if 'prev' in s else torch.full_like(act, N_ACT)
+        parts = [s['mario'].float(), F.one_hot(act.long(), N_ACT).float(), F.one_hot(prev.long().clamp(0, N_ACT),
+                                                                                    N_ACT + 1).float()]
+        if self.frame_input:
+            parts.append(bits(s['frame']) if 'frame' in s else torch.zeros(len(act), 8, device=act.device))
+        parts += [spr.flatten(1), torch.cat(small, 1).flatten(1),
+                  self.r_tile[s['tiles'].clamp(0, N_TILE - 1)].float().flatten(1)]
+        return torch.cat(parts, 1)
+
+    def res_features(self, s: dict, act: torch.Tensor) -> torch.Tensor:
+        """-> readout features (B, phi_dim): the reservoir state, the input itself and a constant 1."""
+        u = self.res_input(s, act).to(self.r_win.dtype)
+        drive = u @ self.r_win + self.r_b
+        x = torch.tanh(drive) * self.res_leak
+        for _ in range(self.res_ticks - 1):
+            x = (1 - self.res_leak) * x + self.res_leak * torch.tanh(x @ self.r_w + drive)
+        return torch.cat([x, u, torch.ones_like(x[:, :1])], 1)
+
+    def res_outputs(self, o: torch.Tensor, s: dict) -> dict:
+        """Readout (B, RES_OUT) -> the transformer's output dict. Ridge targets of classes and flags are 0/1, so a
+        flag's logit is (value - 0.5) (the planner and step_state threshold at 0) and the status logits are log of the
+        clamped, renormalised values."""
+        b = len(o)
+        p = o[:, 0:3].float().clamp(1e-3, 1.0)
+        mario = o[:, 5:29].clone()
+        fl = torch.tensor(RES_MARIO_BIN, device=o.device)
+        mario[:, fl] = mario[:, fl] - 0.5
+        sp = o[:, 29:29 + N_SPR * 278].view(b, N_SPR, 278)
+        own = sp[..., 273:275]
+        out = {'status': (p / p.sum(-1, keepdim=True)).log().to(o.dtype), 'mmove': o[:, 3:5], 'mario': mario,
+               'spr_present': sp[..., 0] - 0.5, 'spr_type': sp[..., 1:257], 'spr_status': sp[..., 257:273],
+               'spr_own': own, 'spr_dpos': own - o[:, None, 3:5], 'spr_vel': sp[..., 275:277],
+               'spr_facing': sp[..., 277] - 0.5}
+        sm = o[:, 29 + N_SPR * 278:].view(b, N_EXT + N_CLU + N_BOUNCE, 35).clone()
+        sm[..., 0] = sm[..., 0] - 0.5
+        out['small'] = sm
+        return out
+
     def forward(self, s: dict, act: torch.Tensor, lay: dict | None = None) -> dict:
         """-> per-slot predictions (see the module docstring); sparse with a given layout (fixed budgets) also
         'overflow'."""
+        if self.arch == 'reservoir':
+            return self.res_outputs(self.res_features(s, act) @ self.readout, s)
         overflow = None
         if self.arch == 'sparse':
             hm, hslot, overflow = self.hidden_sparse(s, act, lay)
