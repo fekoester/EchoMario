@@ -892,6 +892,25 @@ same 48 levels can teach. A clearly better agent has to learn the new objects: f
 `--prop-add`, no play gain), or from experience in the held-out level itself (online adaptation during play: the
 episodes and deaths there are training data for the next attempt).
 
+**Online adaptation: design (2026-12-12).** The agent may play each held-out level several times and learn from its
+own attempts there, as a human does with a level they haven't seen. Earlier on-policy fine-tuning (owm1_P, 12-08)
+recorded play on *training* levels and did not help; here the recordings come from the held-out levels, so they contain
+the new objects and the deaths they cause.
+
+1. *Gate: is having seen the levels worth anything?* (`chain_ceiling.sh`, running on folds 0-1.) L = the fold's A +
+   1 epoch at lr 1e-4 on A's data plus the teacher recordings of the 16 held-out levels; control T = the same
+   fine-tune without them (chain_ft.sh, plays exist). The teacher data covers the whole level including the routes
+   past every killer spot, so L - T is an upper bound for learning from one's own attempts. Go on only if L - T is
+   clearly positive (well above the ~0.02 se).
+2. *Own attempts* (to build if the gate passes): `smw_wm_play.py --record` on the held-out levels from their starts
+   (today it records only on training levels): the chosen plan + 7 sticky branches every 2nd decision, real
+   outcomes from the emulator. Round r: play the fold's 16 levels x 2 starts with recording, then fine-tune the
+   current model on A's data + all held-out recordings of rounds <= r (deaths over-sampled), then the next round
+   plays with the new model. 3 rounds per fold; ~40 min per round (play 15 min, short fine-tune ~25 min).
+3. *Measure:* play progress per round. The control is the same rounds with the same fine-tune but without the
+   held-out recordings (separates "learned the level" from "extra fine-tuning", which alone costs 0.056 (T)).
+   Also: at the saved death spots, does the model's P(dead) for the fatal plan rise after a round (death audit tools)?
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training

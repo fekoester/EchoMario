@@ -4,10 +4,10 @@
 cd "$(dirname "$0")/../../.." || exit 1
 M=runs/smw/obj_f0/models
 C=${CHAIN:-cd}; L=runs/smw/obj_f0/chain_$C.log
-if [ $C = ft ]; then CMP="--recipes T,U,B,A --ref T"; else CMP=""; fi
+case $C in ft) CMP="--recipes T,U,B,A --ref T";; ceiling) CMP="--recipes L,T,A --ref T";; *) CMP="";; esac
 while true; do
   out=$(
-    echo "chain_$C.sh  $(date '+%H:%M:%S')   (A = ospF recipe, B = +rollout, C = +hist 8, D = +up/down plans; fine-tune 1 epoch from A: T = same data, U = D's data)"
+    echo "chain_$C.sh  $(date '+%H:%M:%S')   (A = ospF recipe, B = +rollout, C = +hist 8, D = +up/down plans; fine-tune 1 epoch from A: T = same data, U = D's data, L = + held-out level recordings)"
     tail -4 $L
     T=$(grep -a "training" $L | tail -1 | awk '{print $4}')
     if [ -n "$T" ] && [ ! -f $M/$T.npz ]; then

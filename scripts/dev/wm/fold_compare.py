@@ -24,6 +24,7 @@ for k in (0, 1, 2, 3):
     RUNS[k]['D'] = (f'ospFu_f{k}', [f'pD_f{k}_1', f'pD_f{k}_2'])
     RUNS[k]['T'] = (f'ospFT_f{k}', [f'pT_f{k}_1', f'pT_f{k}_2'])  # fine-tune protocol (chain_ft.sh): control
     RUNS[k]['U'] = (f'ospFTu_f{k}', [f'pU_f{k}_1', f'pU_f{k}_2'])  # fine-tune protocol: D's data
+    RUNS[k]['L'] = (f'ospFL_f{k}', [f'pL_f{k}_1', f'pL_f{k}_2'])  # chain_ceiling.sh: T + the held-out recordings
 
 
 def main() -> None:
