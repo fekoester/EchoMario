@@ -9,7 +9,8 @@ played in a copy of the emulator), plus:
     door plans (stall mode): when a door tile (Map16 0x01F / 0x020) is within 12 columns, plans that move towards it
     for k decisions (walk, run, jump or running jump), stop 2 decisions and then hold up; also 'move k, then down'
     plans for pipes;
-  - value: (1 - dead) * ground - 20 * dead + 5 * goal, an exit (door / pipe) counts --exit-value tiles (+5) or, when
+  - value: (1 - dead) * ground - 20 * dead + 5 * goal, an exit (door / pipe) not taken before in the episode (no
+    reward for going back and forth through the same door, 2026-12-12) counts --exit-value tiles (+5) or, when
     Mario has made no progress for --stall-exit steps, --stall-exit-value tiles (+30): a door is taken when the way
     right is blocked (taking every exit at once sends Mario into bonus rooms and back; seen with the A* teacher);
   - stall mode (no new x for --stall-exit steps): surviving plans also get --stall-explore per tile they take Mario
@@ -55,11 +56,25 @@ def mario_xy(env: SMWEnv) -> np.ndarray:
     return np.array([int(w[0x94]) | int(w[0x95]) << 8, int(w[0x96]) | int(w[0x97]) << 8], np.float32)
 
 
+def door_key(env: SMWEnv) -> tuple:
+    """Which door / pipe Mario is at: the room (its layer-1 data pointer, RAM 0x65-0x67; 0x010B stays the same in
+    every room of vanilla SMW) and Mario's position (px)."""
+    w = env._wram()
+    return (int(w[0x65]) | int(w[0x66]) << 8 | int(w[0x67]) << 16, *(int(v) for v in mario_xy(env)))
+
+
+def door_used(key, used: list) -> bool:
+    """The same door as one already taken: same room, within 48 px (Mario enters a door a few px apart)."""
+    return key is not None and any(k[0] == key[0] and abs(k[1] - key[1]) <= 48 and abs(k[2] - key[2]) <= 48
+                                   for k in used)
+
+
 def rollout(env: SMWEnv, plan: np.ndarray, path: bool = False):
     """Plays a plan from here in the real game (state restored) -> status (0 alive, 1 dead, 2 goal / left the level,
-    3 exit through a door or pipe), ground (tiles); path=True also Mario's movement (px) and death per decision."""
+    3 exit through a door or pipe), ground (tiles), how far Mario got from here (tiles) and the exit's door_key (None
+    without exit); path=True instead also Mario's movement (px) and death per decision."""
     state, max0, xy0 = env.get_sim_state(), env.track.max_x, mario_xy(env)
-    status, mv, dead, far = 0, [], [], 0.0
+    status, mv, dead, far, key = 0, [], [], 0.0, None
     env.through_exits = False
     for k in range(PLAN):
         for _ in range(DECIDE):
@@ -69,7 +84,7 @@ def rollout(env: SMWEnv, plan: np.ndarray, path: bool = False):
             if info['died']:
                 status = 1
             elif info['exit']:
-                status = 3
+                status, key = 3, door_key(env)
             elif info['reached_goal'] or info['left_level']:
                 status = 2
             if status:
@@ -83,7 +98,7 @@ def rollout(env: SMWEnv, plan: np.ndarray, path: bool = False):
     env.set_sim_state(state)
     env.through_exits = True
     if not path:
-        return status, gain, far
+        return status, gain, far, key
     while len(mv) < PLAN:
         mv.append(mv[-1] if mv else np.zeros(2, np.float32))
         dead.append(0.0)
@@ -144,14 +159,17 @@ def candidates(env: SMWEnv, prev: np.ndarray, rng, job: dict, stalled: bool) -> 
     return cand
 
 
-def value(res, stalled: bool, job: dict, rng) -> np.ndarray:
-    """Ground x survival - 20 x death + 5 x goal + exit value; in stall mode (no new x for --stall-exit steps) exits are
+def value(res, stalled: bool, job: dict, rng, used: list = ()) -> np.ndarray:
+    """Ground x survival - 20 x death + 5 x goal + exit value (only for a door / pipe not taken before in this
+    episode: with a value for every pass the oracle went in and out of the same door, 41 and 47 times in DonutPlains3
+    - reward hacking; now going back through a door is worth nothing extra); in stall mode (no new x for --stall-exit steps) exits are
     worth more, surviving plans get --stall-explore x how far (tiles, |dx| + |dy|, capped 12) they take Mario from
     here (up a vine, back to a door, out of a pit) and noise (--stall-noise tiles) so that he tries different ways."""
     st = np.array([r[0] for r in res])
     g = np.array([r[1] for r in res], np.float32)
     ex = job['stall_exit_value'] if stalled else job['exit_value']
-    v = (st != 1) * g - 20.0 * (st == 1) + 5.0 * (st == 2) + ex * (st == 3)
+    new = np.array([r[0] == 3 and not door_used(r[3], used) for r in res])
+    v = (st != 1) * g - 20.0 * (st == 1) + 5.0 * (st == 2) + ex * new
     if stalled:
         far = np.minimum(np.array([r[2] for r in res], np.float32), 12.0)
         v = v + (st != 1) * (job['stall_explore'] * far + rng.normal(0, job['stall_noise'], len(v)))
@@ -179,12 +197,12 @@ def episode(job: dict) -> dict:
     rng = np.random.default_rng(job['seed'])
     env, info = start_env(job)
     prev = np.zeros(PLAN, np.uint8)
-    done, steps, decs, n_exit_taken = False, 0, [], 0
+    done, steps, decs, n_exit_taken, used = False, 0, [], 0, []
     while not done:
         stalled = env.track.since_progress >= job['stall_exit']
         cand = candidates(env, prev, rng, job, stalled)
         res = [rollout(env, c) for c in cand]
-        val = value(res, stalled, job, rng)
+        val = value(res, stalled, job, rng, used)
         b = int(np.argmax(val))
         if job.get('think'):
             order = np.argsort(-val, kind='stable')
@@ -198,15 +216,19 @@ def episode(job: dict) -> dict:
         n_exit_taken += int(res[b][0] == 3)
         prev = cand[b]
         for _ in range(DECIDE):
+            room = info.get('room', 0)
+            key = door_key(env)
             _obs, _r, te, tr, info = env.step(int(prev[0]))
             steps += 1
+            if info.get('room', 0) != room:  # went through a door / pipe: it is worth nothing extra from now on
+                used.append(key)
             if te or tr:
                 done = True
                 break
     env.close()
     out = {k: v for k, v in job.items() if k not in ('prefix', 'think')}
     out.update({'progress': float(info['progress']), 'goal': bool(info['reached_goal']), 'died': bool(info['died']),
-                'rooms': int(info['room']), 'steps': steps, 'decisions': len(decs) if decs else None,
+                'rooms': int(info['room']), 'doors_taken': len(used), 'steps': steps, 'decisions': len(decs) if decs else None,
                 'stagnated': bool(info.get('stagnated')), 'seconds': round(time.perf_counter() - t0, 1)})
     if job.get('think'):
         p = Path(job['think']) / f"{job['level']}_{job['noop']}_oracle2.pkl"
