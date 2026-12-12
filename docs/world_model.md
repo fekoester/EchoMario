@@ -985,6 +985,27 @@ no training level has it, so the model has no idea what it does.
 - Infrastructure: 2x faster rollout training, `progress_view.py`, checkpoint plays, play-state benchmark
   (`--save-snaps`, `snap_real.py`, `snap_model.py`), death audits, `stall_spot.py`, `type_drift.py`.
 
+### Reservoir imaginator (resF, 2026-12-13)
+
+ospF's pipeline with the transformer replaced by a fixed random reservoir (4096 units, density 0.01, spectral radius
+0.9, leak 0.5, 3 ticks on the decision's input; random tile / type embeddings) and a linear readout fitted by ridge
+regression in one pass over the same 13.1M transitions (`scripts/dev/wm/res_train.py`, `arch='reservoir'` in
+`smw_obj_model.py`; the planner loads it unchanged). Penalty per output group chosen by direct validation predictions;
+Mario's move target clamped to +-4 tiles (teleports; ospF uses smooth L1); small objects' moves = training mean
+(no penalty beat the mean). Validation R^2: Mario move 0.80, next Mario state 0.62, sprite present / type / status /
+facing 0.88-0.90, sprite own move 0.62, speed 0.64, status 0.18.
+
+| | Mario move err | sprite move err | dead@8 AUC (Brier) | Mario drift @8 / @30 | fold-0 play (2 runs) | died |
+|---|---|---|---|---|---|---|
+| resF (reservoir) | 7.9 px | 11.3 px | 0.745 (0.187) | 82 / 219 px | 0.112 | 98% |
+| ospF (transformer) | 1.6 px | 6.2 px | 0.885 (0.105) | 22 / 83 px | 0.378 (4 runs) | 67% |
+
+R - A = -0.266 (se 0.083), R better on 1 level, worse on 11. A linear readout of a random reservoir does not capture
+SMW's one-decision physics well enough to plan with (Mario's move error 5x the transformer's); the imagination
+drifts within a few decisions and the planner walks into deaths it does not foresee. Reproduce:
+`res_train.py --tag resF` (80 min, GPU, sums saved: `--solve-only` re-solves in 1 min), then
+`scripts/dev/wm/res_play.sh`.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
