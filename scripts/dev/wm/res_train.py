@@ -46,7 +46,9 @@ def targets(t: dict, nxt: dict, cur: dict, dev) -> torch.Tensor:
     y = torch.zeros(b, RES_OUT, device=dev)
     y[:, 0:3] = F.one_hot(t['st'].long(), 3).float()
     mm = t['mmove'].float()
-    y[:, 3:5] = mm
+    # Mario's move clamped to +-4 tiles: teleports / room changes in the recordings (training variance of the y move
+    # 300 vs 1 on validation) dominated the squared loss (ospF: smooth L1); validation max 3.7
+    y[:, 3:5] = mm.clamp(-4, 4)
     y[:, 5:5 + MARIO_DIM] = nxt['mario'].float()
     ns, cs = nxt['spr'].long(), cur['spr'].long()
     pres = (ns[..., 0] > 0).float()
@@ -130,6 +132,8 @@ def main() -> None:
     p.add_argument('--chunk', type=int, default=20, help='files loaded at a time (host memory)')
     p.add_argument('--batch', type=int, default=4096)
     p.add_argument('--dev', default='cuda')
+    p.add_argument('--direct-files', type=int, default=3, help='validation files predicted directly to choose the penalty')
+    p.add_argument('--direct-max', type=int, default=100000)
     p.add_argument('--solve-only', action='store_true', help='re-solve from the saved sums (<tag>_sums.pt)')
     a = p.parse_args()
     dev = a.dev
@@ -163,6 +167,7 @@ def main() -> None:
         saved = torch.load(sums, map_location=dev)
         for k in acc:
             acc[k].__dict__.update(saved[k])
+        del saved
     with torch.no_grad():
         for k, fl in ({} if a.solve_only else sets).items():
             for c in range(0, len(fl), a.chunk):
@@ -177,14 +182,15 @@ def main() -> None:
         torch.save({k: {f: getattr(v, f) for f in ('G', 'B', 'sp', 'sy', 'syy', 'n')} for k, v in acc.items()}, sums)
     # centre (the constant column, last, stays out: the bias), eigendecompose once, choose the penalty per output group
     A, V = acc['train'], acc['val']
-    n = A.n
+    n, n_val = A.n, V.n
     mu, my = A.sp / n, A.sy / n
     keep = torch.arange(model.phi_dim - 1, device=dev)
     Gc = (A.G / n - torch.outer(mu, mu))[keep][:, keep]
     Bc = (A.B / n - torch.outer(mu, my))[keep]
     ev, U = torch.linalg.eigh(Gc)
     UB = U.T @ Bc
-    Gv, Bv = V.G / V.n, V.B / V.n
+    del Gc, Bc, A, V, acc  # GPU memory for the direct validation below
+    torch.cuda.empty_cache()
 
     def solve(lam):
         W = torch.zeros(model.phi_dim, RES_OUT, dtype=torch.float64, device=dev)
@@ -192,28 +198,58 @@ def main() -> None:
         W[-1] = my - mu[keep] @ W[keep]
         return W
 
-    def val_mse(W):  # per output: E[(y - phi w)^2] on the validation files, from their sums
-        GW = Gv @ W
-        return (V.syy / V.n - 2 * (Bv * W).sum(0) + (W * GW).sum(0)).clamp(min=0)
+    # validation error by direct prediction (float32 features and readout, as the model runs) on the first validation
+    # files: the error from the summed statistics (syy - 2 B.W + W'GW) cancels catastrophically when W is large and,
+    # clamped at 0, reported R^2 1.0 for weights whose real predictions were off by 10^4 (first full fit, 12-13).
+    g = load(sets['val'][:a.direct_files], 'cpu', 8, False, True, False, False, False, 0, False)
+    PH = torch.empty(a.direct_max, model.phi_dim, device=dev)
+    Y = torch.empty(a.direct_max, RES_OUT, device=dev)
+    m = 0
+    with torch.no_grad():
+        for s, t, y in batches(g, a.batch, dev):
+            k = min(len(y), a.direct_max - m)
+            PH[m:m + k], Y[m:m + k] = model.res_features(s, t['act'].long())[:k], y[:k]
+            m += k
+            if m >= a.direct_max:
+                break
+    del g
+    PH, Y = PH[:m], Y[:m]
+    var0 = Y.double().var(0).clamp(min=1e-12)
+    base = (Y.double() - my).pow(2).mean(0).clamp(min=1e-12)  # error of predicting the training mean
 
-    lams = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0]
+    def direct(W, dt=torch.float32):
+        e = torch.zeros(RES_OUT, dtype=torch.float64, device=dev)
+        Wd = W.to(dt)
+        for i in range(0, len(PH), 8192):
+            e += ((PH[i:i + 8192].to(dt) @ Wd).double() - Y[i:i + 8192].double()).pow(2).sum(0)
+        return e / len(PH)
+
+    lams = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0]
     errs = {}
     for lam in lams:
-        errs[lam] = val_mse(solve(lam))
+        Wl = solve(lam)
+        errs[lam] = direct(Wl)
+        print(f'  lambda {lam:g}: max |W| {float(Wl.abs().max()):.3g}', flush=True)
     W = torch.zeros(model.phi_dim, RES_OUT, dtype=torch.float64, device=dev)
-    var0 = (V.syy / V.n - (V.sy / V.n) ** 2).clamp(min=1e-12)
     report = {}
     for name, cols in GROUPS.items():
         cols = list(range(*cols)) if isinstance(cols, tuple) else cols
         ci = torch.tensor(cols, device=dev)
         best = min(lams, key=lambda lm: float(errs[lm][ci].sum()))
         W[:, ci] = solve(best)[:, ci]
-        report[name] = {'lambda': best, 'val_r2': round(1 - float(errs[best][ci].sum() / var0[ci].sum()), 4)}
-        print(f'  {name:14s} lambda {best:g}  validation R^2 {report[name]["val_r2"]:.4f}', flush=True)
+        report[name] = {'lambda': best, 'val_r2': round(1 - float(errs[best][ci].sum() / var0[ci].sum()), 4),
+                        'skill_vs_mean': round(1 - float(errs[best][ci].sum() / base[ci].sum()), 4)}
+    e16 = direct(W, torch.float16)
+    for name, cols in GROUPS.items():
+        cols = list(range(*cols)) if isinstance(cols, tuple) else cols
+        ci = torch.tensor(cols, device=dev)
+        report[name]['val_r2_fp16'] = round(1 - float(e16[ci].sum() / var0[ci].sum()), 4)
+        print(f'  {name:14s} lambda {report[name]["lambda"]:g}  validation R^2 {report[name]["val_r2"]:.4f} '
+              f'(fp16 {report[name]["val_r2_fp16"]:.4f}), skill vs training mean {report[name]["skill_vs_mean"]:.4f}', flush=True)
     model.readout.data = W.float()
     np.savez(out / f'{a.tag}.npz', kw=json.dumps(kw), **{'w:readout': W.float().cpu().numpy()})
-    (out / f'{a.tag}_ridge.json').write_text(json.dumps({'kw': kw, 'train_transitions': A.n, 'val_transitions': V.n,
-                                                         'groups': report, 'minutes': round((time.time() - t0) / 60, 1)},
+    (out / f'{a.tag}_ridge.json').write_text(json.dumps({'kw': kw, 'train_transitions': n, 'val_transitions': n_val,
+                                                         'direct_val_transitions': len(PH), 'groups': report, 'minutes': round((time.time() - t0) / 60, 1)},
                                                         indent=1))
     print(f'saved {out / a.tag}.npz | {(time.time() - t0) / 60:.1f} min', flush=True)
 
