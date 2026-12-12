@@ -13,7 +13,12 @@ import numpy as np
 W = Path('runs/smw/wm_f0')
 
 
-def load(f):
+ALL = W / 'oracle2_all.json'  # chain_oracle2.sh: all folds in one run (rows carry 'fold')
+
+
+def load(f, fold=None):
+    if fold is not None and not f.exists() and ALL.exists():
+        return [x for x in json.loads(ALL.read_text()) if x['part'] == 'test' and x.get('fold') == fold]
     return [x for x in json.loads(f.read_text()) if x['part'] == 'test'] if f.exists() else []
 
 
@@ -26,7 +31,7 @@ print(f'{"fold":5s} {"oracle":8s} {"n":>3s} {"progress":>8s} {"goal":>5s} {"died
 for k in range(4):
     for name, f, store in (('old', W / ('oracle_p24.json' if k == 0 else f'oracle_p24_f{k}.json'), lv_old),
                            ('oracle2', W / f'oracle2_f{k}.json', lv_new)):
-        d = load(f)
+        d = load(f, k if name == 'oracle2' else None)
         if not d:
             continue
         for x in d:

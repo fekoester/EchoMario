@@ -226,6 +226,8 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument('--base', default='runs/smw/astar_v4_dev')
     p.add_argument('--fold', type=int, default=0)
+    p.add_argument('--folds', default='', help='several folds in one worker pool, e.g. 0,1,2,3 (fold order kept, so '
+                   'the first fold finishes first); the output is written after every episode and resumed from')
     p.add_argument('--workers', type=int, default=14)
     p.add_argument('--plans', type=int, default=40, help='shifted + mutations + 19 held buttons + sticky up to this')
     p.add_argument('--mutations', type=int, default=8)
@@ -263,24 +265,28 @@ def main() -> None:
         m = np.load(base / 'student' / 'meta.npz')
         fold_of = {str(lv): int(f) for lv, f in zip(m['levels'], m['fold'])}
         keep = set(a.levels.split(',')) if a.levels else None
-        for lv, f in sorted(fold_of.items()):
-            part = 'test' if f == a.fold else 'train'
-            if part in a.parts.split(',') and (keep is None or lv in keep):
-                for n in a.starts.split(','):
-                    jobs.append({'level': lv, 'noop': int(n), 'part': part, 'seed': len(jobs), **common})
-    print(f'{len(jobs)} episodes on {min(a.workers, len(jobs))} workers, {a.plans} plans + door plans, '
+        for fold in ([int(x) for x in a.folds.split(',')] if a.folds else [a.fold]):
+            for lv, f in sorted(fold_of.items()):
+                part = 'test' if f == fold else 'train'
+                if part in a.parts.split(',') and (keep is None or lv in keep):
+                    for n in a.starts.split(','):
+                        jobs.append({'level': lv, 'noop': int(n), 'part': part, 'fold': fold, 'seed': len(jobs),
+                                     **common})
+    out = Path(a.out or f'runs/smw/wm_f0/oracle2_f{a.fold}.json')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rows = json.loads(out.read_text()) if out.exists() else []
+    have = {(r['level'], r['noop'], r.get('fold')) for r in rows}
+    jobs = [j for j in jobs if (j['level'], j['noop'], j.get('fold')) not in have]
+    print(f'{len(rows)} episodes done before; {len(jobs)} episodes on {min(a.workers, len(jobs))} workers, {a.plans} plans + door plans, '
           f'{N_FULL} buttons (real game)', flush=True)
-    rows = []
     with mp.get_context('fork').Pool(min(a.workers, len(jobs)), initializer=init, initargs=(cfg,),
                                      maxtasksperchild=2) as pool:
         for r in pool.imap_unordered(episode, jobs):
             rows.append(r)
-            print(time.strftime('%H:%M:%S ') + f"{len(rows):3d}/{len(jobs)} {r['level']:18s} {r['noop']:3d} prog "
+            print(time.strftime('%H:%M:%S ') + f"{len(rows):3d} f{r.get('fold', '-')} {r['level']:18s} {r['noop']:3d} prog "
                   f"{r['progress']:.2f} goal {int(r['goal'])} died {int(r['died'])} rooms {r['rooms']}"
                   f"{' stagnated' if r['stagnated'] else ''} | {r['steps']} steps, {r['seconds']:.0f} s", flush=True)
-    out = Path(a.out or f'runs/smw/wm_f0/oracle2_f{a.fold}.json')
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(rows, indent=1))
+            out.write_text(json.dumps(rows, indent=1))
     print(f"oracle2: prog {np.mean([x['progress'] for x in rows]):.3f} goal {np.mean([x['goal'] for x in rows]):.3f} "
           f"died {np.mean([x['died'] for x in rows]):.3f} rooms {np.mean([x['rooms'] for x in rows]):.2f} "
           f"(n {len(rows)}) -> {out}", flush=True)
