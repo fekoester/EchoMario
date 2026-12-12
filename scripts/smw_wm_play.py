@@ -478,17 +478,16 @@ def main() -> None:
         n_jobs = '?'
     else:
         job_list = []
-        for tag in a.tag.split(','):  # several tags = repeat runs in one process (one compile, bigger GPU batches)
-            for lv, f in sorted(fold_of.items()):
-                part = 'test' if f == a.fold else 'train'
-                if part in a.parts.split(','):
-                    for n in (a.starts if part == 'test' else a.train_starts).split(','):
-                        job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps,
-                                         'objects': a.obj, 'wide': a.wide_terrain, 'audit': a.audit, 'tag': tag,
-                                         **({'deaths': str(Path(a.save_deaths) / f'{lv}_{n}_{tag}.pkl')}
-                                            if a.save_deaths else {}),
-                                         **({'snaps': str(Path(a.save_snaps) / f'{lv}_{n}_{tag}.pkl')}
-                                            if a.save_snaps else {})})
+        for lv, f in sorted(fold_of.items()):
+            part = 'test' if f == a.fold else 'train'
+            if part in a.parts.split(','):
+                for n in (a.starts if part == 'test' else a.train_starts).split(','):
+                    job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps,
+                                     'objects': a.obj, 'wide': a.wide_terrain, 'audit': a.audit,
+                                     **({'deaths': str(Path(a.save_deaths) / f'{lv}_{n}_{a.tag}.pkl')}
+                                        if a.save_deaths else {}),
+                                     **({'snaps': str(Path(a.save_snaps) / f'{lv}_{n}_{a.tag}.pkl')}
+                                        if a.save_snaps else {})})
         job_list.sort(key=lambda j: j['part'] != 'test')
         jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)
@@ -514,7 +513,7 @@ def main() -> None:
         c.send(j)
         if j is None:
             continue
-        state[i] = {**fresh(), 'tag': j.get('tag', a.tag)}
+        state[i] = fresh()
     conn_id = {id(c): i for i, c in enumerate(pipes)}
     rows, calib = [], []  # calib: (predicted P(dead), predicted gain, real dead, real gain) of chosen plans
     t0 = time.time()
@@ -532,7 +531,7 @@ def main() -> None:
                         state[i]['stok'].append(tk)
             elif kind == 'end':
                 r = msg[0]
-                rows.append({**r, 'policy': 'wm', 'tag': state[i]['tag'], 'trace': list(state[i]['trace']),
+                rows.append({**r, 'policy': 'wm', 'trace': list(state[i]['trace']),
                              **({'audit': state[i].get('audit', [])} if a.audit else {})})  # last 8 chosen (P(dead), gain)
                 branches += r.get('branches', 0)
                 cal = np.asarray(calib[-2000:]) if calib else np.zeros((1, 4))
@@ -547,7 +546,7 @@ def main() -> None:
                 if j is None:
                     del state[i]
                 else:
-                    state[i] = {**fresh(), 'tag': j.get('tag', a.tag)}
+                    state[i] = fresh()
             else:
                 frame, outcome, *extra = msg
                 state[i]['since'] = extra[0] if extra else 0
@@ -599,16 +598,13 @@ def main() -> None:
     for pr in procs:
         pr.wait()
     el = time.time() - t0
-    for tag in a.tag.split(','):
-        tr = [x for x in rows if x['tag'] == tag]
-        out = Path(a.record) / 'play.json' if a.record else Path(a.weights.split(',')[0]).with_suffix(f'.{tag}.play.json')
-        out.write_text(json.dumps(tr, indent=1))
-        for part in ('test', 'train'):
-            r = [x for x in tr if x['part'] == part]
-            if r and not a.record:
-                print(f"{part}: wm prog {np.mean([x['progress'] for x in r]):.3f} goal {np.mean([x['goal'] for x in r]):.3f}"
-                      f" died {np.mean([x['died'] for x in r]):.3f} (n {len(r)})" + (f' [{tag}]' if ',' in a.tag else ''),
-                      flush=True)
+    out = Path(a.record) / 'play.json' if a.record else Path(a.weights.split(',')[0]).with_suffix(f'.{a.tag}.play.json')
+    out.write_text(json.dumps(rows, indent=1))
+    for part in ('test', 'train'):
+        r = [x for x in rows if x['part'] == part]
+        if r and not a.record:
+            print(f"{part}: wm prog {np.mean([x['progress'] for x in r]):.3f} goal {np.mean([x['goal'] for x in r]):.3f}"
+                  f" died {np.mean([x['died'] for x in r]):.3f} (n {len(r)})", flush=True)
     if calib:
         cal = np.asarray(calib)
         print(f'chosen plans ({len(cal)}): predicted P(dead) {cal[:, 0].mean():.3f}, real {cal[:, 2].mean():.3f}; '
