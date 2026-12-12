@@ -862,6 +862,36 @@ The slowdowns seen in earlier timings (60-69 ms) came from other jobs on the mac
 74-80 ms per batch because the plays shared the GPU. A recipe on 4 folds costs ~4 x 56 min of training + 8 x 12 min
 of plays of GPU time; the remaining lever is the protocol (e.g. fine-tuning from the fold's A model), not the kernels.
 
+**Fine-tune protocol test (2026-12-12, `chain_ft.sh`, stopped after fold 1).** T = the fold's A model + 1 more epoch
+(lr 1e-4) on A's own data, U = the same on D's data. The extra epoch alone makes play worse: A - T **+0.056** (se
+0.023, 32 levels of folds 0-1, A better on 13, worse on 4), while the held-out Brier@30 barely moves (fold 1: 0.2557 ->
+0.2446 at half an epoch -> 0.2584). B - T +0.015 (se 0.022). U - T on fold 0 +0.032 (se 0.020, 16 levels), the
+opposite sign of D - A there (-0.040). A cheap fine-tune is no stand-in for a recipe trained from scratch, and nothing
+so far plays clearly better than A, so the chain was stopped.
+
+**What kills Mario on all 64 held-out levels** (2026-12-12, `scripts/dev/wm/death_causes.py`: the last saved decision
+of every death of recipe A's 2 plays per fold, put into the first matching class; "new" = the type / tile id occurs
+on fewer than 2 of the fold's 48 training levels or in < 2000 frames; the oracle gap of each level split equally over
+its deaths):
+
+| class | deaths | share of the gap to the oracle (0.305) | base rate in held-out frames |
+|---|---|---|---|
+| new sprite / extended / cluster object within 64 px | 89 (60%) | **49%** (0.149) | 24-30% |
+| new tile id in Mario's window | 19 (13%) | 11% | 14-32% |
+| auto-scroll (camera pins Mario left) | 4 (3%) | 0% | |
+| known sprite within 64 px | 20 (13%) | 18% | 9-13% |
+| pit / fall with nothing new around | 17 (11%) | 8% | |
+| levels without a death (stall, time-out: L59, DonutPlains4) | | 14% | |
+
+New objects are twice as frequent at the deaths as in ordinary held-out frames (60% vs 24-30%); new tiles are not
+enriched (LE8's 0x029 is the exception). The largest gaps: ChocolateIsland1 (0x6F, 1 training level), L1C (0x1F,
+none), Forest5 (0x4B none, 0x13/0x14/0x1E one level), LF1 (0xB3, 0xBC none), Bridges1 (0x63/0x65 one level),
+YoshiIsland4 (0x5D, 0xA4 none), L54 (0x3D one level). Known content (known sprites and pits) accounts for only ~26%
+of the gap. So the held-out play is limited by sprite types the model has never (or once) seen, which no recipe on the
+same 48 levels can teach. A clearly better agent has to learn the new objects: from their property bytes (tried as
+`--prop-add`, no play gain), or from experience in the held-out level itself (online adaptation during play: the
+episodes and deaths there are training data for the next attempt).
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
