@@ -5,7 +5,7 @@ Per fold: mean progress / goals / deaths of each recipe's runs; overall per reci
 both starts and all runs), the paired difference X - A over the levels both have with its standard error, and how
 many levels each wins.
 
-    python3 scripts/dev/wm/fold_compare.py [--recipes A,B,C,D]
+    python3 scripts/dev/wm/fold_compare.py [--recipes A,B,C,D] [--ref A]   (T, U: chain_ft.sh fine-tune protocol)
 """
 from __future__ import annotations
 
@@ -22,11 +22,15 @@ for k in (1, 2, 3):
 for k in (0, 1, 2, 3):
     RUNS[k]['C'] = (f'ospFh_f{k}', [f'pC_f{k}_1', f'pC_f{k}_2'])
     RUNS[k]['D'] = (f'ospFu_f{k}', [f'pD_f{k}_1', f'pD_f{k}_2'])
+    RUNS[k]['T'] = (f'ospFT_f{k}', [f'pT_f{k}_1', f'pT_f{k}_2'])  # fine-tune protocol (chain_ft.sh): control
+    RUNS[k]['U'] = (f'ospFTu_f{k}', [f'pU_f{k}_1', f'pU_f{k}_2'])  # fine-tune protocol: D's data
 
 
 def main() -> None:
     import sys
     rec = sys.argv[sys.argv.index('--recipes') + 1].split(',') if '--recipes' in sys.argv else ['A', 'B', 'C', 'D']
+    ref = sys.argv[sys.argv.index('--ref') + 1] if '--ref' in sys.argv else 'A'
+    rec = [ref] + [r for r in rec if r != ref]
     per_level = {r: defaultdict(list) for r in rec}
     print(f'{"fold":5s} {"recipe":6s} {"runs":>4s} {"progress":>9s} {"goals":>6s} {"died":>5s}')
     for k in RUNS:
@@ -53,13 +57,13 @@ def main() -> None:
                   f'{np.mean([x["goal"] for x in d]):6.1%} {np.mean([x["died"] for x in d]):5.0%}')
     print()
     for r in rec[1:]:
-        common = sorted(set(per_level['A']) & set(per_level[r]))
+        common = sorted(set(per_level[ref]) & set(per_level[r]))
         if len(common) < 2:
             continue
-        a = np.array([np.mean(per_level['A'][lv]) for lv in common])
+        a = np.array([np.mean(per_level[ref][lv]) for lv in common])
         b = np.array([np.mean(per_level[r][lv]) for lv in common])
         d = b - a
-        print(f'{r} vs A on {len(common)} levels: A {a.mean():.3f}, {r} {b.mean():.3f}, {r} - A {d.mean():+.3f} '
+        print(f'{r} vs {ref} on {len(common)} levels: {ref} {a.mean():.3f}, {r} {b.mean():.3f}, {r} - {ref} {d.mean():+.3f} '
               f'(se {d.std(ddof=1) / np.sqrt(len(d)):.3f}); {r} better on {int((d > 0.02).sum())}, worse on '
               f'{int((d < -0.02).sum())}, equal on {int((abs(d) <= 0.02).sum())}')
 
