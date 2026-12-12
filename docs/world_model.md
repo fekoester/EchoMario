@@ -845,6 +845,23 @@ Neither recipe plays better than A, and neither touches the gap to the oracle (0
 changes that improve the model offline all play slightly worse on 64 levels: the gap is not closed by more or
 different training data or inputs for the same model and planner. A stays the reference.
 
+**Speed and memory (2026-12-12, branch speed-data, merged).** Measured alone on the GPU (fold-1 recipe-A data,
+13.1M transitions, `scripts/dev/speed/bench_train.sh`, `--profile -N` = wall ms per batch without the profiler):
+training is GPU-kernel bound at ~44 ms per batch of 512 (attention backward 13%, GEMMs, the terrain conv's unfold
+backward; no single hotspot), plays at ~703 of 706 s on the GPU (`bench_play.sh`, ospF_f1 on fold 1: 12 min per run).
+
+| change | result |
+|---|---|
+| object frames stored as occupied slots only (`SparsePacked`, int32 indices; `--dense-frames` = old) | identical batches, GPU peak 9.9 -> 4.1 GB, same speed (44.5 vs 44.1 ms) |
+| batch prepared one step ahead (layout sizes read without a full sync) | ~1% (45.1 -> 44.5 ms) |
+| batch 1024 / 2048 | same time per transition (85 ms / 1024) |
+| `split_attention` instead of SDPA | 47.7 vs 46.3 ms: no gain |
+| two plays in one 16-worker process (`--tag a,b`) | 1649 s vs 2 x 721 s and lower scores: dropped |
+
+The slowdowns seen in earlier timings (60-69 ms) came from other jobs on the machine; in the chains, trainings ran at
+74-80 ms per batch because the plays shared the GPU. A recipe on 4 folds costs ~4 x 56 min of training + 8 x 12 min
+of plays of GPU time; the remaining lever is the protocol (e.g. fine-tuning from the fold's A model), not the kernels.
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
