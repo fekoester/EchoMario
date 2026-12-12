@@ -935,6 +935,37 @@ the new objects and the deaths they cause.
   6 tiles back, behind a gap that kills a plain walk left. All of this holds for the oracle too: its 0.733 is the
   ceiling of this action set and candidate scheme, not of the game.
 
+**The oracle, audited (2026-12-12; Felix: the oracle must be able to do everything that matters in SMW).** The old
+oracle (`oracle_mpc.py`, oracle_p24) on the 128 held-out episodes: goal in 30, died in 9, step limit in 2 and
+**stuck in 87** (300 steps without new x end an episode). What limited it, and what `scripts/dev/wm/oracle2.py` changes:
+
+| limit of the old oracle | oracle2 |
+|---|---|
+| 10 buttons: no UP+jump (water pits are a trap), no running left, no spin jump, no Y alone (grab / throw / fireball) | 19 (`FULL_ACTION_NAMES` in smw_env.py: + UP+B, RIGHT+UP+B, LEFT+UP+B, LEFT+run, LEFT+run+B, A, RIGHT+A, RIGHT+run+A, Y); exit detection: any button with UP |
+| up / down only as a plan's first button (3% of plans), mutations only the 8 movement buttons | mutations and sticky segments draw any button (rare ones at weight 0.15 vs 1) |
+| a door is reached only by chance | stall mode: door plans to every door tile within 12 columns (walk / run / jump / running jump for k decisions, stop, hold up) and 'move k, then down' plans for pipes |
+| an exit is worth +5, less than any run to the right | +5 normally, +30 in stall mode (taking every exit at once sends Mario into bonus rooms) |
+| when stuck it keeps trying the same | stall mode (120 steps without new x): +0.5 per tile a surviving plan takes Mario away, noise 2 tiles |
+| episode ends after 300 steps without new x | 900 steps; step limit 7200 (the level timer kills Mario first) |
+| 24 candidates | 40 (19 are the held buttons) + door plans |
+
+Capability tests from recorded situations (`--from-rec`): the L54 water pit - solved (leaps out with UP+B, goal in
+29 steps); ChocolateIsland2's end wall with the door behind a hole - only one kind of plan works there (running jump
+left for 5 decisions, then UP; found by brute force), the door plans now include it.
+
+Limits that remain (by design or not yet addressed): decisions every 8 frames (no faster taps); the horizon is 4 s,
+so manoeuvres longer than that are found only through stall mode; progress is room 0's x, so a vertical climb or a
+level that goes left only scores through the goal; P-switches, keys / keyholes, Yoshi and carrying an item across a
+room are possible with these buttons but nothing in the value asks for them.
+
+The world model's input, for the same question (`smw_objects.extract`): all 12 sprite slots (type, status, position,
+speed, 9 property bytes + 22 more with `--spr-misc`), 10 extended, 20 cluster and 4 bounce objects, the 22 x 28 tile
+window and the 32 x 72 map (layer 2 tiles merged when interactive), Mario's 24 state flags. Missing: shooters and
+generators (Bullet Bill cannons, fish generators: they spawn sprites the model cannot foresee), the camera / auto-
+scroll (only with `--cam-input`), rising water (layer 3 tides), the P-switch and on/off states, minor extended
+objects (cosmetic). The ghost-house hole (0x52) is in the input as a sprite (the floor tiles under it stay solid), but
+no training level has it, so the model has no idea what it does.
+
 
 ### Summary of 2026-12-10/11
 

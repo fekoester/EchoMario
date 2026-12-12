@@ -71,10 +71,23 @@ _ACTION_BUTTONS = (
     ('LEFT', 'B'),
     ('UP',),  # extra buttons (A* teacher only): doors, vines, nets
     ('DOWN',),  # pipes
+    # 2026-12-12, the oracle's full set (Felix: the oracle must be able to do everything that matters in SMW):
+    ('UP', 'B'),  # leave water: B at the surface only swims, UP + B leaps out (L54 goal room); climb + jump off vines
+    ('RIGHT', 'UP', 'B'),  # leap out of water onto a ledge to the right
+    ('LEFT', 'UP', 'B'),
+    ('LEFT', 'Y'),  # run left (back over a gap to a door, run-ups)
+    ('LEFT', 'Y', 'B'),
+    ('A',),  # spin jump: bounces off spiky enemies and enemies that hurt a normal jump, breaks blocks when big
+    ('RIGHT', 'A'),
+    ('RIGHT', 'Y', 'A'),
+    ('Y',),  # grab / throw a shell or block, fireballs, cape spin
 )
-# Teacher v3 and the reservoir student use the first 8; step() accepts all of ALL_ACTION_NAMES.
+# Teacher v3 and the reservoir student use the first 8; the A* teacher and the world model the first 10
+# (ALL_ACTION_NAMES); the oracle all of FULL_ACTION_NAMES. step() accepts any index into FULL_ACTION_NAMES.
 EXTRA_ACTION_NAMES = ('up', 'down')
 ALL_ACTION_NAMES = ACTION_NAMES + EXTRA_ACTION_NAMES
+FULL_ACTION_NAMES = ALL_ACTION_NAMES + ('up_jump', 'right_up_jump', 'left_up_jump', 'left_run', 'left_run_jump', 'spin',
+                                        'right_spin', 'right_run_spin', 'run')
 EXIT_ANIMS = frozenset({0x05, 0x06, 0x07, 0x0D})
 UP_ACTION = len(ACTION_NAMES)  # index of 'up' in ALL_ACTION_NAMES  # $71: horizontal / vertical / slanted pipe, door
 
@@ -564,7 +577,7 @@ class SMWEnv(gym.Env):
         # to the map while Mario runs on flat ground; keyholes) is 'left_level': the episode ends, no exit.
         left_mode = int(w[0x100]) != 0x14
         exit_ = not m['goal'] and m['anim'] != 9 and (
-            m['anim'] in EXIT_ANIMS or (left_mode and getattr(self, '_last_action', 0) == UP_ACTION))
+            m['anim'] in EXIT_ANIMS or (left_mode and 'UP' in _ACTION_BUTTONS[getattr(self, '_last_action', 0)]))
         vertical = bool(w[0x5B] & 1)  # vertical room (after a pipe): y grows with the room, no fall-out check
         died = not exit_ and (m['anim'] == 9 or (not vertical and m['y'] > 27 * 16 + 32))
         goal = m['goal']
