@@ -236,15 +236,20 @@ def main() -> None:
         cols = list(range(*cols)) if isinstance(cols, tuple) else cols
         ci = torch.tensor(cols, device=dev)
         best = min(lams, key=lambda lm: float(errs[lm][ci].sum()))
-        W[:, ci] = solve(best)[:, ci]
-        report[name] = {'lambda': best, 'val_r2': round(1 - float(errs[best][ci].sum() / var0[ci].sum()), 4),
-                        'skill_vs_mean': round(1 - float(errs[best][ci].sum() / base[ci].sum()), 4)}
+        if float(errs[best][ci].sum()) < float(base[ci].sum()):
+            W[:, ci] = solve(best)[:, ci]
+            err = errs[best][ci]
+        else:  # worse than the training mean at every penalty (small objects' moves, 12-13): predict the mean
+            best, err = 'mean', base[ci]
+            W[-1, ci] = my[ci]
+        report[name] = {'lambda': best, 'val_r2': round(1 - float(err.sum() / var0[ci].sum()), 4),
+                        'skill_vs_mean': round(1 - float(err.sum() / base[ci].sum()), 4)}
     e16 = direct(W, torch.float16)
     for name, cols in GROUPS.items():
         cols = list(range(*cols)) if isinstance(cols, tuple) else cols
         ci = torch.tensor(cols, device=dev)
         report[name]['val_r2_fp16'] = round(1 - float(e16[ci].sum() / var0[ci].sum()), 4)
-        print(f'  {name:14s} lambda {report[name]["lambda"]:g}  validation R^2 {report[name]["val_r2"]:.4f} '
+        print(f'  {name:14s} lambda {report[name]["lambda"]}  validation R^2 {report[name]["val_r2"]:.4f} '
               f'(fp16 {report[name]["val_r2_fp16"]:.4f}), skill vs training mean {report[name]["skill_vs_mean"]:.4f}', flush=True)
     model.readout.data = W.float()
     np.savez(out / f'{a.tag}.npz', kw=json.dumps(kw), **{'w:readout': W.float().cpu().numpy()})
