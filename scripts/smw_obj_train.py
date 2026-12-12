@@ -559,18 +559,38 @@ def main() -> None:
         if idx.device.type == 'cpu':
             to = lambda d: {k: v.pin_memory().to(dev, non_blocking=True) for k, v in d.items()}  # noqa: E731
             return to(gb), to(t)
-        t['cur'], t['nxt'], t['root'] = (x.to(dev) for x in (t['cur'], t['nxt'], t['root']))
+        t['cur'], t['nxt'], t['root'] = (torch.arange(lo, lo + b, device=dev) for lo in (0, b, 0))  # no H2D copy
         return gb, t
+
+    def prep(g: dict, idx) -> dict:
+        """Everything of a batch that does not depend on the weights: its frames and state, and with the sparse
+        architecture its token layout sizes, copied to the host asynchronously (2026-12-12). Prepared one batch ahead,
+        the layout's GPU->CPU read waits only for this gather, not for the previous step, so the CPU queues the next
+        step while the GPU still runs the previous one (was: a full sync per batch, GPU ~70% busy)."""
+        g, t = idx if isinstance(idx, tuple) else host_batch(g, idx)
+        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'], t.get('hist'))
+        p = {'g': g, 't': t, 's': s}
+        if sparse:
+            p['budget'] = torch.cat([s[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1)
+            n_tok = p['budget'].long() + 6
+            p['sizes'] = torch.stack([n_tok.sum(), n_tok.max()]).to('cpu', non_blocking=True)
+            p['ev'] = torch.cuda.Event() if dev == 'cuda' else None
+            if p['ev'] is not None:
+                p['ev'].record()
+        return p
+
+    def run(p: dict) -> tuple[torch.Tensor, dict]:
+        lay = None
+        if sparse:  # packed token layout from the present objects (sizes read on the host, outside the compiled step)
+            if p['ev'] is not None:
+                p['ev'].synchronize()
+            lay = model.layout(p['budget'], tuple(int(v) for v in p['sizes']))
+        return step_fn(p['g'], p['s'], p['t'], p['t']['mmove'].float(), lay)[:2]
 
     def losses(g: dict, idx) -> tuple[torch.Tensor, dict]:
         """idx: the batch's transitions, or (data, transitions) already gathered by host_batch. The compiled step
         only sees the batch's own frames as plain tensors (the stored frames are Packed)."""
-        g, t = idx if isinstance(idx, tuple) else host_batch(g, idx)
-        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'], t.get('hist'))
-        lay = None
-        if sparse:  # packed token layout from the present objects (one GPU->CPU sync, outside the compiled step)
-            lay = model.layout(torch.cat([s[k][..., 0] > 0 for k in ('spr', 'ext', 'clu', 'bnc')], 1).sum(1))
-        return step_fn(g, s, t, t['mmove'].float(), lay)[:2]
+        return run(prep(g, idx))
 
     def masked_mean(x: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
         """Mean of x over the entries where w (same leading shape) is 1, without a GPU->CPU sync (0 if none)."""
@@ -837,13 +857,21 @@ def main() -> None:
             nxt_b = prefetch.submit(host_batch, G['train'], perm[:a.batch])
         tot, cnt, seen, t_ep, r_due = {}, {}, 0, time.time(), 0.0
         for bi in range(nb):
-            if a.profile and bi == 20:  # after warm-up: profile a.profile batches, print the top GPU kernels, stop
+            if a.profile < 0 and bi == 20:  # timing only (no profiler overhead): -profile batches after warm-up
+                torch.cuda.synchronize()
+                t_prof = time.perf_counter()
+            if a.profile < 0 and bi == 20 - a.profile:
+                torch.cuda.synchronize()
+                print(f'timing: {(time.perf_counter() - t_prof) * 1e3 / -a.profile:.1f} ms per batch of {a.batch}, '
+                      f'GPU peak {torch.cuda.max_memory_allocated() / 1e9:.1f} GB', flush=True)
+                return
+            if a.profile > 0 and bi == 20:  # after warm-up: profile a.profile batches, print the top GPU kernels, stop
                 torch.cuda.synchronize()
                 prof = torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU,
                                                           torch.profiler.ProfilerActivity.CUDA])
                 prof.start()
                 t_prof = time.perf_counter()
-            if a.profile and bi == 20 + a.profile:
+            if a.profile > 0 and bi == 20 + a.profile:
                 torch.cuda.synchronize()
                 wall = (time.perf_counter() - t_prof) * 1e3 / a.profile
                 prof.stop()
@@ -861,7 +889,12 @@ def main() -> None:
                     nxt_b = prefetch.submit(host_batch, G['train'], perm[(bi + 1) * a.batch:(bi + 2) * a.batch])
                 jobs = [lambda cur_b=cur_b: losses(None, cur_b)]
             else:
-                jobs = [lambda bi=bi, perm=perm: losses(G['train'], perm[bi * a.batch:(bi + 1) * a.batch])]
+                if bi == 0:
+                    nxt_p = prep(G['train'], perm[:a.batch])
+                cur_p = nxt_p
+                if bi + 1 < nb:  # queue the next batch's gather before this step (see prep)
+                    nxt_p = prep(G['train'], perm[(bi + 1) * a.batch:(bi + 2) * a.batch])
+                jobs = [lambda cur_p=cur_p: run(cur_p)]
             r_due += a.rollout
             while r_due >= 1:
                 jobs.append(rollout_loss)
