@@ -911,6 +911,31 @@ the new objects and the deaths they cause.
    held-out recordings (separates "learned the level" from "extra fine-tuning", which alone costs 0.056 (T)).
    Also: at the saved death spots, does the model's P(dead) for the fatal plan rise after a round (death audit tools)?
 
+**What the think videos showed (2026-12-12, Felix; checked with `scripts/dev/wm/think_check.py` and replays):**
+- *Imagined sprite boxes "one box to the left":* not a bug in the model. The first videos drew where the model imagines
+  each sprite 4 decisions (0.5 s) ahead, so moving enemies had their box ahead of them. Measured against the real
+  game (same slot, VanillaDome5): the imagined position is off by 1-2 px median one decision ahead and 2.5 px four
+  decisions ahead on known levels. `think_video.py` now shows the imagined position for each frame's own time (lerp
+  of consecutive one-decision predictions): the boxes sit on the sprites.
+- *"Only some objects boxed":* the model keeps 99% of the real sprite slots with the right type on known levels
+  (VanillaDome5: 1912 real, 1895 imagined, 1849 same type). Not boxed: doors, pipes, blocks and coins (terrain tiles,
+  the model sees them as tile ids: a door is Map16 0x01F/0x020), extended and cluster objects (bubbles, fireballs,
+  not drawn yet). Unknown types are renamed: ChocolateIsland2's moving hole 0x52 (never in training) is imagined as
+  0xC7 / 0x49 / 0x6C, i.e. as something else with other dynamics (the "new sprite" death cause).
+- *Stuck in water (L54 goal room):* Mario falls into the water pit left of the goal ledge and stays there until the
+  time runs out (progress 0.82). Pressing jump at the surface only swims; leaving the water needs **UP + jump**
+  (tested in the real game: UP+B leaps out, RIGHT+UP+B lands on the ledge). The action set has no UP+jump, so neither
+  the model nor the oracle can ever leave such a pit: a missing action, not a model error. None of 120 random
+  candidates gets out; the model also predicts 5-7 tiles of ground for plans that really stay or die there.
+- *Doors never taken:* (1) the candidates can hardly contain "walk to the door, then up": `sticky()` puts up / down
+  only as a plan's first button (15% x 2/10 = 3% of plans), `mutate()` draws only the 8 movement buttons; (2) the
+  value gives an exit only the goal bonus (+5) against up to 27 tiles of ground, so a door wins only when nothing
+  else moves right; (3) the episode score freezes at room 0's progress after a room change (1.0 only with the goal),
+  and ChocolateIsland2's "oracle 1.00" is Mario at the room's end wall, not a finished level: its way on is the door
+  6 tiles back, behind a gap that kills a plain walk left. All of this holds for the oracle too: its 0.733 is the
+  ceiling of this action set and candidate scheme, not of the game.
+
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training

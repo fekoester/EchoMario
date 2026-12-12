@@ -4,7 +4,7 @@ think_oracle.py for the oracle). Replays the recorded episode in the emulator (t
 the game is deterministic) and draws at every frame:
   on the game: the chosen plan's future as the planner sees it (dots for the next 30 decisions = 4 s, green -> red with
   the predicted risk of death), the next best alternatives (thin cyan lines), and for the world model the enemies it
-  imagines half a second ahead (orange boxes); for the oracle these futures are real (played in a copy of the game);
+  imagines one decision (0.13 s) ahead (orange boxes: on the sprite if the model is right; think_check.py measured 1-2 px median error on known levels); for the oracle these futures are real (played in a copy of the game);
   in the panel: the chosen plan's buttons, its predicted death risk / ground / value, the risk per imagined decision,
   all candidates (ground vs risk), and the chosen plan's risk and ground over the episode so far.
 Videos come from the ROM: never commit them.
@@ -101,14 +101,11 @@ def frame(game: np.ndarray, rec: dict, dec: dict | None, d: int, m0, cam, hist, 
             if cum[-1] > 0.5:
                 k = int(np.argmax(cum > 0.5)) + 1
                 cv2.drawMarker(g, tuple(pts[k]), (40, 40, 255), cv2.MARKER_TILTED_CROSS, 22, 3)
-        if model and 'spr' in dec:  # imagined enemies half a second (4 decisions) ahead
-            k = 3
-            mk = m0 + dec['move'][0][k]
-            for pres, typ, sx, sy in dec['spr'][k]:
-                if pres:
-                    p = to_px(mk + np.array([sx, sy], float), cam)
-                    cv2.rectangle(g, tuple(p), tuple(p + 16 * S), ORANGE, 2)
-                    text(g, f'{int(typ):02X}', int(p[0]), int(p[1]) - 4, 0.45, ORANGE)
+        if model and dec.get('boxes'):  # imagined sprites at THIS frame's time (see main: lerp of two predictions)
+            for typ, w0, w1 in dec['boxes']:
+                p = to_px(w0 + (w1 - w0) * alpha, cam)
+                cv2.rectangle(g, tuple(p), tuple(p + 16 * S), ORANGE, 2)
+                text(g, f'{int(typ):02X}', int(p[0]), int(p[1]) - 4, 0.45, ORANGE)
     img[TOP:, :GW] = g
     x0 = GW + 16
     y = TOP + 26
@@ -158,7 +155,7 @@ def frame(game: np.ndarray, rec: dict, dec: dict | None, d: int, m0, cam, hist, 
     y += 17
     text(img, '(green -> red: rising risk of death, X: death),', x0, y, 0.42, GREY)
     y += 17
-    text(img, 'cyan = next best plans' + (', orange = enemies it imagines 0.5 s ahead' if model else
+    text(img, 'cyan = next best plans' + (', orange = sprites as it imagines them' if model else
                                           ' (all futures really played)'), x0, y, 0.42, GREY)
     return img
 
@@ -193,8 +190,18 @@ def main() -> None:
     card(writer, [(who, 1.1), (f"{rec['level']}, start {rec['noop']} (held-out level)", 0.9)], FPS * 2)
     hist: deque = deque(maxlen=150)
     done = False
+    prev_im: dict = {}  # slot -> (type, world position) the previous decision imagined for this decision's start
     for d, dec in enumerate(rec['decisions']):
         m0, _ = ram_pos(env)
+        if rec['agent'] == 'model':
+            # where the model imagines each sprite one decision (8 frames) ahead; a frame k/4 into the decision shows the
+            # imagined position for its own time: between the previous decision's prediction for now and this one's
+            # for the next decision start (the box sits on the sprite when the model is right)
+            cur = {i: (int(t), m0 + dec['move'][0][0] + np.array([x, y], float))
+                   for i, (pr, t, x, y) in enumerate(dec['spr'][0]) if pr}
+            dec = {**dec, 'boxes': [(t, prev_im[i][1] if i in prev_im and prev_im[i][0] == t else w, w)
+                                    for i, (t, w) in cur.items()]}
+            prev_im = cur
         b = dec['idx'][0]
         hist.append((float(dec['pd'][b]), float(dec['gain'][b])))
         for k in range(4):
