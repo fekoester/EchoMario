@@ -828,6 +828,23 @@ equal on 23; A is better in every fold. The folds differ a lot in difficulty (fo
 plays worse; recipe A (`ospF`) stays the reference. The 4-fold score (2 runs per fold, se ~0.014 on a difference) is
 the play metric for model changes from now on.
 
+**Recipes C and D on all 4 folds (2026-12-12, `chain_cd.sh`).** C = A + `--hist 8` (history input, `ospFh_f<k>`);
+D = A + the obj_updown recordings of the levels outside fold k (`build_updown_fold.py`, ~60% of D's data) at A's
+frame budget (`--extra ... --max-frames`, `ospFu_f<k>`). 3 epochs each, 2 plays per fold.
+
+| fold | A | C (+ history) | D (+ up/down plans) | oracle |
+|---|---|---|---|---|
+| 0 | **0.378** | 0.351 | 0.338 | 0.590 |
+| 1 | **0.590** | 0.585 | 0.552 | 0.865 |
+| 2 | 0.328 | 0.330 | 0.332 | 0.684 |
+| 3 | **0.414** | 0.335 | 0.381 | 0.794 |
+| all 64 levels | **0.427** | 0.400 | 0.401 | 0.733 |
+
+C - A = -0.027 (se 0.015; better on 14 levels, worse on 25, equal on 25); D - A = -0.027 (se 0.018; 16 / 26 / 22).
+Neither recipe plays better than A, and neither touches the gap to the oracle (0.43 vs 0.73). After B, C and D, three
+changes that improve the model offline all play slightly worse on 64 levels: the gap is not closed by more or
+different training data or inputs for the same model and planner. A stays the reference.
+
 ### Summary of 2026-12-10/11
 
 - Death audit, killer spots, play-state benchmark: the held-out levels end where objects appear that the training
