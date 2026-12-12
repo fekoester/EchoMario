@@ -1,0 +1,156 @@
+#!/usr/bin/env python
+"""Trainer of the AlphaZero-style teacher's proposal network (2026-12-12; az_net.py, data from oracle3.py). Runs
+next to self-play on the GPU: whenever enough new self-play segments exist, it trains the network further on all
+self-play decisions so far and writes the next version (runs/smw/az/policy/v<n>.pt), which the self-play workers
+pick up at their next segment.
+
+Target per decision (the search result): for each first button b the best real value v_b among the candidates
+starting with b (every button has one: the held-button plans), soft target p_b ~ exp((v_b - max v) / tau).
+Validation: the held-out eval segments (never trained on): cross-entropy and how often the network's top button is
+the button the search chose.
+
+    env -u HSA_OVERRIDE_GFX_VERSION PYTHONPATH=scripts/dev/wm ~/venvs/rocm/bin/python scripts/dev/wm/az_train.py
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from az_net import N_BTN, OBS_KEYS, PolicyNet, feats
+
+
+def load_file(path: Path, tau: float):
+    z = np.load(path)
+    n = len(z['chosen'])
+    off = np.r_[0, np.cumsum(z['n_cand'])]
+    first, val = z['c_first'].astype(np.int64), z['c_val'].astype(np.float32)
+    vb = np.full((n, N_BTN), -np.inf, np.float32)
+    for i in range(n):
+        np.maximum.at(vb[i], first[off[i]:off[i + 1]], val[off[i]:off[i + 1]])
+    tgt = np.exp((vb - vb.max(1, keepdims=True)) / tau)
+    tgt /= tgt.sum(1, keepdims=True)
+    chosen_btn = first[off[:-1] + z['chosen'].astype(np.int64)]
+    f = feats({k: z[k] for k in OBS_KEYS}, z['prev'], z['stalled'], z['since'])
+    return f, torch.as_tensor(tgt), torch.as_tensor(chosen_btn)
+
+
+def cat(parts):
+    return ({k: torch.cat([p[0][k] for p in parts]) for k in parts[0][0]}, torch.cat([p[1] for p in parts]),
+            torch.cat([p[2] for p in parts]))
+
+
+def to(f, dev):
+    return {k: v.to(dev, non_blocking=True) for k, v in f.items()}
+
+
+@torch.no_grad()
+def evaluate(net, data, dev, bs=4096):
+    f, tgt, ch = data
+    ce = agree = 0.0
+    n = len(tgt)
+    for i in range(0, n, bs):
+        lg = net(to({k: v[i:i + bs] for k, v in f.items()}, dev))
+        t = tgt[i:i + bs].to(dev)
+        ce += float(-(t * F.log_softmax(lg, -1)).sum())
+        agree += float((lg.argmax(-1).cpu() == ch[i:i + bs]).sum())
+    return ce / max(1, n), agree / max(1, n)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument('--root', default='runs/smw/az')
+    p.add_argument('--tau', type=float, default=1.0, help='softness of the target (tiles of value)')
+    p.add_argument('--first', type=int, default=60, help='training segments before the first version')
+    p.add_argument('--new-frac', type=float, default=0.3, help='next version after this many new segments (fraction '
+                   'of all, at least --min-new)')
+    p.add_argument('--min-new', type=int, default=45)
+    p.add_argument('--steps', type=int, default=3000, help='gradient steps per version (capped at --max-epochs)')
+    p.add_argument('--max-epochs', type=float, default=20.0)
+    p.add_argument('--batch', type=int, default=512)
+    p.add_argument('--lr', type=float, default=1e-3)
+    p.add_argument('--hours', type=float, default=9.5)
+    a = p.parse_args()
+    root = Path(a.root)
+    (root / 'policy').mkdir(parents=True, exist_ok=True)
+    dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    log = open(root / 'train.log', 'a')
+
+    def say(s):
+        line = time.strftime('%a %H:%M:%S ') + s
+        print(line, flush=True)
+        log.write(line + '\n')
+        log.flush()
+
+    versions = sorted(int(f.stem[1:]) for f in (root / 'policy').glob('v*.pt'))
+    v = versions[-1] if versions else 0
+    net = PolicyNet().to(dev)
+    if v:
+        net.load_state_dict(torch.load(root / 'policy' / f'v{v}.pt', map_location=dev))
+    opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)
+    loaded, parts, vparts, vloaded = set(), [], [], set()
+    n_at_last = None
+    end = time.time() + 3600 * a.hours
+    say(f'trainer start on {dev}: version {v}')
+    hist_path = root / 'train_history.json'
+    hist = json.loads(hist_path.read_text()) if hist_path.exists() else []
+    while time.time() < end and not (root / 'STOP').exists():
+        files = sorted(f for f in (root / 'train').glob('*.npz') if not f.name.endswith('.tmp.npz')) \
+            if (root / 'train').exists() else []
+        if n_at_last is None:
+            n_at_last = len(files) if v else 0
+        need = a.first if v == 0 else max(a.min_new, int(a.new_frac * n_at_last))
+        if len(files) - (n_at_last if v else 0) < need:
+            time.sleep(30)
+            continue
+        t0 = time.time()
+        for f in files:
+            if f.name not in loaded:
+                parts.append(load_file(f, a.tau))
+                loaded.add(f.name)
+        for f in sorted((root / 'eval').glob('v*/*.npz')) if (root / 'eval').exists() else []:
+            if str(f) not in vloaded and not f.name.endswith('.tmp.npz'):
+                vparts.append(load_file(f, a.tau))
+                vloaded.add(str(f))
+        tr = cat(parts)
+        n = len(tr[1])
+        g = to(tr[0], dev)
+        tgt, ch = tr[1].to(dev), tr[2].to(dev)
+        steps = int(min(a.steps, a.max_epochs * n / a.batch))
+        net.train()
+        tot = 0.0
+        for s in range(steps):
+            idx = torch.randint(0, n, (a.batch,), device=dev)
+            lg = net({k: x[idx] for k, x in g.items()})
+            loss = -(tgt[idx] * F.log_softmax(lg, -1)).sum(-1).mean()
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            tot += float(loss) if s >= steps - 200 else 0.0
+        net.eval()
+        tr_ce, tr_agree = evaluate(net, (tr[0], tr[1].cpu(), tr[2]), dev)
+        va_ce, va_agree = evaluate(net, cat(vparts), dev) if vparts else (float('nan'), float('nan'))
+        v += 1
+        tmp = root / 'policy' / f'v{v}.tmp'
+        torch.save({k: t.detach().cpu() for k, t in net.state_dict().items()}, tmp)
+        tmp.rename(root / 'policy' / f'v{v}.pt')
+        n_at_last = len(files)
+        # entropy of the targets: how much the search's verdict says at all (log 19 = 2.94 for no preference)
+        ent = float(-(tr[1] * torch.log(tr[1].clamp_min(1e-12))).sum(-1).mean())
+        hist.append({'version': v, 'segments': len(files), 'decisions': n, 'steps': steps, 'train_ce': tr_ce,
+                     'train_agree': tr_agree, 'val_ce': va_ce, 'val_agree': va_agree, 'val_decisions':
+                     sum(len(p[1]) for p in vparts), 'target_entropy': ent, 'seconds': round(time.time() - t0)})
+        hist_path.write_text(json.dumps(hist, indent=1))
+        say(f'v{v}: {len(files)} segments, {n} decisions, {steps} steps | train CE {tr_ce:.3f} agree {tr_agree:.2f} | '
+            f'held-out CE {va_ce:.3f} agree {va_agree:.2f} ({hist[-1]["val_decisions"]} dec) | target entropy '
+            f'{ent:.2f} | {time.time() - t0:.0f} s')
+        del g, tgt, ch
+    say('TRAINER DONE')
+
+
+if __name__ == '__main__':
+    main()
