@@ -124,10 +124,23 @@ def segment_env(job: dict) -> SMWEnv | None:
     return env
 
 
+def full_env(job: dict) -> SMWEnv:
+    """A whole-level episode exactly like oracle2.start_env: from the level start after `noop` idle steps, through
+    exits, ended by death, goal, --max-steps or --stagnation steps without new x."""
+    env = SMWEnv(job['level'], max_steps=job['max_steps'], **grid_kwargs(CFG))
+    env.through_exits = True
+    env.reset()
+    env.set_render(False)
+    for _ in range(job['noop']):
+        env.step(0)
+    env.stagnation_steps = job['stagnation']
+    return env
+
+
 def segment(job: dict) -> dict:
     t0 = time.perf_counter()
     rng = np.random.default_rng(job['seed'])
-    env = segment_env(job)
+    env = full_env(job) if job.get('full') else segment_env(job)
     if env is None:
         return {'job': job, 'error': 'prefix ended'}
     net = get_net(job['policy'])
@@ -138,7 +151,7 @@ def segment(job: dict) -> dict:
     prev_plan, prev_btn, cache, used = np.zeros(PLAN, np.uint8), 0, None, []
     rec = {k: [] for k in OBS_KEYS + ('prev', 'stalled', 'since', 'chosen', 'n_cand', 'c_first', 'c_src', 'c_status',
                                       'c_val', 'c_plan')}
-    gain_total, died, goal, rooms, n_policy_win, n_reused, n_played = 0.0, False, False, 0, 0, 0, 0
+    gain_total, died, goal, rooms, n_policy_win, n_reused, n_played, steps = 0.0, False, False, 0, 0, 0, 0, 0
     info = {'room': getattr(env, 'room', 0)}
     for _d in range(job['decisions']):
         since = env.track.since_progress
@@ -239,6 +252,7 @@ def segment(job: dict) -> dict:
             room = info.get('room')
             key, mx = door_key(env), env.track.max_x
             _obs, _rew, te, tr, info = env.step(prev_btn)
+            steps += 1
             if info.get('room') == room:  # new ground (px / 16); a new room starts its own furthest x
                 gain_total += max(0, env.track.max_x - mx) / 16
             if room is not None and info.get('room') != room:
@@ -256,11 +270,16 @@ def segment(job: dict) -> dict:
             break
     env.close()
     n = len(rec['chosen'])
-    meta = {**{k: v for k, v in job.items() if k not in ('run',)}, 'run': Path(job['run']).name,
-            'level': str(np.load(job['run'])['level']), 'decisions_played': n, 'gain': round(gain_total, 2),
+    meta = {**{k: v for k, v in job.items() if k not in ('run',)}, 'run': Path(job['run']).name if 'run' in job else None,
+            'level': job['level'] if job.get('full') else str(np.load(job['run'])['level']), 'decisions_played': n,
+            'gain': round(gain_total, 2),
             'died': died, 'goal': goal, 'rooms': rooms, 'policy_wins': n_policy_win,
             'reused_frac': round(n_reused / max(1, n_played + n_reused), 3),
             'seconds': round(time.perf_counter() - t0, 1)}
+    if job.get('full'):  # oracle2's episode summary (progress: room 0's x, 1.0 only with the goal)
+        meta.update({'progress': float(info['progress']), 'goal': bool(info['reached_goal']),
+                     'died': bool(info['died']), 'rooms': int(info['room']), 'doors_taken': len(used), 'steps': steps,
+                     'stagnated': bool(info.get('stagnated'))})
     if n:
         out = Path(job['out'])
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -331,6 +350,15 @@ def main() -> None:
     p.add_argument('--one', default='', help='debug: play one segment RUN:T with POLICY (or none) and print it')
     p.add_argument('--policy', default='')
     p.add_argument('--no-cache', action='store_true', help='debug: no prefix reuse (must give the same decisions)')
+    p.add_argument('--full', default='', help='full-level evaluation instead of self-play: whole episodes like '
+                   'oracle2 (every level, --starts) with --policy, results -> this json (resumed), the decisions '
+                   '-> <root>/full/<policy>/')
+    p.add_argument('--starts', default='0,20')
+    p.add_argument('--levels', default='', help='--full: only these levels (comma-separated)')
+    p.add_argument('--first-from', default='', help='--full: play the (level, start) pairs of this result json first '
+                   '(e.g. oracle2_all.json: paired comparison early), then start 0 (A*), then the rest')
+    p.add_argument('--max-steps', type=int, default=7200)
+    p.add_argument('--stagnation', type=int, default=900)
     a = p.parse_args()
     base, root = Path(a.base), Path(a.root)
     cfg = json.loads((base / 'results.json').read_text())['config']
@@ -344,6 +372,9 @@ def main() -> None:
                      'no_cache': a.no_cache, 'out': str(root / 'debug' / f'one{"_nocache" if a.no_cache else ""}.npz'),
                      **common})
         print(json.dumps(m))
+        return
+    if a.full:
+        full_eval(a, base, root, cfg, common)
         return
     root.mkdir(parents=True, exist_ok=True)
     (root / 'policy').mkdir(exist_ok=True)
@@ -431,6 +462,49 @@ def main() -> None:
                 break
             time.sleep(1)
     say('SELF-PLAY DONE')
+
+
+def full_eval(a, base: Path, root: Path, cfg: dict, common: dict) -> None:
+    """Whole levels like oracle2.py (same start, exits, max steps, stagnation, progress) with the search + network,
+    so the teacher compares per level with A* (astar_rescored.json, start 0), the old oracle (oracle_p24*.json) and
+    oracle2 (oracle2_all.json); az_full_compare.py makes the table."""
+    tag = Path(a.policy).stem if a.policy else 'v0'
+    m = np.load(base / 'student' / 'meta.npz')
+    levels = sorted({str(x) for x in m['levels']})
+    if a.levels:
+        levels = [lv for lv in levels if lv in set(a.levels.split(','))]
+    pairs = [(lv, int(n)) for lv in levels for n in a.starts.split(',')]
+    first = set()
+    if a.first_from:
+        first = {(r['level'], int(r['noop'])) for r in json.loads(Path(a.first_from).read_text())}
+    pairs.sort(key=lambda q: (q not in first, q[1] != 0, q))
+    out = Path(a.full)
+    rows = json.loads(out.read_text()) if out.exists() else []
+    have = {(r['level'], r['noop']) for r in rows}
+    jobs = [{'full': True, 'level': lv, 'noop': n, 'seed': 500000 + i, 'decisions': 10 ** 7,
+             'max_steps': a.max_steps, 'stagnation': a.stagnation, 'policy': a.policy or None, 'version': tag,
+             'kind': 'full', 'id': i, 'no_cache': a.no_cache, 'out': str(root / 'full' / tag / f'{lv}_{n}.npz'),
+             **common} for i, (lv, n) in enumerate(pairs) if (lv, n) not in have]
+    nw = max(1, min(a.workers, len(jobs)))
+    print(time.strftime('%H:%M:%S ') + f'full-level eval of {tag}: {len(rows)} episodes done before, {len(jobs)} to '
+          f'play on {nw} workers ({len(first)} paired with {a.first_from or "-"} first, then start 0)', flush=True)
+    t0, secs = time.time(), []
+    with mp.get_context('fork').Pool(nw, initializer=init, initargs=(cfg,), maxtasksperchild=2) as pool:
+        for r in pool.imap_unordered(segment, jobs):
+            r.pop('out', None)
+            rows.append(r)
+            secs.append(r['seconds'])
+            out.write_text(json.dumps(rows, indent=1))
+            left = len(jobs) - len(secs)
+            eta = left * np.mean(secs) / nw / 3600
+            print(time.strftime('%H:%M:%S ') + f"{len(secs):3d}/{len(jobs)} {r['level']:18s} {r['noop']:3d} prog "
+                  f"{r['progress']:.2f} goal {int(r['goal'])} died {int(r['died'])} rooms {r['rooms']}"
+                  f"{' stagnated' if r['stagnated'] else ''} | {r['decisions_played']} dec, policy wins "
+                  f"{r['policy_wins'] / max(1, r['decisions_played']):.2f} | {r['seconds']:.0f} s | mean prog "
+                  f"{np.mean([x['progress'] for x in rows]):.3f} | ~{eta:.1f} h left", flush=True)
+    print(time.strftime('%H:%M:%S ') + f"{tag} full levels: prog {np.mean([x['progress'] for x in rows]):.3f} goal "
+          f"{np.mean([x['goal'] for x in rows]):.3f} died {np.mean([x['died'] for x in rows]):.3f} (n {len(rows)}) -> "
+          f"{out}  FULL EVAL DONE", flush=True)
 
 
 if __name__ == '__main__':
