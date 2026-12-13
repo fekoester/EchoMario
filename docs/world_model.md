@@ -1061,6 +1061,40 @@ R / T's gain over C is just more training steps; the extra data along the teache
 little (dead@30 AUC +0.02, Brier -0.02) but not the picked plan (0.45 in C2, R and T). The death audit stays weak in all arms
 (AUC about 0.6 four to eight decisions before a death; the picked plan still dies in about 80% of these spots).
 
+### Hybrid diagnosis: which part of the judgement loses the game? (2026-12-13)
+
+Better imagination (rollout training, history, tile classes ...) never raised play. `smw_wm_play.py --hybrid 32`
+(`scripts/dev/wm/hybrid_play.sh`, report `scripts/dev/wm/hybrid_report.py`): the emulator process draws the planner's
+32 candidates per decision and plays every one in the real game; ospFR judges the same candidates; each mode mixes the
+two. Fold 0, 16 held-out levels x starts 0 / 20, one run per mode (3.2 h on 15 workers):
+
+| mode | progress | goals | died | vs M (se) | share of the gap M -> O |
+|---|---|---|---|---|---|
+| M model only | 0.311 | 3% | 72% | | |
+| O real game only (oracle) | 0.644 | 28% | 9% | +0.333 (0.056) | 100% |
+| H1 real death / goal, model ground | **0.560** | 9% | 9% | +0.249 (0.054) | **75%** |
+| H2 model death / goal, real ground | 0.468 | 16% | 44% | +0.157 (0.055) | 47% |
+| H3 model's top 4, real game picks | 0.374 | 19% | 50% | +0.063 (0.052) | 19% |
+| H4 real game only near a rare object / tile | 0.456 | 16% | 44% | +0.145 (0.053) | 44% |
+
+Per decision, on the M episodes (3712 decisions; every candidate's real outcome logged):
+- The chosen plan: model P(dead) 0.095, real 0.447; model ground 16.9, real 11.1 tiles. A surviving candidate existed in
+  95% of the decisions; the real best of the 32 dies in 5%.
+- Optimizer's curse vs number of candidates (random subsets, the model picks): k = 1 / 4 / 8 / 32: real dead 0.53 /
+  0.45 / 0.42 / 0.45, model P(dead) 0.43 / 0.18 / 0.13 / 0.10. Beyond 8 candidates the search only makes the model more
+  confident, not the pick safer.
+- The danger ranking within a state is not blind (AUC 0.75, dying vs surviving candidates of the same decision; novel
+  0.73, familiar 0.76); it fails at the top, where the plans promise the most ground.
+- Novel decisions (a rare object / tile near Mario, 35%) carry 36% of the lost value; familiar ones 64%.
+- Selection rules offline (expected real outcome of the pick): greedy dies 44.7%; softmax alone does not help
+  (43-44%); "safe" (only plans with P(dead) <= the lowest + 0.1) 38.7% greedy, 35-38% with softmax T 2-8; a
+  decision-wide novelty penalty changes nothing (it shifts all plans alike).
+
+The death judgement is the main loss (75% of the gap with a perfect one and the model's own ground), about half of
+which happens near things the model has not seen. The fix has to make the plan-level danger judgement better at the
+top of the ranking (plan-specific caution near unknown things, safe choice, learning from own attempts:
+`scripts/dev/wm/attempts.sh`).
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
