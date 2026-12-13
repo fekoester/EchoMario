@@ -1035,6 +1035,32 @@ drifts within a few decisions and the planner walks into deaths it does not fore
 `res_train.py --tag resF` (80 min, GPU, sums saved: `--solve-only` re-solves in 1 min), then
 `scripts/dev/wm/res_play.sh`.
 
+### World-model data from the AZ teacher (2026-12-13)
+
+Question: does the imagination judge danger better if it trains on the AZ search's candidates (similar plans from the
+same state, some dying, some not: near misses) instead of random plans? `scripts/dev/wm/az_wm_collect.py` replays
+the 92 full v3 episodes on fold 0's 48 training levels (held-out levels never replayed; replay exact: Mario mismatch
+0, candidates' recorded deaths agree 100% with the search) and branches every 2nd decision into 8 plans x 30
+decisions, twice from the same states: **R** = teacher's continuation + 7 sticky random plans (3.55M transitions),
+**T** = teacher's continuation + 7 search candidates (up to 3 dying with the highest value, up to 3 best survivors,
+rest random; 3.90M transitions, 19 buttons). Quick-run recipe (100 obj_misc files, 1 epoch, `--n-act 19`), C = base
+only; held-out test probe and death audit on ospF's fold-0 deaths (`scripts/dev/wm/az_ab_sweep.sh`, mean of seeds
+0 / 1):
+
+| | dead@8 AUC (Brier) | dead@30 AUC (Brier) | picked plan dies | Mario drift @30 | audit AUC 8 / 6 / 4 before |
+|---|---|---|---|---|---|
+| C (base) | 0.832 (0.143) | 0.678 (0.271) | 0.490 | 138 px | 0.59 / 0.54 / 0.61 |
+| R (+random) | 0.863 (0.116) | 0.725 (0.235) | 0.455 | 95 px | 0.64 / 0.60 / 0.64 |
+| T (+teacher) | 0.866 (0.118) | 0.719 (0.243) | 0.438 | 97 px | 0.62 / 0.57 / 0.63 |
+| C2 (base, 2 epochs = R / T steps) | 0.845 (0.135) | 0.702 (0.258) | 0.450 | 103 px | 0.59 / 0.58 / 0.66 |
+
+T = R within seed noise (seeds differ by up to 0.04 in picked-plan deaths): the search's near misses do not teach
+the danger judgement more than random plans from the same states. Against the equal-steps control C2
+(`scripts/dev/wm/az_ab_control.sh`), about half of
+R / T's gain over C is just more training steps; the extra data along the teacher's paths still helps the probe a
+little (dead@30 AUC +0.02, Brier -0.02) but not the picked plan (0.45 in C2, R and T). The death audit stays weak in all arms
+(AUC about 0.6 four to eight decisions before a death; the picked plan still dies in about 80% of these spots).
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
