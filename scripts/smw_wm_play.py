@@ -267,6 +267,7 @@ class ObjPlanner(Planner):
         # / unk_tile (tiles), on top of the model's own P(dead): "never seen = dangerous" by default
         self.unk: dict | None = None
         self.unk_p, self.unk_tile, self.unk_r = 0.0, 0.0, 24
+        self.safe = 0.0  # --safe: choose only among plans with P(dead) <= the lowest + safe
         self.temp = 0.0  # --temp: stochastic choice, P(plan) ~ exp(value / temp) (tiles); 0 = the best plan
 
     def batch(self, objs: list[dict], hists: list[list[dict]] | None = None) -> dict:
@@ -425,6 +426,8 @@ class ObjPlanner(Planner):
             val = torch.cat([torch.gather(val, 1, top), v2], 1)
             pd = torch.cat([torch.gather(pd, 1, top), pd2], 1)
             gain = torch.cat([torch.gather(gain, 1, top), g2], 1)
+        if self.safe > 0:  # --safe: only plans whose P(dead) is within this margin of the safest one
+            val = torch.where(pd <= pd.min(1, keepdim=True).values + self.safe, val, torch.full_like(val, -1e9))
         b = self.choose(val)
         i = torch.arange(g, device=self.dev)
         return torch.gather(cand, 1, b[:, None, None].expand(-1, 1, PLAN))[:, 0], pd[i, b], gain[i, b]
@@ -552,6 +555,8 @@ def main() -> None:
     p.add_argument('--unk-tile', type=float, default=0.0, help='--obj: the same for rare tile ids around Mario')
     p.add_argument('--unk-r', type=int, default=24)
     p.add_argument('--unk-own', default='', help='comma-separated dirs of the agent\'s own recordings (--record-test)')
+    p.add_argument('--safe', type=float, default=0.0, help='--obj: choose only among plans whose P(dead) is at most '
+                   'the lowest + this')
     p.add_argument('--temp', type=float, default=0.0, help='--obj: stochastic choice, P(plan) ~ exp(value / temp)')
     p.add_argument('--record-test', default='', help='folder: the held-out episodes record their own attempts '
                    '(chosen plan + 7 sticky plans every 2nd decision, real outcomes; smw_wm_collect format)')
@@ -573,7 +578,7 @@ def main() -> None:
         print('unknown territory: rare sprite types ' + ' '.join(f'{t:02X}' for t in np.flatnonzero(rare['spr'][:256])
               if t) + f"; rare tile ids {int(rare['tile'].sum())}", flush=True)
     if a.obj:
-        planner.temp = a.temp
+        planner.temp, planner.safe = a.temp, a.safe
     if a.obj:
         planner.hist_pad, planner.struct_cands = a.hist_pad, a.struct_cands
     student = Student(a.student, dev) if a.student else None
