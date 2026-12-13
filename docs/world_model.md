@@ -1095,6 +1095,25 @@ which happens near things the model has not seen. The fix has to make the plan-l
 top of the ranking (plan-specific caution near unknown things, safe choice, learning from own attempts:
 `scripts/dev/wm/attempts.sh`).
 
+**Unknown territory, stochastic choice (2026-12-13/14, Felix; `scripts/dev/wm/attempts.sh` phase A).** Planner
+options: `--unk-p 0.5 --unk-tile 0.2` (every imagined decision with an object of a type rare in training within 24 px
+of Mario, or a rare tile id around him, adds that death probability: "never seen = dangerous by default"; the rare
+objects of the real start state are tracked through the rollout by slot and by start position, since the model
+deletes or renames objects it does not know), `--safe 0.1 --temp 4` (only plans with P(dead) <= the lowest + 0.1,
+sampled ~ exp(value / 4)). ospFR, 128 candidates, fold 0, one run each (two chains ran the same plays side by side
+by mistake; each line is one complete run):
+
+| rule | progress | goals | died |
+|---|---|---|---|
+| A0 greedy (as before) | 0.324 | 1 | 24 / 32 |
+| A1 unknown territory | **0.346** | 2 | **17 / 32** |
+| A2 safe softmax | 0.244 | 0 | 21 / 32 |
+| A3 both | 0.170 | 1 | 14 / 32 |
+
+The hazard saves Mario at the new objects (7 fewer deaths) without costing progress; the safe softmax trades deaths
+for standing still (A3: 17 of 32 episodes end without progress), which the per-decision offline test could not see.
+Phase B (attempts with learning) runs with A1.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC

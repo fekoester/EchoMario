@@ -5,7 +5,8 @@
 # Phase A, planner rules (one play each, 128 candidates as the normal plays):
 #   A0 greedy (as before) | A1 unknown territory (rare object / tile near the imagined Mario = likely death)
 #   A2 safe softmax (only plans with P(dead) <= lowest + 0.1, sampled ~ exp(value / 4)) | A3 = A1 + A2
-# Phase B, attempts with learning, rule A3. Arm L: attempt r plays every episode and records it (chosen plan + 7
+# Phase B, attempts with learning, rule A1 (phase A, 12-13/14: A0 0.324, A1 0.346 with 7 fewer deaths, A2 0.244,
+#   A3 0.170: the safe softmax stalls; the candidates are random, so the attempts differ anyway). Arm L: attempt r plays every episode and records it (chosen plan + 7
 #   sticky plans every 2nd decision, real outcomes); then the model is fine-tuned on 80 base files + ALL its own
 #   recordings so far (1 epoch, --rollout 1, lr 1e-4), and what it met >= 300 frames counts as known (no hazard).
 #   Arm C (control): the same fine-tunes on the base files only, no recordings, the known set stays.
@@ -57,10 +58,10 @@ for arm in L C; do
   own=""
   for r in 1 2 3 4; do
     if [ $arm = L ]; then
-      play $w ${arm}$r $UNK $SAFE --unk-own "$own" --record-test $R/own/r$r
+      play $w ${arm}$r $UNK --unk-own "$own" --record-test $R/own/r$r
       own=${own:+$own,}$R/own/r$r
     else
-      play $w ${arm}$r $UNK $SAFE
+      play $w ${arm}$r $UNK
     fi
     [ $r = 4 ] && break
     finetune $w ${arm}ft$r "$([ $arm = L ] && echo $own)"
