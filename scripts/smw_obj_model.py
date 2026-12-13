@@ -187,7 +187,7 @@ class ObjectWorldModel(nn.Module):
                  prop_embed: bool = False, tile_class: bool = False, tile_drop: float = 0.0,
                  prop_add: bool = False, prop_drop: float = 0.0, cam_input: bool = False, hist: int = 0,
                  res_n: int = 4096, res_ticks: int = 3, res_leak: float = 0.5, res_rho: float = 0.9,
-                 res_density: float = 0.01, res_gain: float = 1.0, res_seed: int = 0):
+                 res_density: float = 0.01, res_gain: float = 1.0, res_seed: int = 0, n_act: int = N_ACT):
         """prev_act: the previous decision's button is an input (state key 'prev', N_ACT = unknown): SMW starts a jump
         only on a fresh press of B (on the ground with B held: 99% jump after a decision without B, 4% after one with
         B). timer_vals: the sprites' three timers as values (/ 255), not only "> 0". frame_input: the game's frame
@@ -211,8 +211,11 @@ class ObjectWorldModel(nn.Module):
         tile_class (2026-12-10): a terrain cell = an embedding of the tile's measured game behaviour (tile_classes) + the
         tile id's embedding as a correction; ids rare in the training maps (buffer tile_seen, set by the trainer) get no
         correction, and in training each cell drops it with probability tile_drop. Killer spot LE8: tile 0x029 (empty in
-        the game) never occurs in the training maps and was imagined as ground."""
+        the game) never occurs in the training maps and was imagined as ground.
+        n_act (2026-12-13): buttons of the action input, 10 (ALL_ACTION_NAMES) or 19 (FULL_ACTION_NAMES: the AZ teacher's
+        spin jumps, left run, ...); the previous button's 'unknown' value is n_act (old models: 10)."""
         super().__init__()
+        self.n_act = n_act
         self.d, self.arch, self.prev_act, self.timer_vals = d, arch, prev_act, timer_vals
         self.frame_input, self.spr_misc, self.level_flags = frame_input, spr_misc, level_flags
         self.own_motion, self.type_drop, self.prop_embed = own_motion, type_drop, prop_embed
@@ -220,6 +223,7 @@ class ObjectWorldModel(nn.Module):
         self.prop_add, self.prop_drop = prop_add, prop_drop
         self.cam_input, self.hist = cam_input, hist
         if arch == 'reservoir':  # 2026-12-13: the transformer replaced by a fixed random reservoir + a ridge readout
+            assert n_act == N_ACT, 'the reservoir input has 10 buttons'
             self._init_reservoir(res_n, res_ticks, res_leak, res_rho, res_density, res_gain, res_seed)
             return
         if hist:
@@ -233,9 +237,9 @@ class ObjectWorldModel(nn.Module):
         nf = 32  # fourier features of a position
         self.kind = nn.Embedding(7, d)  # mario, action, sprite, extended, cluster, bounce, terrain
         self.mario = nn.Linear(MARIO_DIM, d)
-        self.act = nn.Embedding(N_ACT, d)
+        self.act = nn.Embedding(n_act, d)
         if prev_act:
-            self.prev = nn.Embedding(N_ACT + 1, d)  # previous button, N_ACT = unknown (a plan's first decision in data)
+            self.prev = nn.Embedding(n_act + 1, d)  # previous button, n_act = unknown (a plan's first decision in data)
         if frame_input:
             self.frame_lin = nn.Linear(8, d)  # bits of the frame counter, added to the button token
         if level_flags:
@@ -321,7 +325,7 @@ class ObjectWorldModel(nn.Module):
         t_m = t_m[:, None]
         t_a = self.act(act) + k[1]
         if self.prev_act:
-            prev = s['prev'] if 'prev' in s else torch.full_like(act, N_ACT)
+            prev = s['prev'] if 'prev' in s else torch.full_like(act, self.n_act)
             t_a = t_a + self.prev(prev)
         if self.frame_input:
             t_a = t_a + self.frame_lin(bits(s['frame']).to(wdt))

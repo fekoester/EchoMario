@@ -49,6 +49,7 @@ MARIO_BIN = [i for i in MARIO_FLAGS if i != 19]
 # recorded in its plans (the level does not move), so imagined Mario does not walk into unknown tiles. Mario's feet
 # are on row WIDE_R0, column WIDE_C0 (the normal window: row 12, column 6).
 UNKNOWN = 0x201
+PREV_UNKNOWN = 10  # the previous button's 'unknown' value = the model's n_act (set in main)
 
 
 def stitch_terrain(tiles_of, root_frame: int, sub: np.ndarray, plan_frames: np.ndarray, plan_dx: np.ndarray,
@@ -266,8 +267,9 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
                      'act': actions[bb, kk], 'st': st[bb, kk], 'mmove': (dxy[bb, kk] - prev_move[bb, kk]) / 16,
                      'sub0': sub[root_obj[bb]], 'move': prev_move[bb, kk], 'plan': plan_of[bb].astype(ix_t),
                      'k': kk.astype(ix_t),
-                     # previous decision's button (N_ACT = 10 = unknown: the branch start's previous button is not stored)
-                     'prev': np.where(kk > 0, actions[bb, np.maximum(kk - 1, 0)], 10).astype(np.uint8)}
+                     # previous decision's button (PREV_UNKNOWN = the model's n_act: the branch start's previous button
+                     # is not stored)
+                     'prev': np.where(kk > 0, actions[bb, np.maximum(kk - 1, 0)], PREV_UNKNOWN).astype(np.uint8)}
         out['plans'] = {'root_t': rid[ok_b].astype(ix_t), 'root_f': root_obj[ok_b].astype(ix_t),
                         'act': actions[ok_b].astype(np.int64 if dense else np.uint8),
                         'st': st[ok_b].astype(np.int64 if dense else np.uint8)}
@@ -326,6 +328,8 @@ def load(files: list[Path], dev: str, threads: int, wide: bool = False, misc: bo
                                 signed)
     g['tr'] = cat([z.pop('tr') for z in parts])
     g['plans'] = cat([z.pop('plans') for z in parts])
+    if len(g['tr']['act']) and int(g['tr']['act'].max()) >= PREV_UNKNOWN:
+        raise SystemExit(f"data has button {int(g['tr']['act'].max())}: train with --n-act 19")
     if not dense:
         g['plans']['act'], g['plans']['st'] = Wide(g['plans']['act']), Wide(g['plans']['st'])
     return g
@@ -386,6 +390,8 @@ def main() -> None:
                    'GPU kernels and stop')
     p.add_argument('--seed', type=int, default=0, help='weights init, and with --max-frames the data subset')
     p.add_argument('--dev', default='cuda')
+    p.add_argument('--n-act', type=int, default=10, help='buttons of the action input: 10, or 19 for data with the AZ '
+                   'teacher\'s full button set (az_wm_collect.py)')
     p.add_argument('--prev-act', action='store_true', help='the previous decision\'s button as input (fresh B press '
                    'starts a jump)')
     p.add_argument('--timer-vals', action='store_true', help='sprite timers as values, not only > 0')
@@ -475,6 +481,8 @@ def main() -> None:
         sets = {'test': sets['test']}
     assert not (a.train_on_cpu and a.rollout), '--rollout needs the training set on the GPU'
     misc = a.misc_data or a.frame_input or a.spr_misc or a.cam_input
+    global PREV_UNKNOWN
+    PREV_UNKNOWN = json.loads(str(np.load(a.eval or a.init)['kw'])).get('n_act', 10) if (a.eval or a.init) else a.n_act
     G = {k: load(v, 'cpu' if a.train_on_cpu and k == 'train' else dev, 16, a.wide_terrain, misc, a.level_flags,
                  a.spr_misc, a.cam_input, a.hist, a.dense_frames)
          for k, v in sets.items() if v}
@@ -495,7 +503,8 @@ def main() -> None:
           **({'type_drop': a.type_drop} if a.type_drop > 0 else {}), **({'prop_embed': True} if a.prop_embed else {}),
           **({'tile_class': True, 'tile_drop': a.tile_drop} if a.tile_class else {}),
           **({'prop_add': True, 'prop_drop': a.prop_drop} if a.prop_add else {}),
-          **({'cam_input': True} if a.cam_input else {}), **({'hist': a.hist} if a.hist else {})}
+          **({'cam_input': True} if a.cam_input else {}), **({'hist': a.hist} if a.hist else {}),
+          **({'n_act': a.n_act} if a.n_act != 10 else {})}
     if a.eval or a.init:
         z = np.load(a.eval or a.init)
         kw = json.loads(str(z['kw']))
@@ -723,7 +732,7 @@ def main() -> None:
             tiles0 = g['tiles'][root_t].long()
             s = {'mario': g['mario'][root_f].float(), 'spr': g['spr'][root_f].long(), 'ext': g['ext'][root_f].long(),
                  'clu': g['clu'][root_f].long(), 'bnc': g['bnc'][root_f].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device=dev), z0),  # the start window (also from a wide map)
-                 'prev': torch.full((len(ix),), 10, dtype=torch.long, device=dev),  # before the branch: unknown
+                 'prev': torch.full((len(ix),), PREV_UNKNOWN, dtype=torch.long, device=dev),  # before the branch: unknown
                  **({'frame': g['frame'][root_f].long()} if 'frame' in g else {}),
                  **({'cam': g['cam'][root_f].float()} if 'cam' in g else {}),
                  **({'smisc': g['smisc'][root_f].long()} if 'smisc' in g else {}),

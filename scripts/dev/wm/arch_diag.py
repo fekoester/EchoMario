@@ -30,6 +30,12 @@ from smw_obj_train import PLAN, hist_state, load, state
 KS = (1, 4, 8, 16, 30)
 
 
+def unk(model, prev):
+    """Test data (10 buttons, loaded with 'unknown' = 10) -> the model's 'unknown' (19-button models: 19)."""
+    n = getattr(model, 'n_act', 10)
+    return prev if n == 10 else torch.where(prev == 10, torch.full_like(prev, n), prev)
+
+
 def load_model(path: str) -> ObjectWorldModel:
     z = np.load(path)
     m = ObjectWorldModel(**json.loads(str(z['kw']))).cuda().eval()
@@ -45,7 +51,7 @@ def onestep(model, g, n=60000, seed=0):
     for c in range(0, len(idx), 2048):
         i = idx[c:c + 2048]
         t = {k: v[i] for k, v in g['tr'].items()}
-        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], t['prev'], t.get('hist'))
+        s = state(g, t['cur'], t['root'], t['sub0'], t['move'], unk(model, t['prev']), t.get('hist'))
         with torch.autocast('cuda', dtype=torch.float16):
             o = model(s, t['act'].long())
         o = {k: v.float() for k, v in o.items()}
@@ -96,7 +102,7 @@ def rollout(model, g, n_plans=4000, seed=0):
         rf = pl['root_f'][ix]
         s = {'mario': g['mario'][rf].float(), 'spr': g['spr'][rf].long(), 'ext': g['ext'][rf].long(),
              'clu': g['clu'][rf].long(), 'bnc': g['bnc'][rf].long(), 'tiles': shift_tiles(tiles0, z0 := torch.zeros(len(ix), dtype=torch.long, device='cuda'), z0),  # the start window (also from a wide map)
-             'prev': torch.full((len(ix),), 10, dtype=torch.long, device='cuda'),
+             'prev': torch.full((len(ix),), getattr(model, 'n_act', 10), dtype=torch.long, device='cuda'),
              **({'frame': g['frame'][rf].long()} if 'frame' in g else {}),
              **({'smisc': g['smisc'][rf].long()} if 'smisc' in g else {}),
              **({'lflags': g['lflags'][rf].float()} if 'lflags' in g else {}),
