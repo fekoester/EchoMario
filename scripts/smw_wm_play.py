@@ -262,6 +262,12 @@ class ObjPlanner(Planner):
         self.overflows = 0  # rollouts redone with a larger object budget (sparse models)
         self.hist_pad = False  # --hist-pad: missing history at an episode's start = copies of the earliest frame
         self.struct_cands = False  # --struct-cands: 16 left-first / up-down-first candidates (structured)
+        # unknown territory (2026-12-13, --unk-*): LUTs of object types / tile ids that are rare in what the model has
+        # seen; in every imagined decision a plan whose Mario is near one of them dies with probability unk_p (objects)
+        # / unk_tile (tiles), on top of the model's own P(dead): "never seen = dangerous" by default
+        self.unk: dict | None = None
+        self.unk_p, self.unk_tile, self.unk_r = 0.0, 0.0, 24
+        self.temp = 0.0  # --temp: stochastic choice, P(plan) ~ exp(value / temp) (tiles); 0 = the best plan
 
     def batch(self, objs: list[dict], hists: list[list[dict]] | None = None) -> dict:
         """Objects of G episodes (smw_objects.extract) -> batched state tensors. hists: per episode the objects of
@@ -323,12 +329,57 @@ class ObjPlanner(Planner):
         alive = torch.ones(g * n_p, device=self.dev)
         dead_by, goal_by, best_x = (torch.zeros(g * n_p, device=self.dev) for _ in range(3))
         ovf = torch.zeros((), dtype=torch.bool, device=self.dev)
+        start_unk = self.unknown_at_start(s) if self.unk is not None else None
         # fp32 weights: one autocast region for the whole rollout (fp16 weight copies made once, not every step)
         with torch.autocast(self.dev, dtype=torch.float16, enabled=self.dev == 'cuda' and not self.half):
             for k in range(k_n):
                 s, move, alive, dead_by, goal_by, best_x, ovf = step(s, acts[:, k].contiguous(), sub0, move, tiles0,
                                                                       alive, dead_by, goal_by, best_x, ovf, lay)
+                if self.unk is not None:
+                    h = self.hazard(s, move, start_unk)
+                    dead_by, alive = dead_by + alive * h, alive * (1 - h)
         return dead_by.view(g, n_p), goal_by.view(g, n_p), best_x.view(g, n_p), ovf
+
+    def unknown_at_start(self, s: dict) -> dict:
+        """The rare-type objects of the real start state: sprite slots (B, 12) and positions (B, M, 2) px relative to
+        Mario. The model may delete or rename an object it does not know in its rollout; these keep it."""
+        u = self.unk
+        sp = s['spr']
+        slot = (sp[..., 0] > 0) & u['spr'][sp[..., 1].clamp(0, 255)]
+        pos, m = [sp[..., 3:5]], [slot]
+        for key in ('ext', 'clu'):
+            x = s[key]
+            pos.append(x[..., 1:3])
+            m.append((x[..., 0] > 0) & u[key][x[..., 0].clamp(0, 255)])
+        return {'slot': slot, 'pos': torch.cat(pos, 1).float(), 'mask': torch.cat(m, 1)}
+
+    def hazard(self, s: dict, move: torch.Tensor, st: dict) -> torch.Tensor:
+        """P(death) in this imagined decision from unknown things near Mario: an object of a rare type within unk_r px
+        (imagined sprites / extended / cluster objects of a rare type, the start's rare sprites in their imagined slots,
+        or a start rare object where it was at the start, relative to Mario's imagined movement), or a rare tile id in
+        the cells around Mario (window rows 10-13, columns 5-7)."""
+        u, r = self.unk, self.unk_r
+        sp = s['spr']
+        near = (sp[..., 0] > 0) & (sp[..., 3].abs() < r) & (sp[..., 4].abs() < r)
+        hit = (near & (u['spr'][sp[..., 1].clamp(0, 255)] | st['slot'])).any(1)
+        rel = st['pos'] - move[:, None]
+        hit = hit | (st['mask'] & (rel.abs() < r).all(-1)).any(1)
+        for key in ('ext', 'clu'):
+            x = s[key]
+            nr = (x[..., 0] > 0) & (x[..., 1].abs() < r) & (x[..., 2].abs() < r)
+            hit = hit | (nr & u[key][x[..., 0].clamp(0, 255)]).any(1)
+        h = self.unk_p * hit.float()
+        if self.unk_tile > 0:
+            t = s['tiles'][:, 10:14, 5:8].reshape(len(sp), -1)
+            th = u['tile'][t.clamp(0, len(u['tile']) - 1)].any(1)
+            h = 1 - (1 - h) * (1 - self.unk_tile * th.float())
+        return h
+
+    def choose(self, val: torch.Tensor) -> torch.Tensor:
+        """Index of the plan to play per episode: the best, or with --temp a sample ~ exp(value / temp)."""
+        if self.temp <= 0:
+            return val.argmax(1)
+        return torch.multinomial(torch.softmax(val.float() / self.temp, 1), 1, generator=self.gen)[:, 0]
 
     @torch.inference_mode()
     def value(self, ctx: dict, plans: torch.Tensor, sp=None, prior=None, dc=None):
@@ -374,7 +425,7 @@ class ObjPlanner(Planner):
             val = torch.cat([torch.gather(val, 1, top), v2], 1)
             pd = torch.cat([torch.gather(pd, 1, top), pd2], 1)
             gain = torch.cat([torch.gather(gain, 1, top), g2], 1)
-        b = val.argmax(1)
+        b = self.choose(val)
         i = torch.arange(g, device=self.dev)
         return torch.gather(cand, 1, b[:, None, None].expand(-1, 1, PLAN))[:, 0], pd[i, b], gain[i, b]
 
@@ -408,7 +459,8 @@ class ObjPlanner(Planner):
         return val.argmax(1), pd, pg, gain
 
 
-def novelty_rule(train_dir: str, min_frames: int = 2000, min_levels: int = 2):
+def novelty_rule(train_dir: str, min_frames: int = 2000, min_levels: int = 2, own_dirs: tuple = (),
+                 own_frames: int = 300, luts: bool = False):
     """scripts/dev/wm/death_causes.py's rule as a function objs -> bool: a sprite / extended / cluster object within
     64 px of Mario whose type is rare in the fold's training recordings, or a rare tile id in Mario's window."""
     import sys  # noqa: PLC0415
@@ -418,6 +470,11 @@ def novelty_rule(train_dir: str, min_frames: int = 2000, min_levels: int = 2):
     cache.mkdir(parents=True, exist_ok=True)
     cov = coverage(train_dir, cache)
     rare = {k: (cov[k] < min_frames) | (cov[k + '_lv'] < min_levels) for k in ('spr', 'ext', 'clu', 'tile')}
+    for d in own_dirs:  # the agent's own attempts (--record-test): what it has met there often enough is known now
+        own = coverage(d, cache) if Path(d).is_dir() and any(Path(d).glob('*.npz')) else None
+        if own is not None:
+            for k in rare:
+                rare[k] = rare[k] & (own[k] < own_frames)
 
     def novel(o: dict) -> bool:
         sp = np.asarray(o['sprites'], int)
@@ -431,7 +488,7 @@ def novelty_rule(train_dir: str, min_frames: int = 2000, min_levels: int = 2):
                 return True
         tl = np.asarray(o['tiles'], int).ravel()
         return bool(rare['tile'][tl[tl != 0x200]].any())
-    return novel
+    return (novel, rare) if luts else novel
 
 
 def main() -> None:
@@ -489,6 +546,15 @@ def main() -> None:
     p.add_argument('--only-levels', default='', help='comma-separated levels (tests)')
     p.add_argument('--shortlist', type=int, default=4, help='--hybrid H3: size of the model\'s shortlist')
     p.add_argument('--hybrid-log', default='', help='--hybrid: folder for the per-decision logs (one npz per episode)')
+    p.add_argument('--unk-p', type=float, default=0.0, help='--obj: unknown territory: P(death) per imagined decision '
+                   'with an object of a rare type within --unk-r px of Mario (rare = in --novel-train, minus what the '
+                   'agent met >= 300 frames in --unk-own)')
+    p.add_argument('--unk-tile', type=float, default=0.0, help='--obj: the same for rare tile ids around Mario')
+    p.add_argument('--unk-r', type=int, default=24)
+    p.add_argument('--unk-own', default='', help='comma-separated dirs of the agent\'s own recordings (--record-test)')
+    p.add_argument('--temp', type=float, default=0.0, help='--obj: stochastic choice, P(plan) ~ exp(value / temp)')
+    p.add_argument('--record-test', default='', help='folder: the held-out episodes record their own attempts '
+                   '(chosen plan + 7 sticky plans every 2nd decision, real outcomes; smw_wm_collect format)')
     p.add_argument('--novel-train', default='runs/smw/obj_misc/train', help='--hybrid H4: training recordings that '
                    'define which object types / tiles are rare')
     a = p.parse_args()
@@ -500,6 +566,14 @@ def main() -> None:
         planner = Planner(a.weights, dev, a.plans, a.cem, a.elite, a.death_cost, a.goal_bonus, n_mut=a.mutations,
                           risk=a.risk)
     planner.prior_w = a.prior
+    if a.obj and (a.unk_p > 0 or a.unk_tile > 0):
+        _, rare = novelty_rule(a.novel_train, own_dirs=tuple(x for x in a.unk_own.split(',') if x), luts=True)
+        planner.unk = {k: torch.from_numpy(v).to(dev) for k, v in rare.items()}
+        planner.unk_p, planner.unk_tile, planner.unk_r = a.unk_p, a.unk_tile, a.unk_r
+        print('unknown territory: rare sprite types ' + ' '.join(f'{t:02X}' for t in np.flatnonzero(rare['spr'][:256])
+              if t) + f"; rare tile ids {int(rare['tile'].sum())}", flush=True)
+    if a.obj:
+        planner.temp = a.temp
     if a.obj:
         planner.hist_pad, planner.struct_cands = a.hist_pad, a.struct_cands
     student = Student(a.student, dev) if a.student else None
@@ -553,7 +627,9 @@ def main() -> None:
                                      **({'deaths': str(Path(a.save_deaths) / f'{lv}_{n}_{a.tag}.pkl')}
                                         if a.save_deaths else {}),
                                      **({'snaps': str(Path(a.save_snaps) / f'{lv}_{n}_{a.tag}.pkl')}
-                                        if a.save_snaps else {})})
+                                        if a.save_snaps else {}),
+                                     **({'record': str(Path(a.record_test) / f'{lv}~att{n}_{a.tag}.npz'),
+                                         'seed': int(rng.integers(1 << 30))} if a.record_test and part == 'test' else {})})
         job_list.sort(key=lambda j: j['part'] != 'test')
         if a.hybrid:  # every episode once per mode and run, interleaved so that partial results stay comparable
             job_list = [{**j, 'hybrid': a.hybrid, 'mode': m, 'run': r, 'seed': 1000003 * r + 7919 * n + 13 * k,
@@ -579,6 +655,8 @@ def main() -> None:
     def fresh() -> dict:
         return {'trace': deque(maxlen=8), 'ohist': deque(maxlen=16), 'tokens': deque(maxlen=CTX), 'stok': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev), 'pred': None}
 
+    if a.record_test:
+        Path(a.record_test).mkdir(parents=True, exist_ok=True)
     novel_fn = novelty_rule(a.novel_train) if a.hybrid else None
     hlog = Path(a.hybrid_log) if a.hybrid_log else None
     if hlog:
@@ -705,7 +783,7 @@ def main() -> None:
             state[i]['prev'] = best[j]
             state[i]['pred'] = (pd[j], gain[j])
             state[i]['trace'].append((round(pd[j], 3), round(gain[j], 1)))
-            pipes[i].send(plans[j] if a.record or a.audit or a.hybrid else plans[j][0])
+            pipes[i].send(plans[j] if a.record or a.audit or a.hybrid or a.record_test else plans[j][0])
         decisions += len(ids)
         rounds += 1
     for pr in procs:
