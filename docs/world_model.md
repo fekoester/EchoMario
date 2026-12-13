@@ -1114,6 +1114,29 @@ The hazard saves Mario at the new objects (7 fewer deaths) without costing progr
 for standing still (A3: 17 of 32 episodes end without progress), which the per-decision offline test could not see.
 Phase B (attempts with learning) runs with A1.
 
+**Several attempts with learning (2026-12-14, `attempts.sh` phase B).** Rule A1, 4 attempts per held-out episode.
+Arm L records every attempt (the chosen plan + 7 sticky plans every 2nd decision, real outcomes), then fine-tunes on
+80 base files + all its own recordings so far (1 epoch, `--rollout 1`, lr 1e-4) and counts the object types it met
+>= 300 frames as known (no hazard). Arm C (control) gets the same fine-tunes on the base files only. The player never
+sees teacher data of the held-out levels, only its own play. Paired per (level, start), 32 episodes:
+
+| attempt | L progress | goals | died | C progress | goals | died | L vs C | probe dead@30 AUC / Brier (L, C) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 0.270 | 0 | 18 | 0.299 | 2 | 15 | -0.029 (0.045) | 0.772 / 0.177 (same model) |
+| 2 | 0.373 | 2 | 16 | 0.285 | 1 | 14 | +0.088 (0.043) | 0.810 / 0.145 vs 0.788 / 0.164 |
+| 3 | 0.398 | 3 | 12 | 0.271 | 2 | 16 | +0.128 (0.050) | 0.816 / 0.139 vs 0.772 / 0.177 |
+| 4 | **0.405** | **6** | 15 | 0.261 | 2 | 16 | **+0.145 (0.049, 18+/6-)** | 0.835 / 0.124 vs 0.777 / 0.176 |
+
+L gains +0.136 (se 0.050, 20+/5-) from attempt 1 to 4, C loses -0.038 (0.030): the gain comes from the own recordings,
+not from the extra training. Run-to-run noise with the same model and rule (A1, L1, C1): differences up to 0.076
+(se ~0.04). L4 = 0.405 is the best the world-model player has reached on fold 0 (before 0.378-0.384), 6 goals its
+most. The probe (held-out teacher test set, which L never trains on) improves too: the own attempts teach the model
+the new levels' objects in general, not only the plans it tried. Per level the gains sit where the player first died
+at new things: ChocolateIsland3 (0.14/0.29 -> 0.62/0.99), VanillaDome5 start 0 (0.06 -> 0.95), YoshiIsland1 start 20
+(0.01 -> 0.95), L54 start 0 (0.31 -> 0.81), LE8 (+0.08..0.15); levels it already cleared or never passes (L0F, L49,
+L5A, LEC, the Bridges) stay. Attempt-to-attempt the progress per episode still jumps (e.g. Bridges1 0.20 -> 0.04):
+one attempt is a noisy measure.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
