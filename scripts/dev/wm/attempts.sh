@@ -16,7 +16,8 @@
 cd "$(dirname "$0")/../../.." || exit 1
 export PYTHONPATH=scripts
 GPU="env -u HSA_OVERRIDE_GFX_VERSION PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True $HOME/venvs/rocm/bin/python -W ignore"
-R=runs/smw/attempts
+R=${R:-runs/smw/attempts}  # replication: R=runs/smw/attempts_s1 SEED=1 SKIP_A=1 scripts/dev/wm/attempts.sh
+SEED=${SEED:-0}
 M=$R/models
 mkdir -p $M
 BASE=runs/smw/obj_f0/models/ospFR.npz
@@ -40,18 +41,20 @@ PY
 finetune() {  # $1 init, $2 tag, $3 extra dirs (comma-separated, may be empty)
   [ -f $M/$2.npz ] && { log "$2 exists"; return; }
   log "fine-tune $2 from $(basename $1), extra: ${3:-none}"
-  $GPU scripts/smw_obj_train.py --data runs/smw/obj_misc --out $M --tag $2 --init $1 --arch sparse --seed 0 \
+  $GPU scripts/smw_obj_train.py --data runs/smw/obj_misc --out $M --tag $2 --init $1 --arch sparse --seed $SEED \
     --epochs 1 --lr 1e-4 --rollout 1 --max-files 80 --test-files 20 --test-plans 2000 --batch 512 --compile \
     --log-every 500 --w-move 10 --w-mcont 10 --prev-act --frame-input --misc-data ${3:+--extra $3} > $M/$2.log 2>&1 \
     || { log "$2 FAILED: $(grep -a Error $M/$2.log | tail -1)"; exit 1; }
   grep -a "^train:\|   test:" $M/$2.log | tail -2 | cut -c1-300 | sed 's/^/  /'
 }
 cp -n $BASE $M/ospFR.npz
+if [ -z "$SKIP_A" ]; then
 log "phase A: planner rules"
 play $M/ospFR.npz A0
 play $M/ospFR.npz A1 $UNK
 play $M/ospFR.npz A2 $SAFE
 play $M/ospFR.npz A3 $UNK $SAFE
+fi
 log "phase B: attempts with learning (L) and control (C)"
 for arm in L C; do
   w=$M/ospFR.npz
