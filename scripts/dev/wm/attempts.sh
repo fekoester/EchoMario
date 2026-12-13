@@ -18,6 +18,8 @@ export PYTHONPATH=scripts
 GPU="env -u HSA_OVERRIDE_GFX_VERSION PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True $HOME/venvs/rocm/bin/python -W ignore"
 R=${R:-runs/smw/attempts}  # replication: R=runs/smw/attempts_s1 SEED=1 SKIP_A=1 scripts/dev/wm/attempts.sh
 SEED=${SEED:-0}
+ROUNDS=${ROUNDS:-4}  # attempts per arm; more later: ROUNDS=8 ARMS=L SKIP_A=1 (existing plays / fine-tunes are kept)
+ARMS=${ARMS:-L C}
 M=$R/models
 mkdir -p $M
 BASE=runs/smw/obj_f0/models/ospFR.npz
@@ -56,23 +58,23 @@ play $M/ospFR.npz A2 $SAFE
 play $M/ospFR.npz A3 $UNK $SAFE
 fi
 log "phase B: attempts with learning (L) and control (C)"
-for arm in L C; do
+for arm in $ARMS; do
   w=$M/ospFR.npz
   own=""
-  for r in 1 2 3 4; do
+  for r in $(seq 1 $ROUNDS); do
     if [ $arm = L ]; then
       play $w ${arm}$r $UNK --unk-own "$own" --record-test $R/own/r$r
       own=${own:+$own,}$R/own/r$r
     else
       play $w ${arm}$r $UNK
     fi
-    [ $r = 4 ] && break
+    [ $r = $ROUNDS ] && break
     finetune $w ${arm}ft$r "$([ $arm = L ] && echo $own)"
     w=$M/${arm}ft$r.npz
   done
 done
 log "summary"
-for t in A0 A1 A2 A3 L1 L2 L3 L4 C1 C2 C3 C4; do
+for t in A0 A1 A2 A3 $(for a in L C; do seq -f "$a%g" 1 $ROUNDS; done); do
   f=$(ls $M/*.$t.play.json 2>/dev/null | head -1)
   [ -n "$f" ] && python3 -c "
 import json; d=json.load(open('$f'))

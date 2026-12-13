@@ -4,7 +4,7 @@ on its own recordings of the held-out levels) and the control (C: the same fine-
 (level, start) against attempt 1 and L against C at the same attempt; run-to-run noise from the plays with the same
 model and rule (A1, L1, C1). Per level: progress over the attempts.
 
-    python3 scripts/dev/wm/attempts_report.py [--per-level]
+    python3 scripts/dev/wm/attempts_report.py [--per-level] [--dir=runs/smw/attempts_s1]
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-M = Path('runs/smw/attempts/models')
+M = Path(next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--dir=')), 'runs/smw/attempts')) / 'models'
 
 
 def load(tag: str) -> dict | None:
@@ -32,19 +32,19 @@ def paired(a: dict, b: dict) -> str:
 
 
 def main() -> None:
-    runs = {t: load(t) for t in ['A0', 'A1', 'A2', 'A3'] + [f'{a}{r}' for a in 'LC' for r in (1, 2, 3, 4)]}
+    runs = {t: load(t) for t in ['A0', 'A1', 'A2', 'A3'] + [f'{a}{r}' for a in 'LC' for r in range(1, 21)]}
     runs = {t: r for t, r in runs.items() if r}
     print(f'{"run":4s} {"progress":>8s} {"goals":>5s} {"died":>5s} | {"vs attempt 1":>22s} | {"L vs C":>22s}')
     for t, r in runs.items():
         v = list(r.values())
         line = (f'{t:4s} {np.mean([x["progress"] for x in v]):8.3f} {sum(x["goal"] for x in v):5d} '
                 f'{sum(x["died"] for x in v):5d}')
-        if t[0] in 'LC' and t[1] != '1' and f'{t[0]}1' in runs:
+        if t[0] in 'LC' and t[1:] != '1' and f'{t[0]}1' in runs:
             line += f' | {paired(r, runs[t[0] + "1"]):>22s}'
         else:
             line += f' | {"":>22s}'
-        if t[0] == 'L' and f'C{t[1]}' in runs:
-            line += f' | {paired(r, runs["C" + t[1]]):>22s}'
+        if t[0] == 'L' and f'C{t[1:]}' in runs:
+            line += f' | {paired(r, runs["C" + t[1:]]):>22s}'
         print(line)
     same = [runs[t] for t in ('A1', 'L1', 'C1') if t in runs]
     if len(same) >= 2:
