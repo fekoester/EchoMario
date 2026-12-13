@@ -985,6 +985,35 @@ no training level has it, so the model has no idea what it does.
 - Infrastructure: 2x faster rollout training, `progress_view.py`, checkpoint plays, play-state benchmark
   (`--save-snaps`, `snap_real.py`, `snap_model.py`), death audits, `stall_spot.py`, `type_drift.py`.
 
+### AlphaZero-style teacher (oracle3, 2026-12-12/13)
+
+`scripts/dev/wm/oracle3.py`: oracle2's search (the real game as the model, 19 buttons, door plans) plus 12 closed-loop
+proposals from a policy network (`az_net.py`) trained on the search's own results (soft target over the best real
+value per first button; `az_train.py`, each version from scratch with early stopping). The teacher may learn all 64
+levels (the student never trains on held-out data). Self-play in segments from points on A* runs
+(`R=runs/smw/az_all ALL=1 scripts/dev/wm/az_run.sh`, report `az_report.py runs/smw/az_all`); 64 fixed eval segments,
+gain over the search without network (v0, 27.1 tiles per segment):
+
+| version | v1 | v2 | v3 | v4 |
+|---|---|---|---|---|
+| gain vs v0 (tiles / segment) | +3.9 (0.9) | +5.3 (1.5) | +5.8 (1.3) | +5.6 (1.5) |
+
+Plateau after v3, run stopped. **Full levels** (`oracle3.py --full runs/smw/az_all/full_v3.json --policy v3`: all 64
+levels x starts 0 / 20, 7200 steps, stagnation 900, through exits; 6.7 h on 15 workers;
+`az_full_compare.py runs/smw/az_all/full_v3.json --per-level`), progress = room 0's x (1.0 only with the goal):
+
+| v3 vs | pairs | v3 | other | diff (se) | better / worse | goals v3 / other | died v3 / other |
+|---|---|---|---|---|---|---|---|
+| oracle2 (20 levels) | 40 | 0.772 | 0.760 | +0.013 (0.034) | 4 / 5 | 0.42 / 0.42 | 0.07 / 0.05 |
+| old oracle | 128 | 0.847 | 0.733 | +0.114 (0.021) | 42 / 7 | 0.50 / 0.23 | 0.05 / 0.07 |
+| A* (start 0) | 64 | 0.847 | 0.739 | +0.107 (0.033) | 16 / 5 | 0.50 / 0.19 | 0.06 / 0.17 |
+
+The network's gain within segments does not carry over to whole levels against oracle2: both stop at the same stall
+spots (Bridges2, L0F, LE3, ...); single levels differ (L49 0.97 vs 0.23, L11 1.00 vs 0.51; L5A 0.31 vs 0.94). v3 is
+the best teacher overall (goal in half the episodes, 5% deaths). Every decision of every episode is saved
+(`runs/smw/az_all/full/v3/*.npz`: scene, all candidates' first buttons / sources / real outcomes / values / buttons,
+chosen plan), so episodes replay exactly.
+
 ### Reservoir imaginator (resF, 2026-12-13)
 
 ospF's pipeline with the transformer replaced by a fixed random reservoir (4096 units, density 0.01, spectral radius
