@@ -998,7 +998,7 @@ gain over the search without network (v0, 27.1 tiles per segment):
 |---|---|---|---|---|
 | gain vs v0 (tiles / segment) | +3.9 (0.9) | +5.3 (1.5) | +5.8 (1.3) | +5.6 (1.5) |
 
-Plateau after v3, run stopped. **Full levels** (`oracle3.py --full runs/smw/az_all/full_v3.json --policy v3`: all 64
+Plateau after v3, run stopped. **Full levels** (`oracle3.py --full runs/smw/az_all/full_v3.json --policy runs/smw/az_all/policy/v3.pt --workers 15`: all 64
 levels x starts 0 / 20, 7200 steps, stagnation 900, through exits; 6.7 h on 15 workers;
 `az_full_compare.py runs/smw/az_all/full_v3.json --per-level`), progress = room 0's x (1.0 only with the goal):
 
