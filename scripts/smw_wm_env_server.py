@@ -14,6 +14,12 @@ Job 'deaths' (output path): the emulator state, the extracted objects and the pl
 are kept; if the episode ends in death they are pickled to that path (scripts/dev/wm/death_audit.py replays them).
 These states come from the ROM: never commit them.
 
+Job 'hybrid' (n candidates; scripts/dev/wm/hybrid_play.sh): at every decision this process draws the n candidate plans
+itself (the planner's scheme: the previous chosen plan shifted, 8 mutations of it, the 10 buttons held, sticky random
+plans), plays every one in a copy of the real game and sends them with their real outcomes (status, ground) along with
+the frame; the player judges them with the model, mixes model and real judgement as its mode says and answers with the
+chosen plan.
+
 Job 'mutate' (seed): play a mutated copy of the level (pits, walls, steps, enemies; training levels only).
 
 Recording (job 'record': output path): every 2nd decision the chosen plan and 7 sticky random plans are played from
@@ -73,6 +79,22 @@ def audit(env: SMWEnv, plan: np.ndarray) -> tuple[int, float]:
     return status, gain
 
 
+def hybrid_cands(rng, prev: np.ndarray, n: int, n_act: int = 10, move: int = 8) -> np.ndarray:
+    """n candidate plans (n, PLAN) as smw_wm_play.ObjPlanner.plan draws them: shifted previous plan, 8 mutations of
+    it (each decision re-drawn with p 0.2), every button held, sticky random plans (first button any button with p
+    0.15, then each decision keeps the previous button with p 0.7)."""
+    sh = np.r_[prev[1:], prev[-1:]].astype(np.int64)
+    mut = np.where(rng.random((8, PLAN)) < 0.2, rng.integers(0, move, (8, PLAN)), sh)
+    const = np.repeat(np.arange(n_act)[:, None], PLAN, 1)
+    k = n - 1 - 8 - n_act
+    st = rng.integers(0, move, (k, PLAN))
+    st[:, 0] = np.where(rng.random(k) < 0.15, rng.integers(0, n_act, k), st[:, 0])
+    keep = rng.random((k, PLAN)) < 0.7
+    for j in range(1, PLAN):
+        st[:, j] = np.where(keep[:, j], st[:, j - 1], st[:, j])
+    return np.concatenate([sh[None], mut, const, st]).astype(np.uint8)
+
+
 def main() -> None:
     port, key, cfg_path = sys.argv[1:4]
     cfg = json.loads(open(cfg_path).read())['config']
@@ -112,6 +134,8 @@ def main() -> None:
         if ctx_frames:
             conn.send(('init', ctx_frames[-(CTX - 1):]))
         done, steps, d, outcome = False, 0, 0, None
+        prev_plan = np.zeros(PLAN, np.uint8)
+        t_real = 0.0
         ring = deque(maxlen=12) if job.get('deaths') or job.get('snaps') else None  # last decisions (job 'deaths')
         snaps = []  # job 'snaps': every 25th decision (at most 20): state, objects, the 8 decisions before
         while not done:
@@ -119,6 +143,12 @@ def main() -> None:
             msg = ('obs', pack(o), outcome, int(env.track.since_progress))
             if job.get('objects'):  # object world model: every object of the scene (smw_objects.py)
                 msg = (*msg, extract(env, wide=bool(job.get('wide'))))
+            if job.get('hybrid'):  # candidates + their real outcomes (status, ground)
+                tr0 = time.perf_counter()
+                cands = hybrid_cands(rng, prev_plan, int(job['hybrid']))
+                real = np.asarray([audit(env, c) for c in cands], np.float32)
+                t_real += time.perf_counter() - tr0
+                msg = (*msg, cands, real)
             if ring is not None:
                 ring.append({'d': d, 'sim': env.get_sim_state(), 'objs': msg[4] if len(msg) > 4 else None,
                              'progress': float(info.get('progress', 0.0)) if isinstance(info, dict) else 0.0})
@@ -129,6 +159,7 @@ def main() -> None:
             outcome = None
             msg = conn.recv()
             plan = np.asarray(msg if isinstance(msg, list) else [msg] * PLAN, np.uint8)
+            prev_plan = plan
             if ring is not None:
                 ring[-1]['plan'] = plan.copy()
             if rec is not None:
@@ -168,7 +199,8 @@ def main() -> None:
         conn.send(('end', {**{k: job[k] for k in ('level', 'noop', 'part')}, 'start': job.get('start', 0),
                            'progress': float(info['progress']), 'goal': bool(info['reached_goal']),
                            'died': bool(info['died']), 'rooms': int(info['room']), 'steps': steps,
-                           'branches': n_br, 'seconds': round(time.perf_counter() - t0, 1)}))
+                           'branches': n_br, 'seconds': round(time.perf_counter() - t0, 1),
+                           **({'mode': job['mode'], 'real_seconds': round(t_real, 1)} if job.get('hybrid') else {})}))
 
 
 if __name__ == '__main__':

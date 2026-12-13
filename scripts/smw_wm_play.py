@@ -379,6 +379,61 @@ class ObjPlanner(Planner):
         return torch.gather(cand, 1, b[:, None, None].expand(-1, 1, PLAN))[:, 0], pd[i, b], gain[i, b]
 
 
+    @torch.inference_mode()
+    def hybrid(self, ctx: dict, prev: torch.Tensor, cand: torch.Tensor, real: torch.Tensor, modes: list[str],
+               novel: torch.Tensor, shortlist: int = 4):
+        """Hybrid planning (diagnosis of the gap to the oracle, 2026-12-13): the same candidates (G, N, K), judged by
+        the model and in the real game (real (G, N, 2): status 0 alive / 1 dead / 2 goal-or-exit, ground in tiles); each
+        episode's mode decides which judgement the value uses:
+          M  model only              O  real game only (oracle)
+          H1 real death / goal, model ground       H2 model death / goal, real ground
+          H3 the model's top `shortlist` plans, the real game picks among them
+          H4 real game while a new object / tile (rare in training) is near Mario, model otherwise
+        -> chosen index (G,), model P(dead), P(goal), ground (G, N) (for the logs)."""
+        ctx = {**ctx, 'prev': prev[:, 0].long()}
+        pds, pgs, gains = map(torch.stack, zip(*[self.imagine(m, ctx, cand) for m in self.omodels]))
+        pd, pg, gain = pds.mean(0), pgs.mean(0), gains.mean(0)
+        gain_m = gain.clamp(max=self.gain_cap) if self.gain_cap > 0 else gain
+        st, r_gain = real[..., 0], real[..., 1]
+        r_pd, r_pg = (st == 1).float(), (st == 2).float()
+
+        def v(pd_, pg_, g_):
+            return (1 - pd_) * g_ - self.death_cost * pd_ + self.goal_bonus * pg_
+        v_m, v_r = v(pd, pg, gain_m), v(r_pd, r_pg, r_gain)
+        top = v_m.topk(min(shortlist, v_m.shape[1]), 1).indices
+        table = {'M': v_m, 'O': v_r, 'H1': v(r_pd, r_pg, gain_m), 'H2': v(pd, pg, r_gain),
+                 'H3': torch.full_like(v_m, -1e9).scatter(1, top, torch.gather(v_r, 1, top)),
+                 'H4': torch.where(novel[:, None], v_r, v_m)}
+        val = torch.stack([table[m][j] for j, m in enumerate(modes)])
+        return val.argmax(1), pd, pg, gain
+
+
+def novelty_rule(train_dir: str, min_frames: int = 2000, min_levels: int = 2):
+    """scripts/dev/wm/death_causes.py's rule as a function objs -> bool: a sprite / extended / cluster object within
+    64 px of Mario whose type is rare in the fold's training recordings, or a rare tile id in Mario's window."""
+    import sys  # noqa: PLC0415
+    sys.path.insert(0, str(Path(__file__).parent / 'dev' / 'wm'))
+    from death_causes import coverage  # noqa: PLC0415
+    cache = Path(os.environ.get('DC_CACHE', '/tmp/claude-1000/death_causes_cache'))
+    cache.mkdir(parents=True, exist_ok=True)
+    cov = coverage(train_dir, cache)
+    rare = {k: (cov[k] < min_frames) | (cov[k + '_lv'] < min_levels) for k in ('spr', 'ext', 'clu', 'tile')}
+
+    def novel(o: dict) -> bool:
+        sp = np.asarray(o['sprites'], int)
+        m = (sp[:, 0] > 0) & (np.abs(sp[:, 3]) < 64) & (np.abs(sp[:, 4]) < 64)
+        if rare['spr'][sp[m, 1]].any():
+            return True
+        for key, arr in (('ext', o['extended']), ('clu', o['cluster'])):
+            x = np.asarray(arr, int)
+            m = (x[:, 0] > 0) & (np.abs(x[:, 1]) < 64) & (np.abs(x[:, 2]) < 64)
+            if rare[key][x[m, 0]].any():
+                return True
+        tl = np.asarray(o['tiles'], int).ravel()
+        return bool(rare['tile'][tl[tl != 0x200]].any())
+    return novel
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument('weights')
@@ -427,6 +482,15 @@ def main() -> None:
                    'history with copies of the earliest frame instead of "unknown"')
     p.add_argument('--save-deaths', default='', help='folder: every episode that ends in death saves the emulator '
                    'state, objects and played plan of its last 12 decisions there (scripts/dev/wm/death_audit.py)')
+    p.add_argument('--hybrid', type=int, default=0, help='--obj: hybrid diagnosis with this many candidates per '
+                   'decision, all played in the real game too (ObjPlanner.hybrid, scripts/dev/wm/hybrid_play.sh)')
+    p.add_argument('--modes', default='M,O,H1,H2,H3,H4', help='--hybrid: modes, each plays every held-out episode')
+    p.add_argument('--hybrid-runs', type=int, default=1)
+    p.add_argument('--only-levels', default='', help='comma-separated levels (tests)')
+    p.add_argument('--shortlist', type=int, default=4, help='--hybrid H3: size of the model\'s shortlist')
+    p.add_argument('--hybrid-log', default='', help='--hybrid: folder for the per-decision logs (one npz per episode)')
+    p.add_argument('--novel-train', default='runs/smw/obj_misc/train', help='--hybrid H4: training recordings that '
+                   'define which object types / tiles are rare')
     a = p.parse_args()
     dev = 'cuda'
     if a.obj:
@@ -480,6 +544,8 @@ def main() -> None:
         job_list = []
         for lv, f in sorted(fold_of.items()):
             part = 'test' if f == a.fold else 'train'
+            if a.only_levels and lv not in a.only_levels.split(','):
+                continue
             if part in a.parts.split(','):
                 for n in (a.starts if part == 'test' else a.train_starts).split(','):
                     job_list.append({'level': lv, 'noop': int(n), 'part': part, 'max_steps': a.max_steps,
@@ -489,6 +555,12 @@ def main() -> None:
                                      **({'snaps': str(Path(a.save_snaps) / f'{lv}_{n}_{a.tag}.pkl')}
                                         if a.save_snaps else {})})
         job_list.sort(key=lambda j: j['part'] != 'test')
+        if a.hybrid:  # every episode once per mode and run, interleaved so that partial results stay comparable
+            job_list = [{**j, 'hybrid': a.hybrid, 'mode': m, 'run': r, 'seed': 1000003 * r + 7919 * n + 13 * k,
+                         **({'deaths': str(Path(a.save_deaths) / f"{j['level']}_{j['noop']}_{a.tag}_{m}_{r}.pkl")}
+                            if a.save_deaths else {})}
+                        for r in range(a.hybrid_runs) for n, j in enumerate(job_list)
+                        for k, m in enumerate(a.modes.split(','))]
         jobs, n_jobs = iter(job_list), len(job_list)
     key = secrets.token_bytes(16)
     # backlog: with the default of 1, a burst of 8 connecting emulators can lose one under load (seen 12-08: the
@@ -507,6 +579,11 @@ def main() -> None:
     def fresh() -> dict:
         return {'trace': deque(maxlen=8), 'ohist': deque(maxlen=16), 'tokens': deque(maxlen=CTX), 'stok': deque(maxlen=CTX), 'prev': torch.zeros(PLAN, dtype=torch.long, device=dev), 'pred': None}
 
+    novel_fn = novelty_rule(a.novel_train) if a.hybrid else None
+    hlog = Path(a.hybrid_log) if a.hybrid_log else None
+    if hlog:
+        hlog.mkdir(parents=True, exist_ok=True)
+    out = Path(a.record) / 'play.json' if a.record else Path(a.weights.split(',')[0]).with_suffix(f'.{a.tag}.play.json')
     state: dict[int, dict] = {}
     for i, c in enumerate(pipes):
         j = next(jobs, None)
@@ -514,6 +591,7 @@ def main() -> None:
         if j is None:
             continue
         state[i] = fresh()
+        state[i]['mode'], state[i]['run'] = j.get('mode'), j.get('run', 0)
     conn_id = {id(c): i for i, c in enumerate(pipes)}
     rows, calib = [], []  # calib: (predicted P(dead), predicted gain, real dead, real gain) of chosen plans
     t0 = time.time()
@@ -531,11 +609,25 @@ def main() -> None:
                         state[i]['stok'].append(tk)
             elif kind == 'end':
                 r = msg[0]
+                if a.hybrid:
+                    h = state[i]['hlog']
+                    r['decisions'] = len(h['chosen'])
+                    r['novel_frac'] = float(np.mean(h['novel'])) if h['novel'] else 0.0
+                    if hlog and h['chosen']:
+                        np.savez_compressed(
+                            hlog / f"{r['mode']}_{r['level']}_{r['noop']}_{a.tag}_{state[i]['run']}.npz",
+                            cands=np.stack(h['cands']), real=np.stack(h['real']).astype(np.float16),
+                            m_pd=np.stack(h['pd']).astype(np.float16), m_pg=np.stack(h['pg']).astype(np.float16),
+                            m_gain=np.stack(h['gain']).astype(np.float16), chosen=np.asarray(h['chosen'], np.uint8),
+                            novel=np.asarray(h['novel'], bool), since=np.asarray(h['since'], np.int32),
+                            meta=json.dumps({**r, 'run': state[i]['run'], 'shortlist': a.shortlist}))
                 rows.append({**r, 'policy': 'wm', 'trace': list(state[i]['trace']),
                              **({'audit': state[i].get('audit', [])} if a.audit else {})})  # last 8 chosen (P(dead), gain)
                 branches += r.get('branches', 0)
                 cal = np.asarray(calib[-2000:]) if calib else np.zeros((1, 4))
-                print(time.strftime('%H:%M:%S ') + f"{len(rows):4d}/{n_jobs} {r['part']:5s} {r['level']:18s} "
+                if a.hybrid:
+                    out.write_text(json.dumps(rows, indent=1))  # partial results survive a crash
+                print(time.strftime('%H:%M:%S ') + f"{len(rows):4d}/{n_jobs} {r.get('mode', r['part']):5s} {r['level']:18s} "
                       f"prog {r['progress']:.2f} goal {int(r['goal'])} died {int(r['died'])} | {r['steps']} steps, "
                       f"{r['seconds']} s" + (f" | {branches} branches; chosen plans (last 2000): P(dead) "
                                              f"{cal[:, 0].mean():.3f} -> real {cal[:, 2].mean():.3f}, gain "
@@ -547,10 +639,13 @@ def main() -> None:
                     del state[i]
                 else:
                     state[i] = fresh()
+                    state[i]['mode'], state[i]['run'] = j.get('mode'), j.get('run', 0)
             else:
                 frame, outcome, *extra = msg
                 state[i]['since'] = extra[0] if extra else 0
                 state[i]['objs'] = extra[1] if len(extra) > 1 else None
+                if a.hybrid:
+                    state[i]['cands'], state[i]['real'] = extra[2], extra[3]
                 if outcome is not None and state[i]['pred'] is not None:
                     calib.append((*state[i]['pred'], float(outcome[0] == 1), outcome[1]))
                     state[i].setdefault('audit', []).append((*state[i]['pred'], int(outcome[0]), outcome[1]))
@@ -585,21 +680,43 @@ def main() -> None:
             stuck = [state[i]['since'] >= a.stall_steps for i in ids]
             dc = torch.tensor([[a.stall_death_cost if s else a.death_cost] for s in stuck], device=dev)
             planner.noise = torch.tensor([[a.stall_noise if s else 0.0] for s in stuck], device=dev)
-        best, pd, gain = planner.plan(ctx, torch.stack([state[i]['prev'] for i in ids]), sp, prior, dc)
+        if a.hybrid:
+            prev = torch.stack([state[i]['prev'] for i in ids])
+            cand = torch.from_numpy(np.stack([state[i]['cands'] for i in ids]).astype(np.int64)).to(dev)
+            real = torch.from_numpy(np.stack([state[i]['real'] for i in ids]).astype(np.float32)).to(dev)
+            nov = [novel_fn(state[i]['objs']) for i in ids]
+            b, mpd, mpg, mgain = planner.hybrid(ctx, prev, cand, real, [state[i]['mode'] for i in ids],
+                                                torch.tensor(nov, device=dev), a.shortlist)
+            gi = torch.arange(len(ids), device=dev)
+            best, pd, gain = cand[gi, b], mpd[gi, b], mgain[gi, b]
+            bl, mpd, mpg, mgain = b.tolist(), mpd.cpu().numpy(), mpg.cpu().numpy(), mgain.cpu().numpy()
+            for j, i in enumerate(ids):
+                h = state[i].setdefault('hlog', {k: [] for k in ('cands', 'real', 'pd', 'pg', 'gain', 'chosen',
+                                                                 'novel', 'since')})
+                for k, v in (('cands', state[i]['cands']), ('real', state[i]['real']), ('pd', mpd[j]),
+                             ('pg', mpg[j]), ('gain', mgain[j]), ('chosen', bl[j]), ('novel', nov[j]),
+                             ('since', state[i]['since'])):
+                    h[k].append(v)
+        else:
+            best, pd, gain = planner.plan(ctx, torch.stack([state[i]['prev'] for i in ids]), sp, prior, dc)
         plans, pd, gain = best.tolist(), pd.tolist(), gain.tolist()
         t_gpu += time.time() - tg
         for j, i in enumerate(ids):
             state[i]['prev'] = best[j]
             state[i]['pred'] = (pd[j], gain[j])
             state[i]['trace'].append((round(pd[j], 3), round(gain[j], 1)))
-            pipes[i].send(plans[j] if a.record or a.audit else plans[j][0])
+            pipes[i].send(plans[j] if a.record or a.audit or a.hybrid else plans[j][0])
         decisions += len(ids)
         rounds += 1
     for pr in procs:
         pr.wait()
     el = time.time() - t0
-    out = Path(a.record) / 'play.json' if a.record else Path(a.weights.split(',')[0]).with_suffix(f'.{a.tag}.play.json')
     out.write_text(json.dumps(rows, indent=1))
+    for m in (a.modes.split(',') if a.hybrid else []):
+        r = [x for x in rows if x.get('mode') == m]
+        if r:
+            print(f"hybrid {m:3s}: prog {np.mean([x['progress'] for x in r]):.3f} goal {np.mean([x['goal'] for x in r]):.3f}"
+                  f" died {np.mean([x['died'] for x in r]):.3f} (n {len(r)})", flush=True)
     for part in ('test', 'train'):
         r = [x for x in rows if x['part'] == part]
         if r and not a.record:
