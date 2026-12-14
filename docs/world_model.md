@@ -1164,6 +1164,34 @@ best: the model specialises on what its own play meets. The levels split in thre
 +0.104 (se 0.048), L5 vs L1 +0.134 (0.043, 19+/6-); the control stays flat as in seed 0. Same picture: a jump in
 the first attempts, then around 0.40-0.44.
 
+### Brain-view video (2026-12-14)
+
+`scripts/dev/wm/brain_record.py` plays one level with the best player (ospFR, or a fine-tuned model after its own
+attempts, with the unknown-territory hazard) and keeps per decision:
+- the model's input: objects with type, position and the "unknown" flag; the 22 x 28 terrain window;
+- the transformer's activity: every token's hidden state after each of the 6 layers, and the Mario token's attention
+  (captured with forward hooks and an explicit attention computation on the batch-1 path);
+- the chosen plan's and the alternatives' imagined futures, with P(dead) including the hazard;
+- all 128 candidates' values.
+
+`scripts/dev/wm/brain_video.py` replays the episodes in the emulator and draws a 1920 x 1080 dashboard in the
+think-video style:
+- **game:** the imagined future, the alternatives, the imagined enemies, unknown objects marked "?", and attention
+  lines to the objects;
+- **input:** a minimap of the tile classes, shaded by attention to the terrain patches;
+- **neurons:** the Mario token after each layer, and every token after the last layer, each neuron as a z-score over
+  the episode;
+- **imagination:** the plan's buttons, the risk curve and the candidate scatter;
+- **below the game:** a SNES controller and the learning curve over attempts.
+
+Example (fold 0 held-out):
+
+| level, start | attempt 1 (ospFR) | attempt 6 (Lft5, fine-tuned on its own attempts 1-5) |
+|---|---|---|
+| YoshiIsland1, 20 | 0.82, died | 0.95, goal |
+| VanillaDome5, 0 | 0.30, stalled | 0.95, goal |
+| ChocolateIsland3, 20 | 0.14, stalled | 0.62, stalled |
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
