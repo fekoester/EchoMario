@@ -2,6 +2,9 @@
 
 [![tests](https://github.com/fekoester/EchoMario/actions/workflows/tests.yml/badge.svg)](https://github.com/fekoester/EchoMario/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Gymnasium](https://img.shields.io/badge/env-Gymnasium-0081a5.svg)](#earlier-work)
+[![PyTorch](https://img.shields.io/badge/PyTorch-world%20model-ee4c2c.svg)](scripts/smw_obj_model.py)
 
 **A Super Mario World player that imagines the future with a learned world model and gets better by learning from
 its own attempts.**
@@ -222,6 +225,15 @@ docs/real_mario.md              SMW setup, RAM, teachers, reservoir and imitatio
   A 3000-neuron frozen reservoir finishes 55 % of unseen gaps levels, where a linear readout of the current frame
   finishes none. See [docs/imitation.md](docs/imitation.md) and the `v0.3-reservoir-imitation` branch. The toy
   environment still works: `gym.make("EchoMario/ToyPlatformer-v0")` after `import echomario`.
+
+  <p align="center">
+    <img src="docs/media/imitation_dagger.png" width="640" alt="DAgger curves: finished test levels and mean progress per DAgger iteration">
+    <br>
+    <em>Imitation with DAgger on the toy platformer: share of unseen test levels finished (left) and mean progress
+    (right) per DAgger iteration. Green: 3000-neuron reservoir on the gaps stage. Blue and red: linear readouts of
+    the current frame.</em>
+  </p>
+
 - **The first real-SMW reservoir agent** has its own repository and paper:
   [fekoester/mario-reservoir](https://github.com/fekoester/mario-reservoir).
 - **Students on the real game** (ridge, CNN, transformer, DAgger, PPO) reach 0.13-0.19 on held-out levels, and 0.59
@@ -236,6 +248,15 @@ docs/real_mario.md              SMW setup, RAM, teachers, reservoir and imitatio
   The SMW tests need the ROM.
 - **Legal:** see [docs/legal.md](docs/legal.md). No ROMs, save states, Nintendo assets or game footage are committed.
 
-## License
+## Related projects
 
-MIT (see [LICENSE](LICENSE)).
+- [mario-reservoir](https://github.com/fekoester/mario-reservoir): reservoir agents that play Super Mario World (SNES)
+  in the stable-retro emulator.
+- [AERes](https://github.com/fekoester/AERes): attention-enhanced reservoir computing library
+  ([arXiv:2312.16503](https://arxiv.org/abs/2312.16503)).
+- [ASAERC](https://github.com/fekoester/ASAERC): adaptive-sensing readouts for a 2D PDE reservoir.
+- [MC_calc](https://github.com/fekoester/MC_calc): nonlinear memory capacity of a reservoir from its recorded states.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
