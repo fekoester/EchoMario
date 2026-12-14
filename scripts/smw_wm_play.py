@@ -555,6 +555,8 @@ def main() -> None:
     p.add_argument('--unk-tile', type=float, default=0.0, help='--obj: the same for rare tile ids around Mario')
     p.add_argument('--unk-r', type=int, default=24)
     p.add_argument('--unk-own', default='', help='comma-separated dirs of the agent\'s own recordings (--record-test)')
+    p.add_argument('--unk-luts', default='', help='npz with the rare-type / rare-tile tables (scripts/dev/wm/'
+                   'export_unk_luts.py; the pretrained release ships them) instead of computing them from --novel-train')
     p.add_argument('--safe', type=float, default=0.0, help='--obj: choose only among plans whose P(dead) is at most '
                    'the lowest + this')
     p.add_argument('--temp', type=float, default=0.0, help='--obj: stochastic choice, P(plan) ~ exp(value / temp)')
@@ -572,7 +574,10 @@ def main() -> None:
                           risk=a.risk)
     planner.prior_w = a.prior
     if a.obj and (a.unk_p > 0 or a.unk_tile > 0):
-        _, rare = novelty_rule(a.novel_train, own_dirs=tuple(x for x in a.unk_own.split(',') if x), luts=True)
+        if a.unk_luts:
+            rare = {k: v.astype(bool) for k, v in np.load(a.unk_luts).items()}
+        else:
+            _, rare = novelty_rule(a.novel_train, own_dirs=tuple(x for x in a.unk_own.split(',') if x), luts=True)
         planner.unk = {k: torch.from_numpy(v).to(dev) for k, v in rare.items()}
         planner.unk_p, planner.unk_tile, planner.unk_r = a.unk_p, a.unk_tile, a.unk_r
         print('unknown territory: rare sprite types ' + ' '.join(f'{t:02X}' for t in np.flatnonzero(rare['spr'][:256])
