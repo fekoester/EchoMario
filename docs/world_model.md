@@ -1159,6 +1159,11 @@ best: the model specialises on what its own play meets. The levels split in thre
   past the obstacle, so it never sees what is behind it. These need exploration (or the obstacle is something the
   planner's 30-decision plans cannot solve, e.g. a door / key / climbing).
 
+**Replication with fine-tune seed 1 (2026-12-14, `runs/smw/attempts_s1`).** L: 0.306 / 0.381 / 0.355 / 0.388 /
+0.439 / 0.410 / 0.398 (attempts 1-7; L5: 6 goals, 7 deaths); control C: 0.282 / 0.308 / 0.282 / 0.284. L4 vs C4
++0.104 (se 0.048), L5 vs L1 +0.134 (0.043, 19+/6-); the control stays flat as in seed 0. Same picture: a jump in
+the first attempts, then around 0.40-0.44.
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC

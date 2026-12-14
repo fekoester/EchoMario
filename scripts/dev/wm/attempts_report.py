@@ -46,11 +46,10 @@ def main() -> None:
         if t[0] == 'L' and f'C{t[1:]}' in runs:
             line += f' | {paired(r, runs["C" + t[1:]]):>22s}'
         print(line)
-    same = [runs[t] for t in ('A1', 'L1', 'C1') if t in runs]
+    same = [t for t in ('A1', 'L1', 'C1') if t in runs]
     if len(same) >= 2:
         print('noise (same model and rule): ' + ', '.join(
-            f'{a} - {b} {paired(same[i], same[j])}' for i, a in enumerate(('A1', 'L1', 'C1')[:len(same)])
-            for j, b in enumerate(('A1', 'L1', 'C1')[:len(same)]) if j > i))
+            f'{a} - {b} {paired(runs[a], runs[b])}' for i, a in enumerate(same) for b in same[i + 1:]))
     if '--per-level' in sys.argv:
         tags = [t for t in runs if t[0] in 'LC']
         print(f'\n{"level":18s} {"st":>3s} | ' + ' '.join(f'{t:>5s}' for t in tags))
