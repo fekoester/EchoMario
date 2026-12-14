@@ -1137,6 +1137,28 @@ at new things: ChocolateIsland3 (0.14/0.29 -> 0.62/0.99), VanillaDome5 start 0 (
 L5A, LEC, the Bridges) stay. Attempt-to-attempt the progress per episode still jumps (e.g. Bridges1 0.20 -> 0.04):
 one attempt is a noisy measure.
 
+**More attempts (2026-12-14, Felix: how far does it go?).** L continued with the same loop to 8 attempts (fine-tunes
+Lft4-Lft7 on base + all own recordings so far):
+
+| attempt | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| progress | 0.270 | 0.373 | 0.398 | 0.405 | 0.347 | **0.444** | 0.426 | 0.419 |
+| goals | 0 | 2 | 3 | 6 | 4 | 5 | **7** | 5 |
+| died | 18 | 16 | 12 | 15 | 13 | 11 | **7** | 12 |
+| vs attempt 1 | | +0.103 | +0.129 | +0.136 | +0.078 | +0.174 | +0.156 | +0.150 (19+/3-) |
+| probe dead@30 Brier after the fine-tune before | 0.177 | 0.145 | 0.139 | 0.124 | 0.120 | 0.123 | 0.131 | 0.132 |
+
+Most of the gain comes in the first 2-3 attempts; after that it levels off around 0.42-0.44 (attempt 5 is a dip of one
+noisy play). The held-out teacher probe improves until fine-tune 4 and then slowly worsens while the play stays at its
+best: the model specialises on what its own play meets. The levels split in three groups:
+- learned in 2-3 attempts and kept: YoshiIsland1 (0.62/0.01 -> 0.95/0.95), VanillaDome5 (-> 0.91-0.95), L54, LE7,
+  ChocolateIsland3 start 0 (0.14 -> 0.62);
+- slow climbers: LE8 (0.28 -> 0.43-0.45), ChocolateIsland2 (0.07 -> 0.25-0.71), Bridges2 start 20 (0.09 -> 0.26);
+- stuck at exactly the same spot in every attempt, mostly without dying (stalls): L0F (0.03), L49 (0.01), L5A (0.03),
+  LEC (0.20), DonutPlains3 (0.73), Bridges1. Learning from its own attempts cannot help here: the player never gets
+  past the obstacle, so it never sees what is behind it. These need exploration (or the obstacle is something the
+  planner's 30-decision plans cannot solve, e.g. a door / key / climbing).
+
 ## Diagnosis
 
 - **The planning scheme is sound.** With the real game as the model (`scripts/dev/wm/oracle_mpc.py`) the same MPC
