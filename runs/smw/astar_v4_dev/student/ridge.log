@@ -1,0 +1,4 @@
+fold 0: alpha 1.0  test {'quality': 0.7262, 'deadly': 0.0866, 'agree': 0.5531}  train {'quality': 0.7649, 'deadly': 0.1043, 'agree': 0.5842}  constant {'button': 'right_run', 'quality': 0.5341, 'deadly': 0.2073, 'agree': 0.4668}
+fold 1: alpha 1.0  test {'quality': 0.7127, 'deadly': 0.1052, 'agree': 0.5377}  train {'quality': 0.7644, 'deadly': 0.0979, 'agree': 0.5739}  constant {'button': 'right_run', 'quality': 0.6749, 'deadly': 0.1355, 'agree': 0.5687}
+fold 2: alpha 1.0  test {'quality': 0.6734, 'deadly': 0.1131, 'agree': 0.4731}  train {'quality': 0.7806, 'deadly': 0.0961, 'agree': 0.5984}  constant {'button': 'right_run', 'quality': 0.5756, 'deadly': 0.163, 'agree': 0.4541}
+fold 3: alpha 1.0  test {'quality': 0.7224, 'deadly': 0.1494, 'agree': 0.5123}  train {'quality': 0.7712, 'deadly': 0.0831, 'agree': 0.5772}  constant {'button': 'right_run', 'quality': 0.5774, 'deadly': 0.2716, 'agree': 0.5087}

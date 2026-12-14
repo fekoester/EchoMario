@@ -24,8 +24,16 @@ htmlcov/
 .vscode/
 
 # Experiment artifacts
-runs/
+/runs/*
+!/runs/smw/
+/runs/smw/*
+!/runs/smw/*.py
+!/runs/smw/*.json
 outputs/
+# game ROMs are never committed
+*.sfc
+*.smc
+*.nes
 *.pt
 *.pth
 *.npz
@@ -38,3 +46,6 @@ outputs/
 # Temporary configs / notebooks
 configs/*_smoke.yaml
 .ipynb_checkpoints/
+
+# game screenshots (ROM-derived), never commit
+runs/smw/astar_eval/*_exits/

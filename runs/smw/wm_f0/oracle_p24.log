@@ -1,0 +1,34 @@
+32 episodes on 14 workers, 24 candidate plans per decision (real game)
+04:46:27    1/32 test  DonutPlains3       prog 0.73 goal 0 died 0 | 577 steps, 415.1 s, chosen plan dies in 0.00 of decisions
+04:46:36    2/32 test  ChocolateIsland3   prog 0.63 goal 0 died 0 | 451 steps, 424.5 s, chosen plan dies in 0.00 of decisions
+04:46:45    3/32 test  ChocolateIsland3   prog 0.63 goal 0 died 0 | 438 steps, 432.9 s, chosen plan dies in 0.00 of decisions
+04:47:15    4/32 test  L0F                prog 0.06 goal 0 died 0 | 607 steps, 462.6 s, chosen plan dies in 0.00 of decisions
+04:48:02    5/32 test  DonutPlains3       prog 0.73 goal 0 died 0 | 634 steps, 510.5 s, chosen plan dies in 0.00 of decisions
+04:49:14    6/32 test  Bridges2           prog 0.26 goal 0 died 0 | 635 steps, 581.7 s, chosen plan dies in 0.00 of decisions
+04:49:41    7/32 test  Bridges2           prog 0.26 goal 0 died 0 | 688 steps, 608.6 s, chosen plan dies in 0.00 of decisions
+04:50:12    8/32 test  L16                prog 0.24 goal 0 died 0 | 673 steps, 640.1 s, chosen plan dies in 0.00 of decisions
+04:52:28    9/32 test  L16                prog 0.24 goal 0 died 0 | 858 steps, 776.4 s, chosen plan dies in 0.00 of decisions
+04:54:43   10/32 test  L0F                prog 0.29 goal 0 died 0 | 1197 steps, 910.9 s, chosen plan dies in 0.02 of decisions
+04:55:25   11/32 test  ChocolateIsland2   prog 1.00 goal 0 died 0 | 1189 steps, 952.9 s, chosen plan dies in 0.00 of decisions
+04:55:44   12/32 test  ChocolateIsland2   prog 1.00 goal 0 died 0 | 1209 steps, 972.4 s, chosen plan dies in 0.00 of decisions
+04:57:41   13/32 test  L5A                prog 0.30 goal 0 died 0 | 688 steps, 480.6 s, chosen plan dies in 0.01 of decisions
+04:59:38   14/32 test  L5A                prog 0.30 goal 0 died 0 | 809 steps, 566.3 s, chosen plan dies in 0.00 of decisions
+05:00:13   15/32 test  L49                prog 0.23 goal 0 died 0 | 1156 steps, 816.9 s, chosen plan dies in 0.00 of decisions
+05:00:24   16/32 test  L54                prog 1.00 goal 1 died 0 | 801 steps, 741.9 s, chosen plan dies in 0.00 of decisions
+05:00:47   17/32 test  LEC                prog 0.30 goal 0 died 1 | 310 steps, 185.3 s, chosen plan dies in 0.40 of decisions
+05:00:55   18/32 test  L4B                prog 0.11 goal 0 died 0 | 858 steps, 820.6 s, chosen plan dies in 0.00 of decisions
+05:02:02   19/32 test  LE8                prog 0.86 goal 1 died 0 | 459 steps, 377.3 s, chosen plan dies in 0.00 of decisions
+05:02:07   20/32 test  LE8                prog 0.86 goal 1 died 0 | 452 steps, 402.2 s, chosen plan dies in 0.00 of decisions
+05:02:10   21/32 test  Bridges1           prog 0.75 goal 0 died 1 | 2131 steps, 1358.2 s, chosen plan dies in 0.06 of decisions
+05:02:27   22/32 test  LEC                prog 0.24 goal 0 died 1 | 287 steps, 168.6 s, chosen plan dies in 0.42 of decisions
+05:02:42   23/32 test  LE7                prog 1.00 goal 0 died 0 | 701 steps, 614.0 s, chosen plan dies in 0.00 of decisions
+05:02:52   24/32 test  LE7                prog 1.00 goal 0 died 0 | 572 steps, 489.1 s, chosen plan dies in 0.00 of decisions
+05:03:23   25/32 test  Bridges1           prog 0.70 goal 0 died 0 | 2173 steps, 1430.9 s, chosen plan dies in 0.01 of decisions
+05:04:16   26/32 test  L54                prog 0.82 goal 0 died 0 | 1203 steps, 902.6 s, chosen plan dies in 0.01 of decisions
+05:04:35   27/32 test  L49                prog 0.23 goal 0 died 0 | 1467 steps, 1088.1 s, chosen plan dies in 0.00 of decisions
+05:07:29   28/32 test  L4B                prog 0.32 goal 0 died 0 | 1497 steps, 1244.0 s, chosen plan dies in 0.00 of decisions
+05:10:49   29/32 test  VanillaDome5       prog 0.95 goal 1 died 0 | 1301 steps, 635.9 s, chosen plan dies in 0.00 of decisions
+05:10:55   30/32 test  YoshiIsland1       prog 0.95 goal 1 died 0 | 1070 steps, 608.3 s, chosen plan dies in 0.00 of decisions
+05:12:23   31/32 test  YoshiIsland1       prog 0.95 goal 1 died 0 | 1250 steps, 688.1 s, chosen plan dies in 0.00 of decisions
+05:14:07   32/32 test  VanillaDome5       prog 0.95 goal 1 died 0 | 1629 steps, 822.3 s, chosen plan dies in 0.00 of decisions
+test: oracle prog 0.590 goal 0.219 died 0.094 (n 32)

@@ -1,0 +1,202 @@
+[
+ {
+  "round": 0,
+  "time": "2026-12-05 01:48",
+  "decisions": {
+   "train": 54424,
+   "val": 1682,
+   "heldout": 5923
+  },
+  "val": {
+   "quality": 0.8269,
+   "deadly": 0.0963,
+   "deadly_avoidable": 0.038,
+   "agree": 0.5357
+  },
+  "heldout_offline": {
+   "quality": 0.6247,
+   "deadly": 0.1248,
+   "deadly_avoidable": 0.1154,
+   "agree": 0.3795
+  },
+  "train_fit": {
+   "quality": 0.9098,
+   "deadly": 0.0697,
+   "deadly_avoidable": 0.0145,
+   "agree": 0.6042
+  },
+  "epochs": 18,
+  "test": {
+   "progress": 0.136,
+   "goal": 0.0,
+   "died": 1.0,
+   "n": 32
+  },
+  "train": {
+   "progress": 0.336,
+   "goal": 0.021,
+   "died": 0.854,
+   "n": 48
+  }
+ },
+ {
+  "round": 1,
+  "time": "2026-12-05 06:25",
+  "decisions": {
+   "train": 77872,
+   "val": 2370,
+   "heldout": 5923
+  },
+  "val": {
+   "quality": 0.8062,
+   "deadly": 0.103,
+   "deadly_avoidable": 0.0428,
+   "agree": 0.4768
+  },
+  "heldout_offline": {
+   "quality": 0.595,
+   "deadly": 0.1163,
+   "deadly_avoidable": 0.1068,
+   "agree": 0.3334
+  },
+  "train_fit": {
+   "quality": 0.8634,
+   "deadly": 0.0818,
+   "deadly_avoidable": 0.026,
+   "agree": 0.5439
+  },
+  "epochs": 13,
+  "test": {
+   "progress": 0.157,
+   "goal": 0.0,
+   "died": 0.938,
+   "n": 32
+  },
+  "train": {
+   "progress": 0.313,
+   "goal": 0.0,
+   "died": 0.833,
+   "n": 48
+  }
+ },
+ {
+  "round": 2,
+  "time": "2026-12-05 11:03",
+  "decisions": {
+   "train": 101115,
+   "val": 3101,
+   "heldout": 5923
+  },
+  "val": {
+   "quality": 0.792,
+   "deadly": 0.0993,
+   "deadly_avoidable": 0.0445,
+   "agree": 0.4592
+  },
+  "heldout_offline": {
+   "quality": 0.5908,
+   "deadly": 0.1302,
+   "deadly_avoidable": 0.1208,
+   "agree": 0.3784
+  },
+  "train_fit": {
+   "quality": 0.838,
+   "deadly": 0.0903,
+   "deadly_avoidable": 0.0323,
+   "agree": 0.5068
+  },
+  "epochs": 10,
+  "test": {
+   "progress": 0.138,
+   "goal": 0.0,
+   "died": 0.875,
+   "n": 32
+  },
+  "train": {
+   "progress": 0.283,
+   "goal": 0.0,
+   "died": 0.854,
+   "n": 48
+  }
+ },
+ {
+  "round": 3,
+  "time": "2026-12-05 16:37",
+  "decisions": {
+   "train": 123058,
+   "val": 3808,
+   "heldout": 5923
+  },
+  "val": {
+   "quality": 0.8178,
+   "deadly": 0.0993,
+   "deadly_avoidable": 0.0406,
+   "agree": 0.4869
+  },
+  "heldout_offline": {
+   "quality": 0.5772,
+   "deadly": 0.1606,
+   "deadly_avoidable": 0.1515,
+   "agree": 0.3483
+  },
+  "train_fit": {
+   "quality": 0.9023,
+   "deadly": 0.0759,
+   "deadly_avoidable": 0.0166,
+   "agree": 0.5676
+  },
+  "epochs": 18,
+  "test": {
+   "progress": 0.189,
+   "goal": 0.0,
+   "died": 0.938,
+   "n": 32
+  },
+  "train": {
+   "progress": 0.314,
+   "goal": 0.021,
+   "died": 0.896,
+   "n": 48
+  }
+ },
+ {
+  "round": 4,
+  "time": "2026-12-05 21:41",
+  "decisions": {
+   "train": 145655,
+   "val": 4459,
+   "heldout": 5923
+  },
+  "val": {
+   "quality": 0.8273,
+   "deadly": 0.1014,
+   "deadly_avoidable": 0.0395,
+   "agree": 0.4698
+  },
+  "heldout_offline": {
+   "quality": 0.5692,
+   "deadly": 0.1329,
+   "deadly_avoidable": 0.1235,
+   "agree": 0.3453
+  },
+  "train_fit": {
+   "quality": 0.8998,
+   "deadly": 0.0784,
+   "deadly_avoidable": 0.0174,
+   "agree": 0.5496
+  },
+  "epochs": 18,
+  "test": {
+   "progress": 0.148,
+   "goal": 0.0,
+   "died": 0.875,
+   "n": 32
+  },
+  "train": {
+   "progress": 0.304,
+   "goal": 0.0,
+   "died": 0.854,
+   "n": 48
+  }
+ }
+]

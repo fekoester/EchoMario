@@ -1,0 +1,51 @@
+日 17:05:42 training r4ei2fast ...
+239746 decisions (20909 teacher, 218837 DAgger), 1027957 steps on the GPU (9.5 GB), loaded in 44 s
+model: 1.20 M parameters, context 30 frames x 4 steps = 4.0 s
+18 epochs x 1772 batches of 128; columns: val = 3% of the training decisions, held-out = teacher runs on the 16 held-out levels (every 5 epochs). quality: mean q of the chosen button (1 = as good as the best); deadly (avoidable): picks a button the teacher found deadly while a safe one existed
+
+epoch  1/18  loss 0.1566  val quality 0.682 deadly 0.084 agree 0.319  (43 s, total 0:43)                              
+
+epoch  2/18  loss 0.1297  val quality 0.724 deadly 0.072 agree 0.390  (42 s, total 1:25)                              
+
+epoch  3/18  loss 0.1186  val quality 0.732 deadly 0.071 agree 0.406  (43 s, total 2:08)                              
+
+epoch  4/18  loss 0.1116  val quality 0.737 deadly 0.069 agree 0.424  (43 s, total 2:50)                              
+
+epoch  5/18  loss 0.1059  val quality 0.741 deadly 0.067 agree 0.411  | held-out quality 0.703 deadly 0.082 agree 0.504  (43 s, total 3:33)                              
+
+epoch  6/18  loss 0.1009  val quality 0.747 deadly 0.063 agree 0.409  (43 s, total 4:16)                              
+
+epoch  7/18  loss 0.0965  val quality 0.751 deadly 0.064 agree 0.420  (43 s, total 4:59)                              
+
+epoch  8/18  loss 0.0922  val quality 0.757 deadly 0.061 agree 0.426  (43 s, total 5:42)                              
+
+epoch  9/18  loss 0.0883  val quality 0.761 deadly 0.061 agree 0.430  (43 s, total 6:24)                              
+
+epoch 10/18  loss 0.0844  val quality 0.758 deadly 0.059 agree 0.411  | held-out quality 0.625 deadly 0.090 agree 0.436  (43 s, total 7:07)                              
+
+epoch 11/18  loss 0.0806  val quality 0.763 deadly 0.056 agree 0.438  (43 s, total 7:50)                              
+
+epoch 12/18  loss 0.0773  val quality 0.767 deadly 0.055 agree 0.409  (43 s, total 8:33)                              
+
+epoch 13/18  loss 0.0741  val quality 0.772 deadly 0.052 agree 0.423  (42 s, total 9:15)                              
+
+epoch 14/18  loss 0.0713  val quality 0.773 deadly 0.053 agree 0.429  (43 s, total 9:58)                              
+
+epoch 15/18  loss 0.0690  val quality 0.774 deadly 0.053 agree 0.431  | held-out quality 0.607 deadly 0.120 agree 0.414  (43 s, total 10:41)                              
+
+epoch 16/18  loss 0.0673  val quality 0.774 deadly 0.053 agree 0.449  (42 s, total 11:23)                              
+
+epoch 17/18  loss 0.0662  val quality 0.775 deadly 0.052 agree 0.435  (43 s, total 12:06)                              
+
+epoch 18/18  loss 0.0656  val quality 0.775 deadly 0.052 agree 0.437  | held-out quality 0.601 deadly 0.124 agree 0.426  (43 s, total 12:49)                              
+done: held-out {'quality': 0.6012, 'deadly': 0.133, 'deadly_avoidable': 0.1237, 'agree': 0.4265}  train {'quality': 0.7929, 'deadly': 0.1098, 'deadly_avoidable': 0.0475, 'agree': 0.4677}  (818 s)
+日 17:19:27 testing alone ...
+80 episodes on 15 workers
+  16/80
+  32/80
+  48/80
+  64/80
+  80/80
+test: transformer prog 0.184 goal 0.00 died 0.97 (n 32)
+train: transformer prog 0.325 goal 0.02 died 0.79 (n 48)
+日 17:19:34 FAST CHECK DONE

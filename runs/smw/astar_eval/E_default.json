@@ -1,0 +1,173 @@
+{
+ "config": {},
+ "rows": [
+  {
+   "level": "Forest5",
+   "progress": 0.278,
+   "goal": false,
+   "died": true,
+   "decisions": 101,
+   "sec_per_decision": 14.43,
+   "stall_decisions": 1,
+   "rescued": 26,
+   "final_x": 1410,
+   "v3": 0.952
+  },
+  {
+   "level": "ChocolateIsland1",
+   "progress": 0.492,
+   "goal": false,
+   "died": true,
+   "decisions": 257,
+   "sec_per_decision": 8.23,
+   "stall_decisions": 111,
+   "rescued": 89,
+   "final_x": 2495,
+   "v3": 0.839
+  },
+  {
+   "level": "ChocolateIsland2",
+   "progress": 0.265,
+   "goal": false,
+   "died": true,
+   "decisions": 58,
+   "sec_per_decision": 11.76,
+   "stall_decisions": 2,
+   "rescued": 12,
+   "final_x": 937,
+   "v3": 1.0
+  },
+  {
+   "level": "VanillaDome3",
+   "progress": 1.0,
+   "goal": false,
+   "died": false,
+   "decisions": 293,
+   "sec_per_decision": 8.91,
+   "stall_decisions": 105,
+   "rescued": 85,
+   "final_x": 2760,
+   "v3": 1.0
+  },
+  {
+   "level": "Forest1",
+   "progress": 0.951,
+   "goal": true,
+   "died": false,
+   "decisions": 344,
+   "sec_per_decision": 11.97,
+   "stall_decisions": 76,
+   "rescued": 152,
+   "final_x": 4825,
+   "v3": 0.951
+  },
+  {
+   "level": "DonutPlains5",
+   "progress": 0.461,
+   "goal": false,
+   "died": false,
+   "decisions": 251,
+   "sec_per_decision": 7.95,
+   "stall_decisions": 76,
+   "rescued": 69,
+   "final_x": 2337,
+   "v3": 0.946
+  },
+  {
+   "level": "VanillaDome5",
+   "progress": 0.951,
+   "goal": true,
+   "died": false,
+   "decisions": 388,
+   "sec_per_decision": 7.86,
+   "stall_decisions": 60,
+   "rescued": 37,
+   "final_x": 4826,
+   "v3": 0.951
+  },
+  {
+   "level": "DonutPlains4",
+   "progress": 0.213,
+   "goal": false,
+   "died": false,
+   "decisions": 154,
+   "sec_per_decision": 7.83,
+   "stall_decisions": 3,
+   "rescued": 2,
+   "final_x": 1069,
+   "v3": 0.477
+  },
+  {
+   "level": "YoshiIsland2",
+   "progress": 0.952,
+   "goal": true,
+   "died": false,
+   "decisions": 223,
+   "sec_per_decision": 2.9,
+   "stall_decisions": 0,
+   "rescued": 0,
+   "final_x": 4827,
+   "v3": 0.951
+  },
+  {
+   "level": "Forest4",
+   "progress": 1.0,
+   "goal": false,
+   "died": false,
+   "decisions": 249,
+   "sec_per_decision": 6.86,
+   "stall_decisions": 90,
+   "rescued": 75,
+   "final_x": 2786,
+   "v3": 1.0
+  },
+  {
+   "level": "DonutPlains1",
+   "progress": 0.384,
+   "goal": false,
+   "died": true,
+   "decisions": 105,
+   "sec_per_decision": 4.65,
+   "stall_decisions": 11,
+   "rescued": 10,
+   "final_x": 1949,
+   "v3": 0.951
+  },
+  {
+   "level": "VanillaDome4",
+   "progress": 0.44,
+   "goal": false,
+   "died": false,
+   "decisions": 462,
+   "sec_per_decision": 10.07,
+   "stall_decisions": 110,
+   "rescued": 70,
+   "final_x": 3565,
+   "v3": 0.252
+  },
+  {
+   "level": "Bridges1",
+   "progress": 0.318,
+   "goal": false,
+   "died": true,
+   "decisions": 215,
+   "sec_per_decision": 8.79,
+   "stall_decisions": 2,
+   "rescued": 26,
+   "final_x": 1773,
+   "v3": 0.229
+  },
+  {
+   "level": "Forest3",
+   "progress": 0.329,
+   "goal": false,
+   "died": false,
+   "decisions": 183,
+   "sec_per_decision": 4.41,
+   "stall_decisions": 89,
+   "rescued": 18,
+   "final_x": 1666,
+   "v3": 0.329
+  }
+ ]
+}

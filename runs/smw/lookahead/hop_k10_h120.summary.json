@@ -1,0 +1,19 @@
+{
+ "k": 10,
+ "horizon": 120,
+ "policy": "hop",
+ "select": "first",
+ "weights": "runs/smw/dagger_tf_f0/models/r4_fold0.npz",
+ "test": {
+  "progress": 0.207,
+  "goal": 0.0,
+  "died": 0.156,
+  "n": 32
+ },
+ "train": {
+  "progress": 0.238,
+  "goal": 0.0,
+  "died": 0.042,
+  "n": 48
+ }
+}

@@ -1,0 +1,1071 @@
+  .. Bridges1           decision   25  x   134  steps   96/2400    4.5 s/decision  stall 11
+  .. ChocolateIsland1   decision   25  x   482  steps   96/2400    5.0 s/decision  stall 0
+  .. VanillaDome4       decision   25  x   289  steps   96/2400    5.1 s/decision  stall 0
+  .. Forest5            decision   25  x   485  steps   96/2400    7.3 s/decision  stall 0
+  .. DonutPlains4       decision   25  x   457  steps   96/2400    7.9 s/decision  stall 0
+  .. Bridges1           decision   50  x   258  steps  196/2400    4.7 s/decision  stall 29
+  .. ChocolateIsland1   decision   50  x  1048  steps  196/2400    5.1 s/decision  stall 0
+  .. VanillaDome4       decision   50  x   365  steps  196/2400    5.6 s/decision  stall 0
+  .. Forest5            decision   50  x   968  steps  196/2400    6.3 s/decision  stall 4
+  .. Bridges1           decision   75  x   258  steps  296/2400    4.4 s/decision  stall 54
+  .. ChocolateIsland1   decision   75  x  1597  steps  296/2400    4.7 s/decision  stall 0
+  .. DonutPlains4       decision   50  x   716  steps  196/2400    8.2 s/decision  stall 5
+  .. Forest5            decision   75  x  1458  steps  296/2400    5.8 s/decision  stall 4
+  .. Bridges1           decision  100  x   255  steps  396/2400    4.4 s/decision  stall 79
+  .. VanillaDome4       decision   75  x   589  steps  296/2400    6.5 s/decision  stall 0
+{"level": "Bridges1", "rep": 0, "progress": 0.049, "goal": false, "died": false, "decisions": 116, "sec_per_decision": 4.34, "stall_decisions": 95, "rescued": 42, "final_x": 252, "ahead_decisions": 15, "v3": 0.229}
+== 1/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+   mean A* 0.049  v3 0.229  (1 levels)
+  .. Forest5            decision  100  x  2018  steps  396/2400    5.4 s/decision  stall 4
+  .. ChocolateIsland1   decision  100  x  1902  steps  396/2400    5.5 s/decision  stall 5
+  .. DonutPlains4       decision   75  x   972  steps  296/2400    7.7 s/decision  stall 19
+  .. Forest5            decision  125  x  2592  steps  496/2400    5.0 s/decision  stall 4
+  .. VanillaDome4       decision  100  x  1014  steps  396/2400    6.4 s/decision  stall 0
+  .. ChocolateIsland2   decision   25  x   453  steps   96/2400    7.5 s/decision  stall 0
+  .. Forest5            decision  150  x  3124  steps  596/2400    5.0 s/decision  stall 4
+  .. ChocolateIsland1   decision  125  x  2389  steps  496/2400    6.1 s/decision  stall 6
+  .. VanillaDome4       decision  125  x  1224  steps  496/2400    6.1 s/decision  stall 0
+  .. DonutPlains4       decision  100  x  1473  steps  396/2400    8.2 s/decision  stall 19
+  .. ChocolateIsland2   decision   50  x  1045  steps  196/2400    7.1 s/decision  stall 0
+  .. ChocolateIsland1   decision  150  x  2750  steps  596/2400    6.0 s/decision  stall 13
+  .. VanillaDome4       decision  150  x  1300  steps  596/2400    6.0 s/decision  stall 0
+  .. ChocolateIsland2   decision   75  x  1512  steps  296/2400    6.6 s/decision  stall 4
+  .. VanillaDome4       decision  175  x  1462  steps  696/2400    5.8 s/decision  stall 0
+  .. DonutPlains4       decision  125  x  1775  steps  496/2400    8.2 s/decision  stall 23
+  .. ChocolateIsland2   decision  100  x  2044  steps  396/2400    5.4 s/decision  stall 4
+  .. Forest5            decision  175  x  3506  steps  696/2400    6.2 s/decision  stall 6
+  .. ChocolateIsland1   decision  175  x  3192  steps  696/2400    6.3 s/decision  stall 13
+  .. ChocolateIsland2   decision  125  x  2612  steps  496/2400    5.1 s/decision  stall 4
+  .. VanillaDome4       decision  200  x  1673  steps  796/2400    5.8 s/decision  stall 0
+  .. VanillaDome4       decision  225  x  2001  steps  896/2400    5.8 s/decision  stall 0
+  .. ChocolateIsland2   decision  150  x  3200  steps  596/2400    5.4 s/decision  stall 4
+  .. Forest5            decision  200  x  3677  steps  796/2400    6.6 s/decision  stall 14
+  .. ChocolateIsland1   decision  200  x  3656  steps  796/2400    6.6 s/decision  stall 15
+  .. DonutPlains4       decision  150  x  2143  steps  596/2400    8.9 s/decision  stall 23
+{"level": "DonutPlains4", "rep": 0, "progress": 0.441, "goal": false, "died": true, "decisions": 155, "sec_per_decision": 8.7, "stall_decisions": 23, "rescued": 81, "final_x": 2235, "ahead_decisions": 87, "v3": 0.477}
+== 2/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+   mean A* 0.245  v3 0.353  (2 levels)
+  .. VanillaDome4       decision  250  x  2050  steps  996/2400    5.5 s/decision  stall 24
+  .. VanillaDome4       decision  275  x  2049  steps 1096/2400    5.1 s/decision  stall 49
+  .. ChocolateIsland1   decision  225  x  3876  steps  896/2400    6.7 s/decision  stall 26
+  .. ChocolateIsland2   decision  175  x  3544  steps  696/2400    6.2 s/decision  stall 15
+  .. Forest5            decision  225  x  4123  steps  896/2400    7.3 s/decision  stall 14
+  .. Forest1            decision   25  x   282  steps   96/2400   11.6 s/decision  stall 8
+  .. VanillaDome4       decision  300  x  2405  steps 1196/2400    5.5 s/decision  stall 50
+  .. Forest5            decision  250  x  4506  steps  996/2400    7.0 s/decision  stall 14
+{"level": "Forest5", "rep": 0, "progress": 0.951, "goal": true, "died": false, "decisions": 270, "sec_per_decision": 6.65, "stall_decisions": 14, "rescued": 136, "final_x": 4826, "ahead_decisions": 113, "v3": 0.952}
+== 3/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = Forest5             0.951  0.952    6.7  0.95g
+   mean A* 0.480  v3 0.553  (3 levels)
+  .. VanillaDome4       decision  325  x  2556  steps 1296/2400    5.8 s/decision  stall 50
+  .. ChocolateIsland1   decision  250  x  4227  steps  996/2400    7.6 s/decision  stall 31
+  .. ChocolateIsland2   decision  200  x  3502  steps  796/2400    7.0 s/decision  stall 40
+  .. Forest1            decision   50  x   433  steps  196/2400   11.8 s/decision  stall 25
+  .. DonutPlains5       decision   25  x   344  steps   96/2400    8.9 s/decision  stall 7
+  .. VanillaDome4       decision  350  x  2888  steps 1396/2400    5.8 s/decision  stall 50
+  .. Forest1            decision   75  x   451  steps  296/2400    9.5 s/decision  stall 49
+  .. VanillaDome4       decision  375  x  3300  steps 1496/2400    5.9 s/decision  stall 51
+  .. ChocolateIsland2   decision  225  x  3534  steps  896/2400    7.6 s/decision  stall 65
+  .. DonutPlains5       decision   50  x   787  steps  196/2400    9.0 s/decision  stall 7
+  .. ChocolateIsland1   decision  275  x  4279  steps 1096/2400    8.3 s/decision  stall 52
+{"level": "ChocolateIsland2", "rep": 0, "progress": 1.0, "goal": false, "died": false, "decisions": 240, "sec_per_decision": 7.67, "stall_decisions": 80, "rescued": 157, "final_x": 3521, "ahead_decisions": 73, "v3": 1.0}
+== 4/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = Forest5             0.951  0.952    6.7  0.95g
+   mean A* 0.610  v3 0.664  (4 levels)
+  .. Forest1            decision  100  x   882  steps  396/2400   10.1 s/decision  stall 49
+  .. ChocolateIsland1   decision  300  x  4283  steps 1196/2400    8.0 s/decision  stall 77
+  .. DonutPlains5       decision   75  x  1150  steps  296/2400    8.1 s/decision  stall 7
+  .. VanillaDome4       decision  400  x  3550  steps 1596/2400    6.1 s/decision  stall 67
+  .. VanillaDome5       decision   25  x   322  steps   96/2400    3.2 s/decision  stall 7
+  .. DonutPlains5       decision  100  x  1605  steps  396/2400    6.7 s/decision  stall 7
+  .. ChocolateIsland1   decision  325  x  4234  steps 1296/2400    7.7 s/decision  stall 102
+  .. VanillaDome5       decision   50  x   630  steps  196/2400    3.5 s/decision  stall 11
+  .. Forest1            decision  125  x  1366  steps  496/2400    9.6 s/decision  stall 51
+{"level": "ChocolateIsland1", "rep": 0, "progress": 0.849, "goal": false, "died": false, "decisions": 333, "sec_per_decision": 7.66, "stall_decisions": 110, "rescued": 201, "final_x": 4293, "ahead_decisions": 101, "v3": 0.839}
+== 5/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = Forest5             0.951  0.952    6.7  0.95g
+   mean A* 0.658  v3 0.699  (5 levels)
+  .. VanillaDome4       decision  425  x  3638  steps 1696/2400    6.0 s/decision  stall 77
+  .. DonutPlains5       decision  125  x  2168  steps  496/2400    6.3 s/decision  stall 7
+  .. YoshiIsland2       decision   25  x   499  steps   96/2400    1.7 s/decision  stall 0
+  .. YoshiIsland2       decision   50  x  1114  steps  196/2400    1.7 s/decision  stall 0
+  .. VanillaDome5       decision   75  x  1073  steps  296/2400    4.2 s/decision  stall 11
+  .. YoshiIsland2       decision   75  x  1695  steps  296/2400    1.7 s/decision  stall 0
+  .. VanillaDome4       decision  450  x  3951  steps 1796/2400    6.0 s/decision  stall 77
+  .. YoshiIsland2       decision  100  x  2213  steps  396/2400    1.7 s/decision  stall 0
+  .. VanillaDome5       decision  100  x  1462  steps  396/2400    3.8 s/decision  stall 11
+  .. DonutPlains5       decision  150  x  2622  steps  596/2400    6.4 s/decision  stall 12
+  .. YoshiIsland2       decision  125  x  2796  steps  496/2400    1.7 s/decision  stall 0
+  .. YoshiIsland2       decision  150  x  3360  steps  596/2400    1.7 s/decision  stall 0
+  .. Forest1            decision  150  x  1913  steps  596/2400    9.8 s/decision  stall 52
+  .. VanillaDome5       decision  125  x  1856  steps  496/2400    3.8 s/decision  stall 13
+  .. YoshiIsland2       decision  175  x  3890  steps  696/2400    1.7 s/decision  stall 0
+  .. VanillaDome4       decision  475  x  4361  steps 1896/2400    6.0 s/decision  stall 77
+  .. YoshiIsland2       decision  200  x  4404  steps  796/2400    1.7 s/decision  stall 0
+{"level": "YoshiIsland2", "rep": 0, "progress": 0.952, "goal": true, "died": false, "decisions": 219, "sec_per_decision": 1.61, "stall_decisions": 0, "rescued": 91, "final_x": 4827, "ahead_decisions": 0, "v3": 0.951}
+== 6/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = Forest5             0.951  0.952    6.7  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.707  v3 0.741  (6 levels)
+  .. DonutPlains5       decision  175  x  3130  steps  696/2400    6.3 s/decision  stall 12
+  .. VanillaDome5       decision  150  x  2244  steps  596/2400    3.8 s/decision  stall 13
+  .. Forest4            decision   25  x   464  steps   96/2400    3.4 s/decision  stall 0
+  .. VanillaDome5       decision  175  x  2694  steps  696/2400    3.8 s/decision  stall 13
+  .. DonutPlains5       decision  200  x  3688  steps  796/2400    6.2 s/decision  stall 12
+  .. VanillaDome4       decision  500  x  4720  steps 1996/2400    6.1 s/decision  stall 77
+  .. Forest1            decision  175  x  2496  steps  696/2400    9.7 s/decision  stall 52
+  .. Forest4            decision   50  x   814  steps  196/2400    3.4 s/decision  stall 0
+  .. VanillaDome5       decision  200  x  3059  steps  796/2400    3.9 s/decision  stall 22
+  .. DonutPlains5       decision  225  x  4272  steps  896/2400    6.2 s/decision  stall 12
+  .. Forest4            decision   75  x  1379  steps  296/2400    3.9 s/decision  stall 0
+  .. VanillaDome4       decision  525  x  4865  steps 2096/2400    6.1 s/decision  stall 77
+  .. Forest4            decision  100  x  1888  steps  396/2400    3.6 s/decision  stall 0
+  .. VanillaDome5       decision  225  x  3478  steps  896/2400    4.3 s/decision  stall 31
+  .. Forest1            decision  200  x  3087  steps  796/2400   10.0 s/decision  stall 52
+  .. DonutPlains5       decision  250  x  4595  steps  996/2400    6.2 s/decision  stall 22
+  .. VanillaDome4       decision  550  x  5021  steps 2196/2400    6.1 s/decision  stall 77
+{"level": "DonutPlains5", "rep": 0, "progress": 0.951, "goal": true, "died": false, "decisions": 262, "sec_per_decision": 6.0, "stall_decisions": 23, "rescued": 155, "final_x": 4826, "ahead_decisions": 95, "v3": 0.946}
+== 7/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest5             0.951  0.952    6.7  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.742  v3 0.771  (7 levels)
+  .. DonutPlains1       decision   25  x   498  steps   96/2400    2.4 s/decision  stall 0
+  .. Forest4            decision  125  x  2485  steps  496/2400    4.3 s/decision  stall 0
+  .. VanillaDome5       decision  250  x  3973  steps  996/2400    4.5 s/decision  stall 55
+  .. Forest1            decision  225  x  3491  steps  896/2400    9.6 s/decision  stall 56
+  .. DonutPlains1       decision   50  x  1092  steps  196/2400    3.2 s/decision  stall 0
+{"level": "VanillaDome4", "rep": 0, "progress": 0.639, "goal": false, "died": true, "decisions": 565, "sec_per_decision": 6.3, "stall_decisions": 77, "rescued": 310, "final_x": 5200, "ahead_decisions": 50, "v3": 0.252}
+== 8/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest5             0.951  0.952    6.7  0.95g
+ + VanillaDome4        0.639  0.252    6.3  0.64d
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.729  v3 0.706  (8 levels)
+  .. Forest4            decision  150  x  2763  steps  596/2400    5.8 s/decision  stall 13
+  .. VanillaDome5       decision  275  x  4421  steps 1096/2400    5.3 s/decision  stall 57
+  .. VanillaDome3       decision   25  x   490  steps   96/2400   10.0 s/decision  stall 0
+  .. DonutPlains1       decision   75  x  1675  steps  296/2400    6.5 s/decision  stall 0
+  .. Forest1            decision  250  x  3906  steps  996/2400   10.3 s/decision  stall 56
+  .. VanillaDome5       decision  300  x  4765  steps 1196/2400    5.5 s/decision  stall 63
+{"level": "VanillaDome5", "rep": 0, "progress": 0.951, "goal": true, "died": false, "decisions": 303, "sec_per_decision": 5.45, "stall_decisions": 63, "rescued": 176, "final_x": 4826, "ahead_decisions": 131, "v3": 0.951}
+== 9/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest5             0.951  0.952    6.7  0.95g
+ + VanillaDome4        0.639  0.252    6.3  0.64d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.754  v3 0.733  (9 levels)
+  .. Forest4            decision  175  x  2786  steps  696/2400    6.7 s/decision  stall 38
+  .. DonutPlains1       decision  100  x  2152  steps  396/2400    7.5 s/decision  stall 0
+  .. VanillaDome3       decision   50  x   927  steps  196/2400   12.7 s/decision  stall 0
+  .. Forest3            decision   25  x   492  steps   96/2400   12.2 s/decision  stall 0
+  .. Forest4            decision  200  x  2788  steps  796/2400    7.3 s/decision  stall 62
+  .. DonutPlains1       decision  125  x  2674  steps  496/2400    8.6 s/decision  stall 0
+  .. Forest1            decision  275  x  4127  steps 1096/2400   11.3 s/decision  stall 59
+{"level": "Forest4", "rep": 0, "progress": 1.0, "goal": false, "died": false, "decisions": 212, "sec_per_decision": 7.38, "stall_decisions": 74, "rescued": 79, "final_x": 2786, "ahead_decisions": 49, "v3": 1.0}
+== 10/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ + VanillaDome4        0.639  0.252    6.3  0.64d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.778  v3 0.760  (10 levels)
+  .. VanillaDome3       decision   75  x  1280  steps  296/2400   12.6 s/decision  stall 2
+  .. Forest3            decision   50  x   861  steps  196/2400   10.8 s/decision  stall 4
+  .. DonutPlains1       decision  150  x  3197  steps  596/2400    8.1 s/decision  stall 0
+  .. VanillaDome4       decision   25  x   290  steps   99/2400    6.0 s/decision  stall 0
+  .. Forest3            decision   75  x  1238  steps  296/2400    8.8 s/decision  stall 4
+  .. DonutPlains1       decision  175  x  3795  steps  696/2400    7.5 s/decision  stall 0
+  .. VanillaDome3       decision  100  x  1741  steps  396/2400   11.2 s/decision  stall 2
+  .. Forest1            decision  300  x  4468  steps 1196/2400   11.3 s/decision  stall 59
+  .. DonutPlains1       decision  200  x  4374  steps  796/2400    6.9 s/decision  stall 0
+{"level": "DonutPlains1", "rep": 0, "progress": 0.952, "goal": true, "died": false, "decisions": 219, "sec_per_decision": 6.37, "stall_decisions": 0, "rescued": 120, "final_x": 4827, "ahead_decisions": 55, "v3": 0.951}
+== 11/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ + VanillaDome4        0.639  0.252    6.3  0.64d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.794  v3 0.777  (11 levels)
+  .. VanillaDome4       decision   50  x   437  steps  199/2400    7.0 s/decision  stall 0
+  .. VanillaDome3       decision  125  x  2159  steps  496/2400   10.3 s/decision  stall 6
+  .. ChocolateIsland1   decision   25  x   423  steps   99/2400    6.1 s/decision  stall 0
+  .. Forest3            decision  100  x  1666  steps  396/2400    9.3 s/decision  stall 12
+  .. Forest1            decision  325  x  4601  steps 1296/2400   11.0 s/decision  stall 75
+  .. VanillaDome3       decision  150  x  2634  steps  596/2400    9.6 s/decision  stall 6
+  .. VanillaDome4       decision   75  x   648  steps  299/2400    7.8 s/decision  stall 0
+  .. ChocolateIsland1   decision   50  x   882  steps  199/2400    6.1 s/decision  stall 0
+  .. Forest3            decision  125  x  1666  steps  496/2400    8.8 s/decision  stall 37
+  .. VanillaDome4       decision  100  x  1079  steps  399/2400    6.9 s/decision  stall 0
+  .. Forest1            decision  350  x  4642  steps 1396/2400   10.9 s/decision  stall 100
+  .. ChocolateIsland1   decision   75  x  1277  steps  299/2400    5.6 s/decision  stall 0
+  .. VanillaDome3       decision  175  x  2786  steps  696/2400    9.4 s/decision  stall 26
+  .. VanillaDome4       decision  125  x  1239  steps  499/2400    6.3 s/decision  stall 0
+  .. Forest3            decision  150  x  1666  steps  596/2400    8.4 s/decision  stall 62
+{"level": "Forest1", "rep": 0, "progress": 0.951, "goal": true, "died": false, "decisions": 374, "sec_per_decision": 10.5, "stall_decisions": 112, "rescued": 218, "final_x": 4826, "ahead_decisions": 105, "v3": 0.951}
+== 12/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ + VanillaDome4        0.639  0.252    6.3  0.64d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.807  v3 0.792  (12 levels)
+  .. ChocolateIsland1   decision  100  x  1675  steps  399/2400    5.2 s/decision  stall 1
+  .. VanillaDome3       decision  200  x  2726  steps  796/2400    9.1 s/decision  stall 51
+{"level": "Forest3", "rep": 0, "progress": 0.329, "goal": false, "died": false, "decisions": 167, "sec_per_decision": 8.41, "stall_decisions": 79, "rescued": 42, "final_x": 1665, "ahead_decisions": 48, "v3": 0.329}
+== 13/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ + VanillaDome4        0.639  0.252    6.3  0.64d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.770  v3 0.756  (13 levels)
+  .. ChocolateIsland1   decision  125  x  1850  steps  499/2400    5.4 s/decision  stall 15
+  .. VanillaDome4       decision  150  x  1312  steps  599/2400    6.5 s/decision  stall 0
+  .. VanillaDome3       decision  225  x  2736  steps  896/2400    8.7 s/decision  stall 76
+{"level": "VanillaDome3", "rep": 0, "progress": 1.0, "goal": false, "died": false, "decisions": 231, "sec_per_decision": 8.56, "stall_decisions": 82, "rescued": 128, "final_x": 2788, "ahead_decisions": 82, "v3": 1.0}
+== 14/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.639  0.252    6.3  0.64d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.787  v3 0.773  (14 levels)
+  .. Bridges1           decision   25  x   374  steps   99/2400   11.2 s/decision  stall 0
+{"level": "VanillaDome4", "rep": 1, "progress": 0.193, "goal": false, "died": true, "decisions": 165, "sec_per_decision": 6.69, "stall_decisions": 0, "rescued": 49, "final_x": 1569, "ahead_decisions": 14, "v3": 0.252}
+== 15/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ = ChocolateIsland1    0.849  0.839    7.7  0.85s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.771  v3 0.773  (14 levels)
+  .. DonutPlains4       decision   25  x   389  steps   99/2400    7.5 s/decision  stall 0
+  .. ChocolateIsland1   decision  150  x  1853  steps  599/2400    5.5 s/decision  stall 40
+  .. Forest5            decision   25  x   485  steps   99/2400    7.1 s/decision  stall 0
+  .. DonutPlains4       decision   50  x   694  steps  199/2400    7.1 s/decision  stall 0
+  .. ChocolateIsland1   decision  175  x  1725  steps  699/2400    5.7 s/decision  stall 65
+  .. ChocolateIsland2   decision   25  x   459  steps   99/2400    7.7 s/decision  stall 0
+  .. Bridges1           decision   50  x   759  steps  199/2400   10.8 s/decision  stall 0
+  .. Forest5            decision   50  x   968  steps  199/2400    6.3 s/decision  stall 4
+{"level": "ChocolateIsland1", "rep": 1, "progress": 0.368, "goal": false, "died": false, "decisions": 190, "sec_per_decision": 5.78, "stall_decisions": 78, "rescued": 90, "final_x": 1757, "ahead_decisions": 44, "v3": 0.839}
+== 16/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.049  0.229    4.3  0.05s
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.754  v3 0.773  (14 levels)
+  .. Bridges1           decision   75  x   887  steps  299/2400    8.9 s/decision  stall 0
+  .. DonutPlains4       decision   75  x  1161  steps  299/2400    7.5 s/decision  stall 0
+  .. ChocolateIsland2   decision   50  x   983  steps  199/2400    8.2 s/decision  stall 0
+  .. Forest5            decision   75  x  1449  steps  299/2400    6.0 s/decision  stall 4
+  .. Bridges1           decision  100  x  1021  steps  399/2400    7.9 s/decision  stall 0
+  .. DonutPlains4       decision  100  x  1576  steps  399/2400    7.0 s/decision  stall 3
+  .. Forest1            decision   25  x   311  steps   99/2400    9.9 s/decision  stall 7
+  .. Forest1            decision   50  x   311  steps  199/2400    6.2 s/decision  stall 32
+  .. Forest5            decision  100  x  2006  steps  399/2400    6.6 s/decision  stall 4
+  .. ChocolateIsland2   decision   75  x  1574  steps  299/2400    8.7 s/decision  stall 0
+  .. Bridges1           decision  125  x  1274  steps  499/2400    7.8 s/decision  stall 0
+  .. DonutPlains4       decision  125  x  1961  steps  499/2400    6.9 s/decision  stall 3
+{"level": "Bridges1", "rep": 1, "progress": 0.251, "goal": false, "died": true, "decisions": 132, "sec_per_decision": 7.61, "stall_decisions": 0, "rescued": 38, "final_x": 1404, "ahead_decisions": 12, "v3": 0.229}
+== 17/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.441  0.477    8.7  0.44d
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. ChocolateIsland2   decision  100  x  2161  steps  399/2400    7.3 s/decision  stall 0
+  .. Forest5            decision  125  x  2587  steps  499/2400    6.4 s/decision  stall 4
+  .. DonutPlains5       decision   25  x   344  steps   99/2400    3.5 s/decision  stall 7
+  .. Forest1            decision   75  x   658  steps  299/2400    7.4 s/decision  stall 37
+  .. DonutPlains4       decision  150  x  2012  steps  599/2400    6.8 s/decision  stall 21
+  .. DonutPlains5       decision   50  x   791  steps  199/2400    3.8 s/decision  stall 7
+  .. ChocolateIsland2   decision  125  x  2731  steps  499/2400    7.3 s/decision  stall 0
+  .. Forest5            decision  150  x  3123  steps  599/2400    6.4 s/decision  stall 4
+  .. Forest1            decision  100  x  1100  steps  399/2400    6.8 s/decision  stall 37
+  .. DonutPlains4       decision  175  x  2188  steps  699/2400    6.5 s/decision  stall 42
+  .. DonutPlains5       decision   75  x  1200  steps  299/2400    3.7 s/decision  stall 7
+  .. DonutPlains5       decision  100  x  1674  steps  399/2400    3.2 s/decision  stall 7
+  .. DonutPlains4       decision  200  x  2141  steps  799/2400    6.3 s/decision  stall 66
+  .. Forest1            decision  125  x  1650  steps  499/2400    6.5 s/decision  stall 37
+  .. ChocolateIsland2   decision  150  x  3324  steps  599/2400    7.4 s/decision  stall 0
+  .. DonutPlains5       decision  125  x  2249  steps  499/2400    3.2 s/decision  stall 7
+  .. DonutPlains4       decision  225  x  2219  steps  899/2400    6.1 s/decision  stall 91
+  .. Forest5            decision  175  x  3366  steps  699/2400    7.2 s/decision  stall 7
+  .. DonutPlains5       decision  150  x  2540  steps  599/2400    3.6 s/decision  stall 11
+  .. ChocolateIsland2   decision  175  x  3532  steps  699/2400    7.2 s/decision  stall 16
+  .. Forest1            decision  150  x  2232  steps  599/2400    6.7 s/decision  stall 37
+  .. DonutPlains4       decision  250  x  2138  steps  999/2400    5.9 s/decision  stall 116
+{"level": "DonutPlains4", "rep": 1, "progress": 0.438, "goal": false, "died": false, "decisions": 254, "sec_per_decision": 5.86, "stall_decisions": 120, "rescued": 122, "final_x": 2094, "ahead_decisions": 81, "v3": 0.477}
+== 18/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.7  1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. ChocolateIsland2   decision  200  x  3467  steps  799/2400    6.9 s/decision  stall 41
+  .. DonutPlains5       decision  175  x  2807  steps  699/2400    3.9 s/decision  stall 11
+  .. VanillaDome5       decision   25  x   322  steps   99/2400    3.3 s/decision  stall 7
+  .. Forest1            decision  175  x  2830  steps  699/2400    6.6 s/decision  stall 40
+  .. Forest5            decision  200  x  3678  steps  799/2400    7.6 s/decision  stall 10
+  .. DonutPlains5       decision  200  x  3201  steps  799/2400    3.9 s/decision  stall 15
+  .. ChocolateIsland2   decision  225  x  3554  steps  899/2400    6.7 s/decision  stall 66
+  .. VanillaDome5       decision   50  x   636  steps  199/2400    3.7 s/decision  stall 11
+{"level": "ChocolateIsland2", "rep": 1, "progress": 1.0, "goal": false, "died": false, "decisions": 234, "sec_per_decision": 6.58, "stall_decisions": 75, "rescued": 153, "final_x": 3531, "ahead_decisions": 83, "v3": 1.0}
+== 19/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. YoshiIsland2       decision   25  x   499  steps   99/2400    1.7 s/decision  stall 0
+  .. DonutPlains5       decision  225  x  3616  steps  899/2400    3.9 s/decision  stall 19
+  .. YoshiIsland2       decision   50  x  1114  steps  199/2400    1.7 s/decision  stall 0
+  .. VanillaDome5       decision   75  x  1081  steps  299/2400    4.2 s/decision  stall 11
+  .. Forest1            decision  200  x  3230  steps  799/2400    6.8 s/decision  stall 58
+  .. YoshiIsland2       decision   75  x  1695  steps  299/2400    1.7 s/decision  stall 0
+  .. DonutPlains5       decision  250  x  4103  steps  999/2400    3.8 s/decision  stall 19
+  .. Forest5            decision  225  x  4149  steps  899/2400    7.6 s/decision  stall 10
+  .. VanillaDome5       decision  100  x  1418  steps  399/2400    3.8 s/decision  stall 11
+  .. YoshiIsland2       decision  100  x  2209  steps  399/2400    1.7 s/decision  stall 0
+  .. YoshiIsland2       decision  125  x  2784  steps  499/2400    1.7 s/decision  stall 0
+  .. Forest5            decision  250  x  4514  steps  999/2400    7.2 s/decision  stall 10
+  .. Forest1            decision  225  x  3505  steps  899/2400    6.6 s/decision  stall 61
+{"level": "Forest5", "rep": 1, "progress": 0.951, "goal": true, "died": false, "decisions": 268, "sec_per_decision": 6.77, "stall_decisions": 10, "rescued": 160, "final_x": 4826, "ahead_decisions": 127, "v3": 0.952}
+== 20/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. VanillaDome5       decision  125  x  1761  steps  499/2400    3.7 s/decision  stall 11
+  .. YoshiIsland2       decision  150  x  3377  steps  599/2400    1.8 s/decision  stall 0
+  .. YoshiIsland2       decision  175  x  3949  steps  699/2400    1.8 s/decision  stall 0
+  .. YoshiIsland2       decision  200  x  4349  steps  799/2400    1.8 s/decision  stall 0
+  .. VanillaDome5       decision  150  x  2204  steps  599/2400    3.9 s/decision  stall 11
+{"level": "YoshiIsland2", "rep": 1, "progress": 0.951, "goal": true, "died": false, "decisions": 223, "sec_per_decision": 1.69, "stall_decisions": 0, "rescued": 89, "final_x": 4826, "ahead_decisions": 0, "v3": 0.951}
+== 21/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.951  0.946    6.0  0.95g
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. Forest4            decision   25  x   442  steps   99/2400    5.5 s/decision  stall 0
+  .. Forest1            decision  250  x  3878  steps  999/2400    6.6 s/decision  stall 61
+  .. DonutPlains1       decision   25  x   498  steps   99/2400    1.8 s/decision  stall 0
+  .. VanillaDome5       decision  175  x  2648  steps  699/2400    3.9 s/decision  stall 11
+  .. DonutPlains5       decision  275  x  4693  steps 1099/2400    4.7 s/decision  stall 19
+{"level": "DonutPlains5", "rep": 1, "progress": 0.947, "goal": false, "died": true, "decisions": 279, "sec_per_decision": 4.64, "stall_decisions": 19, "rescued": 165, "final_x": 4802, "ahead_decisions": 100, "v3": 0.946}
+== 22/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    5.5  0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. DonutPlains1       decision   50  x  1092  steps  199/2400    2.3 s/decision  stall 0
+  .. Forest4            decision   50  x   824  steps  199/2400    5.3 s/decision  stall 0
+  .. VanillaDome5       decision  200  x  2937  steps  799/2400    4.0 s/decision  stall 18
+  .. DonutPlains1       decision   75  x  1560  steps  299/2400    2.9 s/decision  stall 0
+  .. VanillaDome3       decision   25  x   492  steps   99/2400    6.3 s/decision  stall 0
+  .. Forest1            decision  275  x  4294  steps 1099/2400    6.8 s/decision  stall 70
+  .. VanillaDome5       decision  225  x  3243  steps  899/2400    3.9 s/decision  stall 25
+  .. Forest4            decision   75  x  1353  steps  299/2400    5.7 s/decision  stall 0
+  .. DonutPlains1       decision  100  x  1862  steps  399/2400    3.6 s/decision  stall 8
+  .. VanillaDome5       decision  250  x  3531  steps  999/2400    3.9 s/decision  stall 33
+  .. Forest4            decision  100  x  1248  steps  399/2400    5.3 s/decision  stall 0
+  .. DonutPlains1       decision  125  x  1869  steps  499/2400    3.5 s/decision  stall 33
+  .. Forest4            decision  125  x  1700  steps  499/2400    4.7 s/decision  stall 0
+  .. Forest1            decision  300  x  4642  steps 1199/2400    7.1 s/decision  stall 82
+  .. VanillaDome5       decision  275  x  3817  steps 1099/2400    4.0 s/decision  stall 42
+  .. VanillaDome3       decision   50  x  1051  steps  199/2400    8.4 s/decision  stall 0
+  .. DonutPlains1       decision  150  x  2286  steps  599/2400    3.6 s/decision  stall 35
+  .. Forest4            decision  150  x  2298  steps  599/2400    4.7 s/decision  stall 0
+  .. DonutPlains1       decision  175  x  2868  steps  699/2400    3.7 s/decision  stall 35
+  .. Forest1            decision  325  x  4642  steps 1299/2400    7.1 s/decision  stall 107
+  .. VanillaDome5       decision  300  x  4271  steps 1199/2400    4.3 s/decision  stall 42
+  .. DonutPlains1       decision  200  x  3389  steps  799/2400    3.6 s/decision  stall 35
+  .. Forest4            decision  175  x  2784  steps  699/2400    5.0 s/decision  stall 4
+  .. VanillaDome3       decision   75  x  1496  steps  299/2400    8.7 s/decision  stall 0
+  .. DonutPlains1       decision  225  x  3974  steps  899/2400    3.5 s/decision  stall 35
+  .. VanillaDome5       decision  325  x  4570  steps 1299/2400    4.3 s/decision  stall 42
+{"level": "VanillaDome5", "rep": 1, "progress": 0.951, "goal": true, "died": false, "decisions": 339, "sec_per_decision": 4.16, "stall_decisions": 42, "rescued": 228, "final_x": 4826, "ahead_decisions": 154, "v3": 0.951}
+== 23/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951   10.5  0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. Forest1            decision  350  x  4641  steps 1399/2400    7.0 s/decision  stall 132
+  .. Forest4            decision  200  x  2780  steps  799/2400    4.9 s/decision  stall 29
+{"level": "Forest1", "rep": 1, "progress": 0.951, "goal": true, "died": false, "decisions": 368, "sec_per_decision": 6.81, "stall_decisions": 138, "rescued": 165, "final_x": 4826, "ahead_decisions": 91, "v3": 0.951}
+== 24/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    6.4  0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. DonutPlains1       decision  250  x  4307  steps  999/2400    3.7 s/decision  stall 35
+  .. Forest3            decision   25  x   499  steps   99/2400    5.5 s/decision  stall 0
+  .. DonutPlains1       decision  275  x  4794  steps 1099/2400    3.5 s/decision  stall 35
+{"level": "DonutPlains1", "rep": 1, "progress": 0.952, "goal": true, "died": false, "decisions": 276, "sec_per_decision": 3.46, "stall_decisions": 35, "rescued": 133, "final_x": 4827, "ahead_decisions": 62, "v3": 0.951}
+== 25/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    7.4  1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. Forest4            decision  225  x  2783  steps  899/2400    4.8 s/decision  stall 54
+  .. VanillaDome3       decision  100  x  1908  steps  399/2400    8.7 s/decision  stall 5
+  .. VanillaDome4       decision   25  x   287  steps  102/2400    7.2 s/decision  stall 0
+  .. Forest3            decision   50  x   944  steps  199/2400    5.1 s/decision  stall 4
+  .. ChocolateIsland1   decision   25  x   473  steps  102/2400    5.0 s/decision  stall 0
+  .. VanillaDome3       decision  125  x  2194  steps  499/2400    7.9 s/decision  stall 13
+{"level": "Forest4", "rep": 1, "progress": 1.0, "goal": false, "died": false, "decisions": 246, "sec_per_decision": 5.08, "stall_decisions": 73, "rescued": 108, "final_x": 2786, "ahead_decisions": 85, "v3": 1.0}
+== 26/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    8.6  1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. VanillaDome3       decision  150  x  2462  steps  599/2400    7.2 s/decision  stall 13
+  .. ChocolateIsland1   decision   50  x  1040  steps  202/2400    4.4 s/decision  stall 0
+  .. Forest3            decision   75  x  1419  steps  299/2400    5.4 s/decision  stall 4
+  .. ChocolateIsland1   decision   75  x  1573  steps  302/2400    3.9 s/decision  stall 0
+  .. Bridges1           decision   25  x   134  steps  102/2400    6.5 s/decision  stall 11
+  .. VanillaDome4       decision   50  x   437  steps  202/2400    8.9 s/decision  stall 0
+  .. VanillaDome3       decision  175  x  2773  steps  699/2400    7.1 s/decision  stall 23
+  .. Forest3            decision  100  x  1666  steps  399/2400    5.6 s/decision  stall 20
+  .. ChocolateIsland1   decision  100  x  1950  steps  402/2400    4.2 s/decision  stall 4
+  .. Bridges1           decision   50  x   235  steps  202/2400    6.1 s/decision  stall 29
+  .. VanillaDome3       decision  200  x  2786  steps  799/2400    6.8 s/decision  stall 48
+  .. Forest3            decision  125  x  1642  steps  499/2400    5.4 s/decision  stall 45
+  .. ChocolateIsland1   decision  125  x  2412  steps  502/2400    4.3 s/decision  stall 4
+  .. Bridges1           decision   75  x   549  steps  302/2400    5.6 s/decision  stall 48
+  .. VanillaDome3       decision  225  x  2736  steps  899/2400    6.5 s/decision  stall 73
+  .. ChocolateIsland1   decision  150  x  2878  steps  602/2400    4.4 s/decision  stall 4
+  .. Forest3            decision  150  x  1666  steps  599/2400    5.4 s/decision  stall 70
+  .. Bridges1           decision  100  x   824  steps  402/2400    5.4 s/decision  stall 48
+{"level": "VanillaDome3", "rep": 1, "progress": 1.0, "goal": false, "died": false, "decisions": 241, "sec_per_decision": 6.53, "stall_decisions": 82, "rescued": 142, "final_x": 2786, "ahead_decisions": 73, "v3": 1.0}
+== 27/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    8.4  0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+{"level": "Forest3", "rep": 1, "progress": 0.329, "goal": false, "died": false, "decisions": 160, "sec_per_decision": 5.36, "stall_decisions": 80, "rescued": 96, "final_x": 1666, "ahead_decisions": 52, "v3": 0.329}
+== 28/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.150  0.229    6.0  0.05s 0.25d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.761  v3 0.773  (14 levels)
+  .. VanillaDome4       decision   75  x   598  steps  302/2400   10.7 s/decision  stall 0
+  .. ChocolateIsland1   decision  175  x  3382  steps  702/2400    4.6 s/decision  stall 6
+  .. Bridges1           decision  125  x   956  steps  502/2400    5.3 s/decision  stall 48
+  .. DonutPlains4       decision   25  x   363  steps  102/2400    5.9 s/decision  stall 5
+  .. VanillaDome4       decision  100  x  1045  steps  402/2400    9.6 s/decision  stall 0
+  .. Forest5            decision   25  x   485  steps  102/2400    6.9 s/decision  stall 0
+  .. ChocolateIsland1   decision  200  x  3757  steps  802/2400    4.6 s/decision  stall 11
+  .. Bridges1           decision  150  x  1088  steps  602/2400    5.2 s/decision  stall 52
+{"level": "Bridges1", "rep": 2, "progress": 0.225, "goal": false, "died": true, "decisions": 159, "sec_per_decision": 5.28, "stall_decisions": 52, "rescued": 65, "final_x": 1254, "ahead_decisions": 16, "v3": 0.229}
+== 29/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.416  0.252    6.5  0.64d 0.19d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.762  v3 0.773  (14 levels)
+  .. Forest5            decision   50  x   968  steps  202/2400    6.1 s/decision  stall 4
+  .. DonutPlains4       decision   50  x   693  steps  202/2400    6.3 s/decision  stall 10
+  .. VanillaDome4       decision  125  x  1231  steps  502/2400    9.1 s/decision  stall 0
+  .. ChocolateIsland1   decision  225  x  4123  steps  902/2400    4.7 s/decision  stall 11
+  .. Forest5            decision   75  x  1449  steps  302/2400    5.7 s/decision  stall 4
+  .. ChocolateIsland1   decision  250  x  4166  steps 1002/2400    4.7 s/decision  stall 26
+  .. ChocolateIsland2   decision   25  x   459  steps  102/2400    7.5 s/decision  stall 0
+  .. ChocolateIsland1   decision  275  x  4305  steps 1102/2400    4.5 s/decision  stall 48
+  .. VanillaDome4       decision  150  x  1318  steps  602/2400    8.8 s/decision  stall 0
+  .. DonutPlains4       decision   75  x  1051  steps  302/2400    7.2 s/decision  stall 10
+  .. Forest5            decision  100  x  2006  steps  402/2400    5.6 s/decision  stall 4
+  .. ChocolateIsland1   decision  300  x  4290  steps 1202/2400    4.5 s/decision  stall 73
+  .. ChocolateIsland2   decision   50  x   983  steps  202/2400    7.0 s/decision  stall 0
+  .. Forest5            decision  125  x  2587  steps  502/2400    5.2 s/decision  stall 4
+  .. Forest5            decision  150  x  2753  steps  602/2400    4.7 s/decision  stall 22
+  .. ChocolateIsland1   decision  325  x  4290  steps 1302/2400    4.4 s/decision  stall 98
+  .. DonutPlains4       decision  100  x  1457  steps  402/2400    7.3 s/decision  stall 14
+  .. VanillaDome4       decision  175  x  1541  steps  702/2400    8.9 s/decision  stall 0
+  .. ChocolateIsland2   decision   75  x  1580  steps  302/2400    6.7 s/decision  stall 0
+  .. Forest5            decision  175  x  3199  steps  702/2400    4.6 s/decision  stall 22
+{"level": "VanillaDome4", "rep": 2, "progress": 0.203, "goal": false, "died": true, "decisions": 181, "sec_per_decision": 8.84, "stall_decisions": 0, "rescued": 75, "final_x": 1650, "ahead_decisions": 9, "v3": 0.252}
+== 30/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.609  0.839    6.7  0.85s 0.37s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.757  v3 0.773  (14 levels)
+  .. ChocolateIsland1   decision  350  x  4290  steps 1402/2400    4.4 s/decision  stall 123
+{"level": "ChocolateIsland1", "rep": 2, "progress": 0.85, "goal": false, "died": false, "decisions": 350, "sec_per_decision": 4.41, "stall_decisions": 123, "rescued": 173, "final_x": 4289, "ahead_decisions": 102, "v3": 0.839}
+== 31/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    6.7  0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. ChocolateIsland2   decision  100  x  2164  steps  402/2400    5.5 s/decision  stall 0
+  .. DonutPlains5       decision   25  x   344  steps  102/2400    3.3 s/decision  stall 7
+  .. DonutPlains4       decision  125  x  1829  steps  502/2400    7.6 s/decision  stall 14
+  .. Forest5            decision  200  x  3504  steps  802/2400    4.7 s/decision  stall 27
+  .. ChocolateIsland2   decision  125  x  2736  steps  502/2400    5.6 s/decision  stall 0
+  .. DonutPlains5       decision   50  x   787  steps  202/2400    3.7 s/decision  stall 7
+  .. Forest1            decision   25  x   382  steps  102/2400   11.5 s/decision  stall 0
+  .. DonutPlains5       decision   75  x  1236  steps  302/2400    3.7 s/decision  stall 7
+  .. Forest5            decision  225  x  3952  steps  902/2400    5.0 s/decision  stall 27
+  .. DonutPlains4       decision  150  x  2038  steps  602/2400    7.7 s/decision  stall 24
+  .. DonutPlains5       decision  100  x  1693  steps  402/2400    3.2 s/decision  stall 7
+  .. Forest5            decision  250  x  4330  steps 1002/2400    4.8 s/decision  stall 27
+  .. ChocolateIsland2   decision  150  x  3330  steps  602/2400    6.2 s/decision  stall 0
+  .. Forest5            decision  275  x  4711  steps 1102/2400    4.5 s/decision  stall 27
+{"level": "Forest5", "rep": 2, "progress": 0.951, "goal": true, "died": false, "decisions": 281, "sec_per_decision": 4.41, "stall_decisions": 27, "rescued": 167, "final_x": 4826, "ahead_decisions": 140, "v3": 0.952}
+== 32/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.1  1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. DonutPlains5       decision  125  x  2150  steps  502/2400    3.3 s/decision  stall 7
+  .. DonutPlains4       decision  175  x  2070  steps  702/2400    7.5 s/decision  stall 46
+  .. VanillaDome5       decision   25  x   357  steps  102/2400    3.9 s/decision  stall 0
+  .. Forest1            decision   50  x   584  steps  202/2400   10.6 s/decision  stall 3
+  .. DonutPlains5       decision  150  x  2229  steps  602/2400    4.0 s/decision  stall 7
+  .. ChocolateIsland2   decision  175  x  3551  steps  702/2400    6.6 s/decision  stall 17
+  .. VanillaDome5       decision   50  x   775  steps  202/2400    5.2 s/decision  stall 0
+  .. Forest1            decision   75  x  1010  steps  302/2400    9.3 s/decision  stall 5
+  .. DonutPlains4       decision  200  x  2170  steps  802/2400    7.6 s/decision  stall 65
+  .. ChocolateIsland2   decision  200  x  3552  steps  802/2400    7.1 s/decision  stall 42
+  .. DonutPlains5       decision  175  x  2525  steps  702/2400    5.1 s/decision  stall 7
+  .. VanillaDome5       decision   75  x  1219  steps  302/2400    6.5 s/decision  stall 0
+  .. DonutPlains4       decision  225  x  2176  steps  902/2400    7.9 s/decision  stall 90
+  .. Forest1            decision  100  x  1477  steps  402/2400    9.8 s/decision  stall 8
+  .. VanillaDome5       decision  100  x  1611  steps  402/2400    6.5 s/decision  stall 0
+  .. DonutPlains5       decision  200  x  3017  steps  802/2400    5.5 s/decision  stall 7
+  .. DonutPlains4       decision  250  x  2154  steps 1002/2400    7.9 s/decision  stall 115
+  .. ChocolateIsland2   decision  225  x  3506  steps  902/2400    7.6 s/decision  stall 67
+{"level": "ChocolateIsland2", "rep": 2, "progress": 1.0, "goal": false, "died": false, "decisions": 234, "sec_per_decision": 7.69, "stall_decisions": 76, "rescued": 154, "final_x": 3554, "ahead_decisions": 78, "v3": 1.0}
+== 33/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.440  0.477    7.3  0.44d 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. Forest1            decision  125  x  1958  steps  502/2400   10.6 s/decision  stall 8
+  .. VanillaDome5       decision  125  x  1901  steps  502/2400    7.4 s/decision  stall 0
+  .. YoshiIsland2       decision   25  x   499  steps  102/2400    4.0 s/decision  stall 0
+  .. DonutPlains5       decision  225  x  3347  steps  902/2400    6.2 s/decision  stall 14
+  .. DonutPlains4       decision  275  x  2128  steps 1102/2400    8.1 s/decision  stall 140
+  .. YoshiIsland2       decision   50  x  1114  steps  202/2400    3.8 s/decision  stall 0
+  .. DonutPlains5       decision  250  x  3831  steps 1002/2400    6.0 s/decision  stall 17
+  .. VanillaDome5       decision  150  x  2296  steps  602/2400    7.2 s/decision  stall 0
+  .. YoshiIsland2       decision   75  x  1695  steps  302/2400    3.8 s/decision  stall 0
+  .. Forest1            decision  150  x  2549  steps  602/2400   10.7 s/decision  stall 8
+  .. DonutPlains4       decision  300  x  2150  steps 1202/2400    8.2 s/decision  stall 163
+  .. YoshiIsland2       decision  100  x  2209  steps  402/2400    3.8 s/decision  stall 0
+{"level": "DonutPlains4", "rep": 2, "progress": 0.438, "goal": false, "died": false, "decisions": 308, "sec_per_decision": 8.18, "stall_decisions": 171, "rescued": 160, "final_x": 2140, "ahead_decisions": 83, "v3": 0.477}
+== 34/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    1.6  0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. YoshiIsland2       decision  125  x  2784  steps  502/2400    3.8 s/decision  stall 0
+  .. VanillaDome5       decision  175  x  2743  steps  702/2400    7.7 s/decision  stall 0
+  .. DonutPlains5       decision  275  x  4412  steps 1102/2400    6.5 s/decision  stall 17
+  .. YoshiIsland2       decision  150  x  3377  steps  602/2400    3.7 s/decision  stall 0
+  .. Forest4            decision   25  x   396  steps  102/2400    6.3 s/decision  stall 0
+  .. Forest1            decision  175  x  3132  steps  702/2400   10.8 s/decision  stall 20
+  .. YoshiIsland2       decision  175  x  3962  steps  702/2400    3.7 s/decision  stall 0
+  .. Forest4            decision   50  x   533  steps  202/2400    5.7 s/decision  stall 20
+  .. YoshiIsland2       decision  200  x  4530  steps  802/2400    3.6 s/decision  stall 0
+{"level": "YoshiIsland2", "rep": 2, "progress": 0.952, "goal": true, "died": false, "decisions": 212, "sec_per_decision": 3.47, "stall_decisions": 0, "rescued": 73, "final_x": 4827, "ahead_decisions": 0, "v3": 0.951}
+== 35/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.949  0.946    5.3  0.95g 0.95d
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    2.3  0.95g 0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. VanillaDome5       decision  200  x  3084  steps  802/2400    7.9 s/decision  stall 3
+  .. DonutPlains5       decision  300  x  4718  steps 1202/2400    6.7 s/decision  stall 28
+{"level": "DonutPlains5", "rep": 2, "progress": 0.951, "goal": true, "died": false, "decisions": 305, "sec_per_decision": 6.63, "stall_decisions": 28, "rescued": 210, "final_x": 4826, "ahead_decisions": 118, "v3": 0.946}
+== 36/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.950  0.946    5.8  0.95g 0.95d 0.95g
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    4.8  0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    2.3  0.95g 0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. DonutPlains1       decision   25  x   498  steps  102/2400    3.6 s/decision  stall 0
+  .. Forest4            decision   75  x  1022  steps  302/2400    5.6 s/decision  stall 20
+  .. Forest1            decision  200  x  3408  steps  802/2400   10.9 s/decision  stall 26
+  .. VanillaDome5       decision  225  x  3375  steps  902/2400    7.9 s/decision  stall 10
+  .. DonutPlains1       decision   50  x  1061  steps  202/2400    4.9 s/decision  stall 0
+  .. VanillaDome3       decision   25  x   480  steps  102/2400    9.1 s/decision  stall 0
+  .. Forest4            decision  100  x  1583  steps  402/2400    5.9 s/decision  stall 20
+  .. Forest1            decision  225  x  3658  steps  902/2400   10.4 s/decision  stall 30
+  .. DonutPlains1       decision   75  x  1509  steps  302/2400    5.7 s/decision  stall 0
+  .. Forest4            decision  125  x  2108  steps  502/2400    6.0 s/decision  stall 20
+  .. VanillaDome5       decision  250  x  3876  steps 1002/2400    8.2 s/decision  stall 10
+  .. VanillaDome3       decision   50  x   937  steps  202/2400    9.7 s/decision  stall 2
+  .. Forest1            decision  250  x  4072  steps 1002/2400   10.1 s/decision  stall 39
+  .. DonutPlains1       decision  100  x  1987  steps  402/2400    5.7 s/decision  stall 0
+  .. VanillaDome5       decision  275  x  4442  steps 1102/2400    8.0 s/decision  stall 11
+  .. Forest4            decision  150  x  2682  steps  602/2400    6.6 s/decision  stall 20
+  .. VanillaDome5       decision  300  x  4797  steps 1202/2400    7.6 s/decision  stall 13
+{"level": "VanillaDome5", "rep": 2, "progress": 0.951, "goal": true, "died": false, "decisions": 301, "sec_per_decision": 7.57, "stall_decisions": 13, "rescued": 192, "final_x": 4826, "ahead_decisions": 128, "v3": 0.951}
+== 37/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.950  0.946    5.8  0.95g 0.95d 0.95g
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.2  1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    5.7  0.95g 0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    2.3  0.95g 0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. VanillaDome3       decision   75  x  1132  steps  302/2400    9.4 s/decision  stall 16
+  .. DonutPlains1       decision  125  x  2578  steps  502/2400    6.2 s/decision  stall 0
+  .. Forest1            decision  275  x  4461  steps 1102/2400   10.2 s/decision  stall 44
+  .. Forest3            decision   25  x   490  steps  102/2400    8.5 s/decision  stall 0
+  .. Forest4            decision  175  x  2781  steps  702/2400    7.1 s/decision  stall 42
+  .. DonutPlains1       decision  150  x  3146  steps  602/2400    6.7 s/decision  stall 0
+  .. VanillaDome3       decision  100  x  1547  steps  402/2400   10.2 s/decision  stall 18
+  .. Forest1            decision  300  x  4602  steps 1202/2400   10.3 s/decision  stall 60
+  .. DonutPlains1       decision  175  x  3704  steps  702/2400    6.5 s/decision  stall 0
+  .. Forest4            decision  200  x  2757  steps  802/2400    7.3 s/decision  stall 67
+  .. Forest3            decision   50  x   882  steps  202/2400    9.4 s/decision  stall 0
+  .. Forest1            decision  325  x  4615  steps 1302/2400   10.3 s/decision  stall 85
+  .. Forest3            decision   75  x  1218  steps  302/2400    8.8 s/decision  stall 6
+  .. DonutPlains1       decision  200  x  4221  steps  802/2400    6.8 s/decision  stall 2
+  .. Forest4            decision  225  x  2786  steps  902/2400    7.6 s/decision  stall 92
+  .. VanillaDome3       decision  125  x  1921  steps  502/2400   11.2 s/decision  stall 25
+{"level": "Forest4", "rep": 2, "progress": 1.0, "goal": false, "died": false, "decisions": 229, "sec_per_decision": 7.59, "stall_decisions": 96, "rescued": 129, "final_x": 2786, "ahead_decisions": 47, "v3": 1.0}
+== 38/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    4.9  0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.950  0.946    5.8  0.95g 0.95d 0.95g
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.7  1.00s 1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    5.7  0.95g 0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    2.3  0.95g 0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. DonutPlains1       decision  225  x  4772  steps  902/2400    6.5 s/decision  stall 2
+{"level": "DonutPlains1", "rep": 2, "progress": 0.951, "goal": true, "died": false, "decisions": 227, "sec_per_decision": 6.4, "stall_decisions": 2, "rescued": 138, "final_x": 4826, "ahead_decisions": 79, "v3": 0.951}
+== 39/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    5.4  0.95g 0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.950  0.946    5.8  0.95g 0.95d 0.95g
+ = Forest1             0.951  0.951    8.7  0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.7  1.00s 1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    5.7  0.95g 0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    2.3  0.95g 0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. Forest1            decision  350  x  4664  steps 1402/2400   10.0 s/decision  stall 109
+{"level": "Forest1", "rep": 2, "progress": 0.951, "goal": true, "died": false, "decisions": 359, "sec_per_decision": 9.75, "stall_decisions": 109, "rescued": 183, "final_x": 4826, "ahead_decisions": 111, "v3": 0.951}
+== 40/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    5.4  0.95g 0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.950  0.946    5.8  0.95g 0.95d 0.95g
+ = Forest1             0.951  0.951    9.0  0.95g 0.95g 0.95g
+ = Forest3             0.329  0.329    6.9  0.33s 0.33s
+ = Forest4             1.000  1.000    6.7  1.00s 1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    5.7  0.95g 0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    2.3  0.95g 0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. VanillaDome3       decision  150  x  2167  steps  602/2400   10.4 s/decision  stall 34
+  .. Forest3            decision  100  x  1651  steps  402/2400    8.9 s/decision  stall 13
+  .. VanillaDome3       decision  175  x  2446  steps  702/2400    9.9 s/decision  stall 36
+  .. Forest3            decision  125  x  1637  steps  502/2400    8.5 s/decision  stall 38
+  .. Forest3            decision  150  x  1616  steps  602/2400    8.0 s/decision  stall 63
+  .. VanillaDome3       decision  200  x  2770  steps  802/2400    9.9 s/decision  stall 44
+{"level": "Forest3", "rep": 2, "progress": 0.329, "goal": false, "died": false, "decisions": 169, "sec_per_decision": 7.88, "stall_decisions": 79, "rescued": 94, "final_x": 1663, "ahead_decisions": 51, "v3": 0.329}
+== 41/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    5.4  0.95g 0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.950  0.946    5.8  0.95g 0.95d 0.95g
+ = Forest1             0.951  0.951    9.0  0.95g 0.95g 0.95g
+ = Forest3             0.329  0.329    7.2  0.33s 0.33s 0.33s
+ = Forest4             1.000  1.000    6.7  1.00s 1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    7.5  1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    5.7  0.95g 0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    2.3  0.95g 0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)
+  .. VanillaDome3       decision  225  x  2786  steps  902/2400    9.5 s/decision  stall 69
+  .. VanillaDome3       decision  250  x  2786  steps 1002/2400    9.2 s/decision  stall 94
+{"level": "VanillaDome3", "rep": 2, "progress": 1.0, "goal": false, "died": false, "decisions": 267, "sec_per_decision": 9.12, "stall_decisions": 111, "rescued": 170, "final_x": 2698, "ahead_decisions": 88, "v3": 1.0}
+== 42/42 runs done ==
+   level                  A*     v3  s/dec  runs
+ - Bridges1            0.175  0.229    5.7  0.05s 0.25d 0.23d
+ - ChocolateIsland1    0.689  0.839    6.0  0.85s 0.37s 0.85s
+ = ChocolateIsland2    1.000  1.000    7.3  1.00s 1.00s 1.00s
+ = DonutPlains1        0.952  0.951    5.4  0.95g 0.95g 0.95g
+ - DonutPlains4        0.439  0.477    7.6  0.44d 0.44s 0.44s
+ = DonutPlains5        0.950  0.946    5.8  0.95g 0.95d 0.95g
+ = Forest1             0.951  0.951    9.0  0.95g 0.95g 0.95g
+ = Forest3             0.329  0.329    7.2  0.33s 0.33s 0.33s
+ = Forest4             1.000  1.000    6.7  1.00s 1.00s 1.00s
+ = Forest5             0.951  0.952    5.9  0.95g 0.95g 0.95g
+ = VanillaDome3        1.000  1.000    8.1  1.00s 1.00s 1.00s
+ + VanillaDome4        0.345  0.252    7.3  0.64d 0.19d 0.20d
+ = VanillaDome5        0.951  0.951    5.7  0.95g 0.95g 0.95g
+ = YoshiIsland2        0.952  0.951    2.3  0.95g 0.95g 0.95g
+   mean A* 0.763  v3 0.773  (14 levels)

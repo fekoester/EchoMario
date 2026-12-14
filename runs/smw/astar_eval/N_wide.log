@@ -1,0 +1,1809 @@
+  .. VanillaDome2       decision   25  x   314  steps   96/2400    3.2 s/decision  stall 0
+  .. DonutPlains2       decision   25  x   299  steps   96/2400    4.0 s/decision  stall 0
+  .. YoshiIsland1       decision   25  x   462  steps   96/2400    4.3 s/decision  stall 0
+  .. Forest2            decision   25  x   183  steps   96/2400    4.9 s/decision  stall 0
+  .. ChocolateIsland3   decision   25  x   372  steps   96/2400    5.8 s/decision  stall 0
+  .. VanillaDome2       decision   50  x   665  steps  196/2400    3.7 s/decision  stall 0
+  .. DonutPlains2       decision   50  x   387  steps  196/2400    3.8 s/decision  stall 0
+  .. VanillaDome1       decision   25  x   411  steps   96/2400    8.6 s/decision  stall 0
+  .. YoshiIsland1       decision   50  x  1031  steps  196/2400    4.8 s/decision  stall 0
+  .. Bridges2           decision   25  x   498  steps   96/2400   10.2 s/decision  stall 0
+  .. DonutPlains2       decision   75  x   474  steps  296/2400    3.5 s/decision  stall 0
+  .. Forest2            decision   50  x   374  steps  196/2400    5.5 s/decision  stall 0
+  .. DonutPlains3       decision   25  x   471  steps   96/2400   11.6 s/decision  stall 0
+  .. DonutPlains2       decision  100  x   562  steps  396/2400    3.5 s/decision  stall 0
+  .. VanillaDome2       decision   75  x   774  steps  296/2400    4.9 s/decision  stall 2
+  .. YoshiIsland1       decision   75  x  1607  steps  296/2400    4.9 s/decision  stall 0
+  .. ChocolateIsland3   decision   50  x   610  steps  196/2400    8.1 s/decision  stall 12
+  .. DonutPlains2       decision  125  x   650  steps  496/2400    3.4 s/decision  stall 0
+  .. Bridges2           decision   50  x  1089  steps  196/2400    8.5 s/decision  stall 0
+  .. VanillaDome1       decision   50  x   959  steps  196/2400    9.0 s/decision  stall 3
+  .. ChocolateIsland3   decision   75  x   623  steps  296/2400    6.3 s/decision  stall 36
+  .. DonutPlains2       decision  150  x   738  steps  596/2400    3.3 s/decision  stall 0
+  .. YoshiIsland1       decision  100  x  2122  steps  396/2400    5.4 s/decision  stall 0
+  .. Forest2            decision   75  x   537  steps  296/2400    7.3 s/decision  stall 0
+  .. DonutPlains2       decision  175  x   820  steps  696/2400    3.3 s/decision  stall 0
+  .. DonutPlains3       decision   50  x   915  steps  196/2400   11.6 s/decision  stall 0
+{"level": "ChocolateIsland3", "rep": 0, "progress": 0.99, "goal": false, "exit": true, "died": false, "decisions": 98, "sec_per_decision": 6.07, "stall_decisions": 36, "rescued": 46, "final_x": 32, "ahead_decisions": 27, "v3": 0.627}
+== 1/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+   mean A* 0.990  v3 0.627  (1 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. VanillaDome1       decision   75  x   951  steps  296/2400    8.0 s/decision  stall 28
+  .. YoshiIsland1       decision  125  x  2641  steps  496/2400    5.1 s/decision  stall 0
+  .. DonutPlains2       decision  200  x   857  steps  796/2400    3.3 s/decision  stall 0
+  .. VanillaDome1       decision  100  x   962  steps  396/2400    6.6 s/decision  stall 53
+  .. VanillaDome2       decision  100  x   960  steps  396/2400    6.7 s/decision  stall 5
+  .. Bridges2           decision   75  x  1366  steps  296/2400    9.0 s/decision  stall 10
+  .. Forest2            decision  100  x   683  steps  396/2400    7.1 s/decision  stall 0
+  .. DonutPlains2       decision  225  x   900  steps  896/2400    3.2 s/decision  stall 0
+  .. YoshiIsland1       decision  150  x  3153  steps  596/2400    5.2 s/decision  stall 1
+  .. DonutPlains2       decision  250  x   967  steps  996/2400    3.3 s/decision  stall 18
+  .. VanillaDome2       decision  125  x   962  steps  496/2400    6.8 s/decision  stall 30
+  .. Bridges2           decision  100  x  1287  steps  396/2400    8.6 s/decision  stall 35
+  .. Forest2            decision  125  x   843  steps  496/2400    6.9 s/decision  stall 0
+  .. DonutPlains3       decision   75  x  1266  steps  296/2400   11.7 s/decision  stall 7
+  .. VanillaDome1       decision  125  x  1186  steps  496/2400    7.1 s/decision  stall 66
+  .. YoshiIsland3       decision   25  x   311  steps   96/2400   11.9 s/decision  stall 9
+  .. DonutPlains2       decision  275  x  1036  steps 1096/2400    3.4 s/decision  stall 18
+  .. YoshiIsland1       decision  175  x  3500  steps  696/2400    5.3 s/decision  stall 7
+  .. DonutPlains2       decision  300  x  1119  steps 1196/2400    3.3 s/decision  stall 18
+  .. YoshiIsland3       decision   50  x   307  steps  196/2400    8.4 s/decision  stall 34
+  .. YoshiIsland1       decision  200  x  4080  steps  796/2400    5.1 s/decision  stall 7
+  .. VanillaDome2       decision  150  x   962  steps  596/2400    6.8 s/decision  stall 55
+  .. Bridges2           decision  125  x  1394  steps  496/2400    8.3 s/decision  stall 60
+  .. VanillaDome1       decision  150  x  1175  steps  596/2400    7.2 s/decision  stall 91
+  .. DonutPlains2       decision  325  x  1206  steps 1296/2400    3.3 s/decision  stall 18
+  .. Forest2            decision  150  x   914  steps  596/2400    7.3 s/decision  stall 18
+  .. DonutPlains2       decision  350  x  1282  steps 1396/2400    3.3 s/decision  stall 18
+  .. DonutPlains3       decision  100  x  1266  steps  396/2400   11.5 s/decision  stall 32
+  .. YoshiIsland3       decision   75  x   297  steps  296/2400    7.8 s/decision  stall 59
+{"level": "Bridges2", "rep": 0, "progress": 0.262, "goal": false, "exit": false, "died": false, "decisions": 144, "sec_per_decision": 8.33, "stall_decisions": 79, "rescued": 79, "final_x": 1394, "ahead_decisions": 14, "v3": 0.262}
+== 2/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+   mean A* 0.626  v3 0.445  (2 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. DonutPlains2       decision  375  x  1358  steps 1496/2400    3.2 s/decision  stall 18
+  .. YoshiIsland1       decision  225  x  4522  steps  896/2400    5.4 s/decision  stall 7
+  .. VanillaDome2       decision  175  x   962  steps  696/2400    6.9 s/decision  stall 80
+{"level": "VanillaDome2", "rep": 0, "progress": 0.19, "goal": false, "exit": false, "died": false, "decisions": 175, "sec_per_decision": 6.93, "stall_decisions": 80, "rescued": 70, "final_x": 962, "ahead_decisions": 5, "v3": 0.19}
+== 3/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+   mean A* 0.481  v3 0.360  (3 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. Forest2            decision  175  x   872  steps  696/2400    7.0 s/decision  stall 43
+{"level": "YoshiIsland1", "rep": 0, "progress": 0.951, "goal": true, "exit": false, "died": false, "decisions": 242, "sec_per_decision": 5.11, "stall_decisions": 7, "rescued": 121, "final_x": 4826, "ahead_decisions": 43, "v3": 0.951}
+== 4/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+   mean A* 0.598  v3 0.507  (4 levels)   g goal, x exit (door/pipe), d died, s stopped
+{"level": "L01", "rep": 0, "progress": 0.059, "goal": false, "exit": true, "died": false, "decisions": 8, "sec_per_decision": 4.14, "stall_decisions": 0, "rescued": 5, "final_x": 13, "ahead_decisions": 0, "v3": 0.476}
+== 5/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ - L01                 0.059  0.476    4.1  0.06x
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+   mean A* 0.490  v3 0.501  (5 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. DonutPlains2       decision  400  x  1412  steps 1596/2400    3.2 s/decision  stall 18
+  .. VanillaDome1       decision  175  x  1186  steps  696/2400    7.2 s/decision  stall 116
+  .. DonutPlains2       decision  425  x  1484  steps 1696/2400    3.1 s/decision  stall 18
+  .. L0D                decision   25  x   499  steps   96/2400    3.0 s/decision  stall 0
+{"level": "YoshiIsland3", "rep": 0, "progress": 0.059, "goal": false, "exit": false, "died": false, "decisions": 93, "sec_per_decision": 7.82, "stall_decisions": 77, "rescued": 16, "final_x": 302, "ahead_decisions": 14, "v3": 0.056}
+== 6/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ - L01                 0.059  0.476    4.1  0.06x
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+   mean A* 0.419  v3 0.427  (6 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. Forest2            decision  200  x  1012  steps  796/2400    6.7 s/decision  stall 57
+{"level": "VanillaDome1", "rep": 0, "progress": 0.173, "goal": false, "exit": false, "died": false, "decisions": 189, "sec_per_decision": 7.36, "stall_decisions": 130, "rescued": 118, "final_x": 1186, "ahead_decisions": 12, "v3": 0.14}
+== 7/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ - L01                 0.059  0.476    4.1  0.06x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+   mean A* 0.383  v3 0.386  (7 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. DonutPlains3       decision  125  x  1266  steps  496/2400   11.2 s/decision  stall 57
+  .. L0B                decision   25  x   419  steps   96/2400    6.7 s/decision  stall 0
+  .. DonutPlains2       decision  450  x  1548  steps 1796/2400    3.1 s/decision  stall 18
+  .. L0E                decision   25  x   491  steps   96/2400    3.8 s/decision  stall 0
+  .. L0D                decision   50  x  1097  steps  196/2400    3.8 s/decision  stall 0
+  .. L0E                decision   50  x   994  steps  196/2400    4.2 s/decision  stall 0
+  .. YoshiIsland4       decision   25  x   489  steps   96/2400   15.4 s/decision  stall 0
+  .. Forest2            decision  225  x  1186  steps  896/2400    7.1 s/decision  stall 70
+  .. L0F                decision   25  x   412  steps   96/2400    8.5 s/decision  stall 0
+  .. DonutPlains3       decision  150  x  1219  steps  596/2400   10.8 s/decision  stall 82
+  .. L0E                decision   75  x  1511  steps  296/2400    4.6 s/decision  stall 0
+  .. L0B                decision   50  x   910  steps  196/2400    8.6 s/decision  stall 0
+  .. DonutPlains2       decision  475  x  1550  steps 1896/2400    3.5 s/decision  stall 40
+  .. L0D                decision   75  x  1424  steps  296/2400    6.1 s/decision  stall 2
+  .. DonutPlains2       decision  500  x  1570  steps 1996/2400    3.5 s/decision  stall 65
+  .. Forest2            decision  250  x  1186  steps  996/2400    7.1 s/decision  stall 95
+{"level": "YoshiIsland4", "rep": 0, "progress": 0.291, "goal": false, "exit": true, "died": false, "decisions": 38, "sec_per_decision": 15.41, "stall_decisions": 0, "rescued": 17, "final_x": 24, "ahead_decisions": 17, "v3": 1.0}
+== 8/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ - L01                 0.059  0.476    4.1  0.06x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.372  v3 0.463  (8 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L0F                decision   50  x   845  steps  196/2400    8.8 s/decision  stall 0
+  .. DonutPlains3       decision  175  x  1266  steps  696/2400   10.5 s/decision  stall 107
+  .. DonutPlains2       decision  525  x  1794  steps 2096/2400    3.5 s/decision  stall 71
+  .. L0E                decision  100  x  1890  steps  396/2400    5.7 s/decision  stall 0
+  .. L0D                decision  100  x  1421  steps  396/2400    6.5 s/decision  stall 27
+  .. L0B                decision   75  x  1408  steps  296/2400    9.1 s/decision  stall 0
+{"level": "DonutPlains3", "rep": 0, "progress": 0.727, "goal": false, "exit": false, "died": false, "decisions": 184, "sec_per_decision": 10.47, "stall_decisions": 116, "rescued": 123, "final_x": 1235, "ahead_decisions": 62, "v3": 0.728}
+== 9/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ - L01                 0.059  0.476    4.1  0.06x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.411  v3 0.492  (9 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. Forest2            decision  275  x  1186  steps 1096/2400    7.1 s/decision  stall 120
+  .. DonutPlains2       decision  550  x  1859  steps 2196/2400    3.6 s/decision  stall 84
+  .. L0F                decision   75  x  1279  steps  296/2400    8.3 s/decision  stall 0
+  .. L11                decision   25  x   451  steps   96/2400    4.0 s/decision  stall 0
+{"level": "Forest2", "rep": 0, "progress": 0.336, "goal": false, "exit": false, "died": false, "decisions": 288, "sec_per_decision": 7.12, "stall_decisions": 133, "rescued": 156, "final_x": 1186, "ahead_decisions": 5, "v3": 0.259}
+== 10/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.404  v3 0.469  (10 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L0D                decision  125  x  1426  steps  496/2400    6.6 s/decision  stall 52
+{"level": "L0F", "rep": 0, "progress": 0.266, "goal": false, "exit": true, "died": false, "decisions": 85, "sec_per_decision": 8.14, "stall_decisions": 0, "rescued": 59, "final_x": 784, "ahead_decisions": 23, "v3": 0.289}
+== 11/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ - L0F                 0.266  0.289    8.1  0.27x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.391  v3 0.453  (11 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L0E                decision  125  x  2002  steps  496/2400    6.3 s/decision  stall 14
+  .. DonutPlains2       decision  575  x  1931  steps 2296/2400    3.7 s/decision  stall 91
+  .. L10                decision   25  x   382  steps   96/2400   15.1 s/decision  stall 0
+  .. DonutPlains2       decision  600  x  2018  steps 2396/2400    3.7 s/decision  stall 96
+{"level": "DonutPlains2", "rep": 0, "progress": 0.669, "goal": false, "exit": false, "died": false, "decisions": 600, "sec_per_decision": 3.7, "stall_decisions": 96, "rescued": 160, "final_x": 2023, "ahead_decisions": 13, "v3": 0.669}
+== 12/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ - L0F                 0.266  0.289    8.1  0.27x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.414  v3 0.471  (12 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L0B                decision  100  x  1955  steps  396/2400    9.9 s/decision  stall 0
+{"level": "L0D", "rep": 0, "progress": 0.959, "goal": false, "exit": true, "died": false, "decisions": 145, "sec_per_decision": 7.03, "stall_decisions": 61, "rescued": 89, "final_x": 16, "ahead_decisions": 34, "v3": 0.96}
+== 13/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0D                 0.959  0.960    7.0  0.96x
+ - L0F                 0.266  0.289    8.1  0.27x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.456  v3 0.508  (13 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L11                decision   50  x   701  steps  196/2400    7.0 s/decision  stall 0
+  .. L13                decision   25  x   466  steps   96/2400    9.9 s/decision  stall 2
+  .. L0B                decision  125  x  2029  steps  496/2400    9.0 s/decision  stall 22
+  .. L14                decision   25  x   400  steps   96/2400   11.1 s/decision  stall 0
+  .. L16                decision   25  x   345  steps   96/2400    3.9 s/decision  stall 0
+  .. L10                decision   50  x   475  steps  196/2400   11.6 s/decision  stall 19
+  .. L11                decision   75  x   853  steps  296/2400    5.9 s/decision  stall 0
+  .. L15                decision   25  x   427  steps   96/2400    7.9 s/decision  stall 0
+  .. L0E                decision  150  x  2002  steps  596/2400    7.3 s/decision  stall 39
+  .. L13                decision   50  x   777  steps  196/2400    8.9 s/decision  stall 9
+  .. L16                decision   50  x   744  steps  196/2400    5.0 s/decision  stall 0
+  .. L11                decision  100  x  1362  steps  396/2400    6.3 s/decision  stall 2
+  .. L15                decision   50  x   715  steps  196/2400    6.9 s/decision  stall 0
+  .. L16                decision   75  x  1026  steps  296/2400    4.0 s/decision  stall 0
+  .. L0B                decision  150  x  2383  steps  596/2400    8.9 s/decision  stall 22
+  .. L10                decision   75  x   700  steps  296/2400   11.6 s/decision  stall 31
+  .. L0E                decision  175  x  2002  steps  696/2400    8.0 s/decision  stall 64
+  .. L14                decision   50  x   903  steps  196/2400   12.8 s/decision  stall 0
+  .. L11                decision  125  x  1468  steps  496/2400    6.5 s/decision  stall 22
+  .. L15                decision   75  x  1110  steps  296/2400    7.4 s/decision  stall 0
+  .. L16                decision  100  x  1444  steps  396/2400    5.1 s/decision  stall 0
+  .. L13                decision   75  x  1240  steps  296/2400   10.5 s/decision  stall 9
+{"level": "L0E", "rep": 0, "progress": 1.0, "goal": false, "exit": false, "died": false, "decisions": 187, "sec_per_decision": 8.24, "stall_decisions": 76, "rescued": 132, "final_x": 2002, "ahead_decisions": 26, "v3": 1.0}
+== 14/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.495  v3 0.543  (14 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L0B                decision  175  x  2800  steps  696/2400    9.5 s/decision  stall 22
+  .. L15                decision  100  x  1324  steps  396/2400    6.8 s/decision  stall 12
+  .. L10                decision  100  x   939  steps  396/2400   11.7 s/decision  stall 41
+  .. L15                decision  125  x  1383  steps  496/2400    6.0 s/decision  stall 36
+  .. L17                decision   25  x   397  steps   96/2400    5.2 s/decision  stall 0
+  .. L11                decision  150  x  1647  steps  596/2400    7.1 s/decision  stall 37
+  .. L14                decision   75  x   994  steps  296/2400   12.3 s/decision  stall 9
+  .. L16                decision  125  x  1586  steps  496/2400    6.1 s/decision  stall 15
+  .. L0B                decision  200  x  2983  steps  796/2400    9.4 s/decision  stall 35
+  .. L15                decision  150  x  1727  steps  596/2400    5.9 s/decision  stall 36
+  .. L16                decision  150  x  1567  steps  596/2400    5.8 s/decision  stall 40
+{"level": "L15", "rep": 0, "progress": 0.994, "goal": false, "exit": true, "died": false, "decisions": 166, "sec_per_decision": 5.55, "stall_decisions": 36, "rescued": 92, "final_x": 144, "ahead_decisions": 72, "v3": 1.0}
+== 15/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L15                 0.994  1.000    5.5  0.99x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.528  v3 0.574  (15 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L10                decision  125  x  1076  steps  496/2400   11.3 s/decision  stall 57
+  .. L13                decision  100  x  1548  steps  396/2400   11.6 s/decision  stall 17
+  .. L19                decision   25  x   383  steps   96/2400    4.6 s/decision  stall 0
+  .. L16                decision  175  x  1778  steps  696/2400    6.0 s/decision  stall 53
+  .. L14                decision  100  x   994  steps  396/2400   12.3 s/decision  stall 34
+  .. L0B                decision  225  x  3352  steps  896/2400    9.2 s/decision  stall 41
+{"level": "L0B", "rep": 0, "progress": 0.935, "goal": true, "exit": false, "died": false, "decisions": 235, "sec_per_decision": 8.87, "stall_decisions": 41, "rescued": 156, "final_x": 3546, "ahead_decisions": 73, "v3": 0.935}
+== 16/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L15                 0.994  1.000    5.5  0.99x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.554  v3 0.596  (16 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L17                decision   50  x   924  steps  196/2400    9.5 s/decision  stall 0
+{"level": "L13", "rep": 0, "progress": 0.34, "goal": false, "exit": true, "died": false, "decisions": 115, "sec_per_decision": 11.43, "stall_decisions": 17, "rescued": 69, "final_x": 32, "ahead_decisions": 27, "v3": 0.952}
+== 17/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L15                 0.994  1.000    5.5  0.99x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.541  v3 0.617  (17 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L10                decision  150  x  1204  steps  596/2400   10.6 s/decision  stall 75
+  .. L11                decision  175  x  1850  steps  696/2400    8.4 s/decision  stall 45
+  .. L16                decision  200  x  1958  steps  796/2400    5.8 s/decision  stall 67
+  .. L19                decision   50  x   816  steps  196/2400    6.1 s/decision  stall 0
+  .. L16                decision  225  x  2480  steps  896/2400    5.5 s/decision  stall 67
+  .. L1C                decision   25  x   547  steps   96/2400    8.9 s/decision  stall 0
+  .. L19                decision   75  x  1263  steps  296/2400    5.4 s/decision  stall 0
+  .. L16                decision  250  x  3005  steps  996/2400    5.4 s/decision  stall 67
+  .. L14                decision  125  x   994  steps  496/2400   12.4 s/decision  stall 59
+  .. L19                decision  100  x  1603  steps  396/2400    4.9 s/decision  stall 0
+  .. L17                decision   75  x  1320  steps  296/2400   10.3 s/decision  stall 0
+  .. L11                decision  200  x  1839  steps  796/2400    8.6 s/decision  stall 70
+  .. L22                decision   25  x   345  steps   96/2400   11.5 s/decision  stall 0
+{"level": "L14", "rep": 0, "progress": 0.808, "goal": false, "exit": true, "died": false, "decisions": 128, "sec_per_decision": 12.3, "stall_decisions": 61, "rescued": 52, "final_x": 896, "ahead_decisions": 48, "v3": 0.808}
+== 18/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.556  v3 0.628  (18 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L10                decision  175  x  1333  steps  696/2400   11.1 s/decision  stall 88
+  .. L16                decision  275  x  3521  steps 1096/2400    5.5 s/decision  stall 67
+  .. L1C                decision   50  x   603  steps  196/2400    9.7 s/decision  stall 0
+  .. L19                decision  125  x  2020  steps  496/2400    5.6 s/decision  stall 0
+  .. L22                decision   50  x   453  steps  196/2400   10.8 s/decision  stall 0
+  .. L10                decision  200  x  1353  steps  796/2400   10.6 s/decision  stall 113
+  .. L49                decision   25  x   417  steps   96/2400   10.8 s/decision  stall 3
+  .. L11                decision  225  x  2031  steps  896/2400    8.9 s/decision  stall 81
+  .. L16                decision  300  x  3997  steps 1196/2400    5.6 s/decision  stall 67
+  .. L17                decision  100  x  1724  steps  396/2400   10.8 s/decision  stall 0
+  .. L19                decision  150  x  2425  steps  596/2400    5.7 s/decision  stall 0
+  .. L1C                decision   75  x   922  steps  296/2400    9.6 s/decision  stall 0
+  .. L10                decision  225  x  1353  steps  896/2400   10.2 s/decision  stall 138
+  .. L17                decision  125  x  1841  steps  496/2400    9.9 s/decision  stall 18
+{"level": "L17", "rep": 0, "progress": 0.994, "goal": false, "exit": true, "died": false, "decisions": 133, "sec_per_decision": 9.35, "stall_decisions": 18, "rescued": 90, "final_x": 32, "ahead_decisions": 37, "v3": 1.0}
+== 19/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ = L17                 0.994  1.000    9.3  0.99x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.579  v3 0.647  (19 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L22                decision   75  x   553  steps  296/2400   10.7 s/decision  stall 0
+  .. L16                decision  325  x  4294  steps 1296/2400    5.9 s/decision  stall 78
+  .. L11                decision  250  x  2234  steps  996/2400    9.1 s/decision  stall 86
+  .. L19                decision  175  x  2820  steps  696/2400    6.1 s/decision  stall 4
+{"level": "L19", "rep": 0, "progress": 0.561, "goal": false, "exit": true, "died": false, "decisions": 177, "sec_per_decision": 6.06, "stall_decisions": 5, "rescued": 89, "final_x": 24, "ahead_decisions": 74, "v3": 0.951}
+== 20/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.578  v3 0.663  (20 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L49                decision   50  x  1007  steps  196/2400   11.6 s/decision  stall 3
+  .. L10                decision  250  x  1351  steps  996/2400    9.8 s/decision  stall 163
+  .. L4B                decision   25  x   100  steps   96/2400    2.6 s/decision  stall 0
+  .. L4A                decision   25  x   417  steps   96/2400   10.2 s/decision  stall 0
+  .. L4B                decision   50  x   196  steps  196/2400    2.9 s/decision  stall 0
+  .. L16                decision  350  x  4541  steps 1396/2400    6.0 s/decision  stall 88
+  .. L10                decision  275  x  1351  steps 1096/2400    9.5 s/decision  stall 188
+  .. L22                decision  100  x   653  steps  396/2400   10.8 s/decision  stall 0
+  .. L1C                decision  100  x  1341  steps  396/2400   11.3 s/decision  stall 2
+  .. L49                decision   75  x  1586  steps  296/2400   10.9 s/decision  stall 3
+  .. L4B                decision   75  x   274  steps  296/2400    3.5 s/decision  stall 0
+  .. L4A                decision   50  x   979  steps  196/2400    7.6 s/decision  stall 0
+  .. L11                decision  275  x  2463  steps 1096/2400    9.4 s/decision  stall 99
+  .. L16                decision  375  x  4578  steps 1496/2400    6.1 s/decision  stall 113
+  .. L10                decision  300  x  1359  steps 1196/2400    9.3 s/decision  stall 213
+  .. L4B                decision  100  x   340  steps  396/2400    3.7 s/decision  stall 0
+  .. L4A                decision   75  x  1539  steps  296/2400    7.3 s/decision  stall 0
+  .. L49                decision  100  x  1874  steps  396/2400   10.5 s/decision  stall 17
+  .. L4B                decision  125  x   422  steps  496/2400    3.9 s/decision  stall 5
+  .. L10                decision  325  x  1354  steps 1296/2400    9.1 s/decision  stall 238
+  .. L16                decision  400  x  4578  steps 1596/2400    6.2 s/decision  stall 138
+  .. L22                decision  125  x   749  steps  496/2400   11.2 s/decision  stall 0
+  .. L4B                decision  150  x   509  steps  596/2400    3.9 s/decision  stall 5
+  .. L11                decision  300  x  2822  steps 1196/2400    9.8 s/decision  stall 105
+  .. L1C                decision  125  x  1789  steps  496/2400   12.4 s/decision  stall 2
+  .. L49                decision  125  x  1874  steps  496/2400    9.7 s/decision  stall 42
+{"level": "L16", "rep": 0, "progress": 1.0, "goal": false, "exit": false, "died": false, "decisions": 418, "sec_per_decision": 6.28, "stall_decisions": 156, "rescued": 303, "final_x": 4574, "ahead_decisions": 47, "v3": 0.239}
+== 21/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.598  v3 0.642  (21 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L4A                decision  100  x  1963  steps  396/2400    7.9 s/decision  stall 0
+  .. L10                decision  350  x  1354  steps 1396/2400    8.9 s/decision  stall 263
+  .. L4B                decision  175  x   607  steps  696/2400    4.3 s/decision  stall 5
+  .. L4C                decision   25  x   456  steps   96/2400    3.3 s/decision  stall 0
+  .. L22                decision  150  x   849  steps  596/2400   10.8 s/decision  stall 0
+  .. L1C                decision  150  x  2224  steps  596/2400   11.4 s/decision  stall 2
+  .. L49                decision  150  x  1874  steps  596/2400    9.2 s/decision  stall 67
+  .. L10                decision  375  x  1351  steps 1496/2400    8.8 s/decision  stall 288
+{"level": "L10", "rep": 0, "progress": 0.681, "goal": false, "exit": false, "died": false, "decisions": 375, "sec_per_decision": 8.76, "stall_decisions": 288, "rescued": 137, "final_x": 1351, "ahead_decisions": 36, "v3": 0.676}
+== 22/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.602  v3 0.644  (22 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L4C                decision   50  x  1056  steps  196/2400    3.6 s/decision  stall 0
+{"level": "L49", "rep": 0, "progress": 0.23, "goal": false, "exit": false, "died": false, "decisions": 162, "sec_per_decision": 9.02, "stall_decisions": 79, "rescued": 65, "final_x": 1874, "ahead_decisions": 35, "v3": 0.154}
+== 23/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L49                 0.230  0.154    9.0  0.23s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.586  v3 0.623  (23 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L4B                decision  200  x   703  steps  796/2400    4.6 s/decision  stall 8
+  .. L11                decision  325  x  3096  steps 1296/2400    9.9 s/decision  stall 115
+  .. L4A                decision  125  x  2254  steps  496/2400    8.7 s/decision  stall 7
+  .. L22                decision  175  x   949  steps  696/2400   10.5 s/decision  stall 0
+  .. L1C                decision  175  x  2504  steps  696/2400   11.0 s/decision  stall 3
+  .. L4C                decision   75  x  1654  steps  296/2400    4.8 s/decision  stall 0
+  .. L4B                decision  225  x   935  steps  896/2400    5.1 s/decision  stall 8
+  .. L4A                decision  150  x  2230  steps  596/2400    8.4 s/decision  stall 32
+  .. L4F                decision   25  x   468  steps   96/2400   11.7 s/decision  stall 0
+  .. L50                decision   25  x   410  steps   96/2400    9.9 s/decision  stall 0
+  .. L4C                decision  100  x  2242  steps  396/2400    5.4 s/decision  stall 0
+  .. L22                decision  200  x  1045  steps  796/2400   10.6 s/decision  stall 0
+  .. L1C                decision  200  x  2514  steps  796/2400   10.8 s/decision  stall 28
+  .. L11                decision  350  x  3372  steps 1396/2400   10.2 s/decision  stall 120
+  .. L4A                decision  175  x  2255  steps  696/2400    8.1 s/decision  stall 57
+  .. L50                decision   50  x   595  steps  196/2400    9.6 s/decision  stall 0
+  .. L4B                decision  250  x  1269  steps  996/2400    5.6 s/decision  stall 16
+  .. L4C                decision  125  x  2800  steps  496/2400    6.2 s/decision  stall 0
+{"level": "L1C", "rep": 0, "progress": 1.0, "goal": false, "exit": true, "died": false, "decisions": 223, "sec_per_decision": 10.71, "stall_decisions": 51, "rescued": 110, "final_x": 16, "ahead_decisions": 93, "v3": 0.275}
+== 24/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.603  v3 0.608  (24 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L11                decision  375  x  3759  steps 1496/2400   10.1 s/decision  stall 124
+{"level": "L11", "rep": 0, "progress": 1.0, "goal": false, "exit": true, "died": false, "decisions": 377, "sec_per_decision": 10.1, "stall_decisions": 124, "rescued": 254, "final_x": 32, "ahead_decisions": 107, "v3": 0.849}
+== 25/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.619  v3 0.618  (25 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L22                decision  225  x  1153  steps  896/2400   10.5 s/decision  stall 0
+  .. L4A                decision  200  x  2258  steps  796/2400    8.2 s/decision  stall 79
+  .. L4F                decision   50  x   780  steps  196/2400   13.7 s/decision  stall 4
+  .. L4B                decision  275  x  1198  steps 1096/2400    5.8 s/decision  stall 41
+  .. L54                decision   25  x   263  steps   96/2400    5.4 s/decision  stall 0
+  .. L50                decision   75  x   795  steps  296/2400   10.2 s/decision  stall 0
+  .. L4A                decision  225  x  2255  steps  896/2400    8.1 s/decision  stall 104
+  .. L4B                decision  300  x  1314  steps 1196/2400    5.7 s/decision  stall 64
+{"level": "L4A", "rep": 0, "progress": 0.446, "goal": false, "exit": false, "died": false, "decisions": 227, "sec_per_decision": 8.05, "stall_decisions": 106, "rescued": 154, "final_x": 2249, "ahead_decisions": 53, "v3": 0.445}
+== 26/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.612  v3 0.611  (26 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L4C                decision  150  x  3138  steps  596/2400    7.0 s/decision  stall 0
+  .. L4F                decision   75  x   845  steps  296/2400   11.9 s/decision  stall 26
+  .. L54                decision   50  x   660  steps  196/2400    5.0 s/decision  stall 0
+  .. L51                decision   25  x   404  steps   96/2400   11.6 s/decision  stall 0
+  .. L22                decision  250  x  1253  steps  996/2400   10.6 s/decision  stall 0
+  .. L51                decision   50  x   808  steps  196/2400    7.7 s/decision  stall 0
+  .. L54                decision   75  x  1058  steps  296/2400    4.8 s/decision  stall 0
+  .. L4B                decision  325  x  1220  steps 1296/2400    5.8 s/decision  stall 89
+  .. L50                decision  100  x   961  steps  396/2400   10.1 s/decision  stall 0
+  .. L4B                decision  350  x  1422  steps 1396/2400    5.7 s/decision  stall 101
+  .. L54                decision  100  x  1455  steps  396/2400    4.8 s/decision  stall 0
+  .. L4F                decision  100  x   952  steps  396/2400   11.6 s/decision  stall 38
+  .. L4C                decision  175  x  3579  steps  696/2400    7.6 s/decision  stall 0
+  .. L51                decision   75  x  1192  steps  296/2400    7.0 s/decision  stall 0
+  .. L59                decision   25  x   488  steps   96/2400   12.7 s/decision  stall 0
+  .. L4B                decision  375  x  1512  steps 1496/2400    5.5 s/decision  stall 101
+  .. L22                decision  275  x  1353  steps 1096/2400   10.7 s/decision  stall 0
+  .. L54                decision  125  x  1853  steps  496/2400    4.8 s/decision  stall 0
+  .. L4F                decision  125  x  1118  steps  496/2400   10.4 s/decision  stall 38
+  .. L50                decision  125  x  1164  steps  496/2400   10.1 s/decision  stall 0
+  .. L4C                decision  200  x  3868  steps  796/2400    7.5 s/decision  stall 10
+  .. L4B                decision  400  x  1677  steps 1596/2400    5.5 s/decision  stall 105
+  .. L4F                decision  150  x  1302  steps  596/2400    9.8 s/decision  stall 38
+  .. L4B                decision  425  x  1874  steps 1696/2400    5.5 s/decision  stall 111
+  .. L51                decision  100  x  1609  steps  396/2400    8.4 s/decision  stall 0
+  .. L59                decision   50  x  1041  steps  196/2400   12.4 s/decision  stall 0
+  .. L22                decision  300  x  1453  steps 1196/2400   10.6 s/decision  stall 0
+  .. L54                decision  150  x  2250  steps  596/2400    5.5 s/decision  stall 0
+{"level": "L4B", "rep": 0, "progress": 0.476, "goal": false, "exit": true, "died": false, "decisions": 432, "sec_per_decision": 5.48, "stall_decisions": 116, "rescued": 342, "final_x": 24, "ahead_decisions": 44, "v3": 0.325}
+== 27/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.607  v3 0.601  (27 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L4C                decision  225  x  4272  steps  896/2400    7.5 s/decision  stall 13
+  .. L54                decision  175  x  2463  steps  696/2400    5.0 s/decision  stall 0
+{"level": "L54", "rep": 0, "progress": 0.815, "goal": false, "exit": true, "died": false, "decisions": 175, "sec_per_decision": 4.99, "stall_decisions": 0, "rescued": 8, "final_x": 24, "ahead_decisions": 6, "v3": 0.81}
+== 28/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ = L54                 0.815  0.810    5.0  0.81x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.615  v3 0.608  (28 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LE1                decision   25  x   491  steps   96/2400    3.9 s/decision  stall 0
+  .. L50                decision  150  x  1346  steps  596/2400   10.7 s/decision  stall 0
+  .. L4C                decision  250  x  4721  steps  996/2400    7.4 s/decision  stall 13
+{"level": "L4C", "rep": 0, "progress": 0.951, "goal": true, "exit": false, "died": false, "decisions": 254, "sec_per_decision": 7.25, "stall_decisions": 13, "rescued": 155, "final_x": 4826, "ahead_decisions": 58, "v3": 0.756}
+== 29/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ = L54                 0.815  0.810    5.0  0.81x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.626  v3 0.613  (29 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L51                decision  125  x  2018  steps  496/2400    8.7 s/decision  stall 0
+  .. LE1                decision   50  x   994  steps  196/2400    4.2 s/decision  stall 0
+  .. L22                decision  325  x  1549  steps 1296/2400   10.7 s/decision  stall 0
+  .. LE2                decision   25  x   492  steps   96/2400    5.5 s/decision  stall 0
+{"level": "LE2", "rep": 0, "progress": 0.51, "goal": false, "exit": true, "died": false, "decisions": 25, "sec_per_decision": 5.56, "stall_decisions": 0, "rescued": 15, "final_x": 13, "ahead_decisions": 0, "v3": 1.0}
+== 30/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ = L54                 0.815  0.810    5.0  0.81x
+ - LE2                 0.510  1.000    5.6  0.51x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.622  v3 0.626  (30 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L4F                decision  175  x  1462  steps  696/2400   10.3 s/decision  stall 38
+  .. L59                decision   75  x  1402  steps  296/2400   12.9 s/decision  stall 3
+{"level": "L59", "rep": 0, "progress": 0.28, "goal": false, "exit": false, "died": true, "decisions": 75, "sec_per_decision": 12.88, "stall_decisions": 3, "rescued": 52, "final_x": 1421, "ahead_decisions": 32, "v3": 0.271}
+== 31/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ - LE2                 0.510  1.000    5.6  0.51x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.611  v3 0.615  (31 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L5A                decision   25  x   404  steps   96/2400   12.8 s/decision  stall 0
+  .. LE1                decision   75  x  1511  steps  296/2400    4.6 s/decision  stall 0
+  .. L50                decision  175  x  1323  steps  696/2400   10.9 s/decision  stall 17
+  .. L51                decision  150  x  2474  steps  596/2400    8.9 s/decision  stall 0
+  .. LE3                decision   25  x   866  steps   96/2400    8.6 s/decision  stall 19
+  .. L22                decision  350  x  1638  steps 1396/2400   10.8 s/decision  stall 0
+  .. LE5                decision   25  x   898  steps   96/2400   10.6 s/decision  stall 12
+  .. LE1                decision  100  x  1890  steps  396/2400    5.7 s/decision  stall 0
+  .. L50                decision  200  x  1207  steps  796/2400   10.4 s/decision  stall 42
+  .. L5A                decision   50  x   934  steps  196/2400   13.2 s/decision  stall 0
+  .. LE3                decision   50  x   866  steps  196/2400    7.7 s/decision  stall 44
+  .. LE5                decision   50  x   898  steps  196/2400    8.2 s/decision  stall 37
+  .. L51                decision  175  x  2879  steps  696/2400    9.6 s/decision  stall 7
+  .. LE1                decision  125  x  2002  steps  496/2400    6.3 s/decision  stall 14
+  .. L50                decision  225  x  1207  steps  896/2400   10.2 s/decision  stall 67
+  .. L22                decision  375  x  1753  steps 1496/2400   10.8 s/decision  stall 7
+  .. L4F                decision  200  x  1626  steps  796/2400   11.8 s/decision  stall 38
+  .. LE3                decision   75  x   806  steps  296/2400    7.7 s/decision  stall 69
+{"level": "L50", "rep": 0, "progress": 0.279, "goal": false, "exit": false, "died": false, "decisions": 235, "sec_per_decision": 10.08, "stall_decisions": 77, "rescued": 55, "final_x": 1207, "ahead_decisions": 10, "v3": 0.612}
+== 32/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ - LE2                 0.510  1.000    5.6  0.51x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.601  v3 0.615  (32 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LE5                decision   75  x   898  steps  296/2400    7.9 s/decision  stall 62
+{"level": "LE3", "rep": 0, "progress": 0.889, "goal": false, "exit": false, "died": false, "decisions": 82, "sec_per_decision": 7.71, "stall_decisions": 76, "rescued": 20, "final_x": 775, "ahead_decisions": 0, "v3": 0.889}
+== 33/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.610  v3 0.623  (33 levels)   g goal, x exit (door/pipe), d died, s stopped
+{"level": "LE5", "rep": 0, "progress": 0.921, "goal": false, "exit": false, "died": false, "decisions": 96, "sec_per_decision": 7.37, "stall_decisions": 83, "rescued": 23, "final_x": 898, "ahead_decisions": 0, "v3": 0.921}
+== 34/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.619  v3 0.632  (34 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L5A                decision   75  x  1397  steps  296/2400   13.9 s/decision  stall 3
+{"level": "L5A", "rep": 0, "progress": 0.342, "goal": false, "exit": false, "died": true, "decisions": 78, "sec_per_decision": 13.46, "stall_decisions": 3, "rescued": 50, "final_x": 1471, "ahead_decisions": 18, "v3": 0.307}
+== 35/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.611  v3 0.622  (35 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LE1                decision  150  x  2002  steps  596/2400    6.9 s/decision  stall 39
+  .. L22                decision  400  x  1853  steps 1596/2400   10.9 s/decision  stall 7
+  .. L51                decision  200  x  3288  steps  796/2400   10.1 s/decision  stall 8
+  .. LE8                decision   25  x   425  steps   96/2400    8.7 s/decision  stall 25
+  .. LE6                decision   25  x   392  steps   96/2400   13.8 s/decision  stall 0
+  .. LE7                decision   25  x   414  steps   96/2400   13.2 s/decision  stall 0
+  .. L4F                decision  225  x  2006  steps  896/2400   12.6 s/decision  stall 38
+  .. LE8                decision   50  x   557  steps  196/2400    6.0 s/decision  stall 47
+  .. LE1                decision  175  x  2002  steps  696/2400    7.7 s/decision  stall 64
+  .. LEA                decision   25  x   409  steps   96/2400   13.0 s/decision  stall 0
+  .. L22                decision  425  x  1953  steps 1696/2400   10.8 s/decision  stall 7
+{"level": "L4F", "rep": 0, "progress": 0.803, "goal": false, "exit": false, "died": true, "decisions": 237, "sec_per_decision": 12.6, "stall_decisions": 38, "rescued": 72, "final_x": 2224, "ahead_decisions": 55, "v3": 0.33}
+== 36/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.616  v3 0.614  (36 levels)   g goal, x exit (door/pipe), d died, s stopped
+{"level": "LE1", "rep": 0, "progress": 1.0, "goal": false, "exit": false, "died": false, "decisions": 187, "sec_per_decision": 7.96, "stall_decisions": 76, "rescued": 132, "final_x": 2002, "ahead_decisions": 26, "v3": 1.0}
+== 37/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.627  v3 0.625  (37 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L51                decision  225  x  3639  steps  896/2400   10.8 s/decision  stall 10
+  .. LE7                decision   50  x   838  steps  196/2400   12.9 s/decision  stall 0
+  .. LE8                decision   75  x   873  steps  296/2400    8.2 s/decision  stall 55
+  .. L22                decision  450  x  2053  steps 1796/2400   10.8 s/decision  stall 7
+  .. LEA                decision   50  x   911  steps  196/2400   12.6 s/decision  stall 0
+  .. LF0                decision   25  x   416  steps   96/2400    7.4 s/decision  stall 0
+  .. LE6                decision   50  x   746  steps  196/2400   16.2 s/decision  stall 0
+  .. LE7                decision   75  x   994  steps  296/2400   10.7 s/decision  stall 16
+  .. LEC                decision   25  x   291  steps   96/2400   10.7 s/decision  stall 13
+{"level": "LE7", "rep": 0, "progress": 1.0, "goal": false, "exit": true, "died": false, "decisions": 92, "sec_per_decision": 9.49, "stall_decisions": 33, "rescued": 61, "final_x": 4232, "ahead_decisions": 11, "v3": 1.0}
+== 38/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ = LE7                 1.000  1.000    9.5  1.00x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.637  v3 0.635  (38 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L22                decision  475  x  2214  steps 1896/2400   10.6 s/decision  stall 7
+{"level": "L22", "rep": 0, "progress": 0.902, "goal": true, "exit": false, "died": false, "decisions": 477, "sec_per_decision": 10.58, "stall_decisions": 7, "rescued": 117, "final_x": 2266, "ahead_decisions": 9, "v3": 0.207}
+== 39/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ = LE7                 1.000  1.000    9.5  1.00x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.643  v3 0.624  (39 levels)   g goal, x exit (door/pipe), d died, s stopped
+{"level": "LE6", "rep": 0, "progress": 0.963, "goal": false, "exit": true, "died": false, "decisions": 61, "sec_per_decision": 15.15, "stall_decisions": 0, "rescued": 44, "final_x": 3984, "ahead_decisions": 6, "v3": 1.0}
+== 40/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.651  v3 0.633  (40 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LE8                decision  100  x   964  steps  396/2400    8.1 s/decision  stall 76
+  .. LF1                decision   25  x   321  steps   96/2400    3.0 s/decision  stall 0
+  .. LE8                decision  125  x  1412  steps  496/2400    6.8 s/decision  stall 76
+{"level": "LE8", "rep": 0, "progress": 0.86, "goal": true, "exit": false, "died": false, "decisions": 128, "sec_per_decision": 6.64, "stall_decisions": 76, "rescued": 89, "final_x": 1499, "ahead_decisions": 12, "v3": 0.29}
+== 41/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.656  v3 0.625  (41 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LF4                decision   25  x   499  steps   96/2400    3.0 s/decision  stall 0
+  .. LEC                decision   50  x   285  steps  196/2400    9.4 s/decision  stall 38
+  .. LEA                decision   75  x   957  steps  296/2400   12.1 s/decision  stall 0
+  .. L51                decision  250  x  3992  steps  996/2400   11.5 s/decision  stall 10
+  .. LF1                decision   50  x   893  steps  196/2400    4.4 s/decision  stall 0
+  .. LF4                decision   50  x  1090  steps  196/2400    3.9 s/decision  stall 0
+{"level": "LEC", "rep": 0, "progress": 0.224, "goal": false, "exit": false, "died": true, "decisions": 61, "sec_per_decision": 9.04, "stall_decisions": 48, "rescued": 14, "final_x": 333, "ahead_decisions": 11, "v3": 0.288}
+== 42/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ - LEC                 0.224  0.288    9.0  0.22d
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.646  v3 0.617  (42 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LF0                decision   50  x   855  steps  196/2400   10.4 s/decision  stall 0
+  .. LF5                decision   25  x   129  steps   96/2400    9.6 s/decision  stall 15
+  .. LF6                decision   25  x   494  steps   96/2400    8.6 s/decision  stall 0
+{"level": "LF1", "rep": 0, "progress": 1.0, "goal": false, "exit": true, "died": false, "decisions": 63, "sec_per_decision": 5.2, "stall_decisions": 0, "rescued": 49, "final_x": 16, "ahead_decisions": 18, "v3": 1.0}
+== 43/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ - LEC                 0.224  0.288    9.0  0.22d
+ = LF1                 1.000  1.000    5.2  1.00x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.654  v3 0.626  (43 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LEA                decision  100  x  1000  steps  396/2400   11.2 s/decision  stall 24
+  .. LF5                decision   50  x   248  steps  196/2400    8.2 s/decision  stall 34
+{"level": "LF5", "rep": 0, "progress": 0.256, "goal": false, "exit": false, "died": true, "decisions": 50, "sec_per_decision": 8.23, "stall_decisions": 34, "rescued": 24, "final_x": 250, "ahead_decisions": 10, "v3": 1.0}
+== 44/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ - LEC                 0.224  0.288    9.0  0.22d
+ = LF1                 1.000  1.000    5.2  1.00x
+ - LF5                 0.256  1.000    8.2  0.26d
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.645  v3 0.634  (44 levels)   g goal, x exit (door/pipe), d died, s stopped
+{"level": "LF4", "rep": 0, "progress": 0.911, "goal": false, "exit": true, "died": false, "decisions": 72, "sec_per_decision": 5.88, "stall_decisions": 0, "rescued": 14, "final_x": 16, "ahead_decisions": 24, "v3": 0.96}
+== 45/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ - LEC                 0.224  0.288    9.0  0.22d
+ = LF1                 1.000  1.000    5.2  1.00x
+ - LF4                 0.911  0.960    5.9  0.91x
+ - LF5                 0.256  1.000    8.2  0.26d
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.651  v3 0.641  (45 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LFF                decision   25  x  1058  steps   96/2400    9.4 s/decision  stall 19
+  .. LEA                decision  125  x   982  steps  496/2400    9.8 s/decision  stall 49
+{"level": "LF0", "rep": 0, "progress": 1.0, "goal": false, "exit": true, "died": false, "decisions": 74, "sec_per_decision": 11.17, "stall_decisions": 10, "rescued": 42, "final_x": 16, "ahead_decisions": 10, "v3": 1.0}
+== 46/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ - LEC                 0.224  0.288    9.0  0.22d
+ = LF0                 1.000  1.000   11.2  1.00x
+ = LF1                 1.000  1.000    5.2  1.00x
+ - LF4                 0.911  0.960    5.9  0.91x
+ - LF5                 0.256  1.000    8.2  0.26d
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.659  v3 0.649  (46 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LF6                decision   50  x   610  steps  196/2400    9.3 s/decision  stall 21
+  .. L51                decision  275  x  4327  steps 1096/2400   11.7 s/decision  stall 12
+  .. LEA                decision  150  x  1000  steps  596/2400    9.1 s/decision  stall 74
+{"level": "LEA", "rep": 0, "progress": 1.0, "goal": false, "exit": false, "died": false, "decisions": 152, "sec_per_decision": 9.0, "stall_decisions": 76, "rescued": 109, "final_x": 1000, "ahead_decisions": 47, "v3": 1.0}
+== 47/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ = LEA                 1.000  1.000    9.0  1.00s
+ - LEC                 0.224  0.288    9.0  0.22d
+ = LF0                 1.000  1.000   11.2  1.00x
+ = LF1                 1.000  1.000    5.2  1.00x
+ - LF4                 0.911  0.960    5.9  0.91x
+ - LF5                 0.256  1.000    8.2  0.26d
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.666  v3 0.657  (47 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. L51                decision  300  x  4799  steps 1196/2400   11.0 s/decision  stall 12
+{"level": "L51", "rep": 0, "progress": 0.952, "goal": true, "exit": false, "died": false, "decisions": 301, "sec_per_decision": 10.99, "stall_decisions": 12, "rescued": 191, "final_x": 4827, "ahead_decisions": 31, "v3": 0.616}
+== 48/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ + L51                 0.952  0.616   11.0  0.95g
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ = LEA                 1.000  1.000    9.0  1.00s
+ - LEC                 0.224  0.288    9.0  0.22d
+ = LF0                 1.000  1.000   11.2  1.00x
+ = LF1                 1.000  1.000    5.2  1.00x
+ - LF4                 0.911  0.960    5.9  0.91x
+ - LF5                 0.256  1.000    8.2  0.26d
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.672  v3 0.656  (48 levels)   g goal, x exit (door/pipe), d died, s stopped
+  .. LFF                decision   50  x  1032  steps  196/2400    8.5 s/decision  stall 44
+  .. LF6                decision   75  x   610  steps  296/2400    8.7 s/decision  stall 46
+  .. LFF                decision   75  x  1058  steps  296/2400    7.6 s/decision  stall 66
+  .. LFF                decision  100  x   975  steps  396/2400    6.9 s/decision  stall 91
+  .. LF6                decision  100  x   610  steps  396/2400    8.6 s/decision  stall 71
+{"level": "LF6", "rep": 0, "progress": 0.497, "goal": false, "exit": false, "died": false, "decisions": 104, "sec_per_decision": 8.55, "stall_decisions": 75, "rescued": 20, "final_x": 610, "ahead_decisions": 0, "v3": 0.497}
+== 49/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ + L51                 0.952  0.616   11.0  0.95g
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ = LEA                 1.000  1.000    9.0  1.00s
+ - LEC                 0.224  0.288    9.0  0.22d
+ = LF0                 1.000  1.000   11.2  1.00x
+ = LF1                 1.000  1.000    5.2  1.00x
+ - LF4                 0.911  0.960    5.9  0.91x
+ - LF5                 0.256  1.000    8.2  0.26d
+ = LF6                 0.497  0.497    8.6  0.50s
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.668  v3 0.652  (49 levels)   g goal, x exit (door/pipe), d died, s stopped
+{"level": "LFF", "rep": 0, "progress": 0.86, "goal": false, "exit": true, "died": false, "decisions": 124, "sec_per_decision": 6.42, "stall_decisions": 115, "rescued": 94, "final_x": 896, "ahead_decisions": 0, "v3": 0.86}
+== 50/50 runs done ==
+   level                  A*     v3  s/dec  runs
+ = Bridges2            0.262  0.262    8.3  0.26s
+ + ChocolateIsland3    0.990  0.627    6.1  0.99x
+ = DonutPlains2        0.669  0.669    3.7  0.67s
+ = DonutPlains3        0.727  0.728   10.5  0.73s
+ + Forest2             0.336  0.259    7.1  0.34s
+ - L01                 0.059  0.476    4.1  0.06x
+ = L0B                 0.935  0.935    8.9  0.94g
+ = L0D                 0.959  0.960    7.0  0.96x
+ = L0E                 1.000  1.000    8.2  1.00s
+ - L0F                 0.266  0.289    8.1  0.27x
+ = L10                 0.681  0.676    8.8  0.68s
+ + L11                 1.000  0.849   10.1  1.00x
+ - L13                 0.340  0.952   11.4  0.34x
+ = L14                 0.808  0.808   12.3  0.81x
+ = L15                 0.994  1.000    5.5  0.99x
+ + L16                 1.000  0.239    6.3  1.00s
+ = L17                 0.994  1.000    9.3  0.99x
+ - L19                 0.561  0.951    6.1  0.56x
+ + L1C                 1.000  0.275   10.7  1.00x
+ + L22                 0.902  0.207   10.6  0.90g
+ + L49                 0.230  0.154    9.0  0.23s
+ = L4A                 0.446  0.445    8.1  0.45s
+ + L4B                 0.476  0.325    5.5  0.48x
+ + L4C                 0.951  0.756    7.2  0.95g
+ + L4F                 0.803  0.330   12.6  0.80d
+ - L50                 0.279  0.612   10.1  0.28s
+ + L51                 0.952  0.616   11.0  0.95g
+ = L54                 0.815  0.810    5.0  0.81x
+ = L59                 0.280  0.271   12.9  0.28d
+ + L5A                 0.342  0.307   13.5  0.34d
+ = LE1                 1.000  1.000    8.0  1.00s
+ - LE2                 0.510  1.000    5.6  0.51x
+ = LE3                 0.889  0.889    7.7  0.89s
+ = LE5                 0.921  0.921    7.4  0.92s
+ - LE6                 0.963  1.000   15.2  0.96x
+ = LE7                 1.000  1.000    9.5  1.00x
+ + LE8                 0.860  0.290    6.6  0.86g
+ = LEA                 1.000  1.000    9.0  1.00s
+ - LEC                 0.224  0.288    9.0  0.22d
+ = LF0                 1.000  1.000   11.2  1.00x
+ = LF1                 1.000  1.000    5.2  1.00x
+ - LF4                 0.911  0.960    5.9  0.91x
+ - LF5                 0.256  1.000    8.2  0.26d
+ = LF6                 0.497  0.497    8.6  0.50s
+ = LFF                 0.860  0.860    6.4  0.86x
+ + VanillaDome1        0.173  0.140    7.4  0.17s
+ = VanillaDome2        0.190  0.190    6.9  0.19s
+ = YoshiIsland1        0.951  0.951    5.1  0.95g
+ = YoshiIsland3        0.059  0.056    7.8  0.06s
+ - YoshiIsland4        0.291  1.000   15.4  0.29x
+   mean A* 0.672  v3 0.657  (50 levels)   g goal, x exit (door/pipe), d died, s stopped

@@ -1,0 +1,274 @@
+{
+ "args": {
+  "data": [
+   "runs/smw/astar_v4_dev/data",
+   "runs/smw/dagger_tf_f0/data"
+  ],
+  "iters": "0,1,2,3,4,11,12",
+  "fold_meta": "runs/smw/astar_v4_dev/student/meta.npz",
+  "fold": 0,
+  "out": "runs/smw/dagger_tf_f0/side_ep18",
+  "tag": "r2ep18",
+  "epochs": 18,
+  "batch": 128,
+  "lr": 0.0003,
+  "wd": 0.0,
+  "d": 128,
+  "layers": 4,
+  "heads": 4,
+  "ctx": 30,
+  "stride": 4,
+  "width": 32,
+  "dropout": 0.0,
+  "budget": 0,
+  "fp32": false
+ },
+ "kw": {
+  "n_act": 10,
+  "d": 128,
+  "layers": 4,
+  "heads": 4,
+  "ctx": 30,
+  "stride": 4,
+  "width": 32,
+  "dropout": 0.0
+ },
+ "decisions": {
+  "train": 101115,
+  "val": 3101,
+  "heldout": 5923
+ },
+ "heldout": {
+  "quality": 0.5677,
+  "deadly": 0.1347,
+  "deadly_avoidable": 0.1254,
+  "agree": 0.3063
+ },
+ "train": {
+  "quality": 0.9081,
+  "deadly": 0.0744,
+  "deadly_avoidable": 0.0155,
+  "agree": 0.5726
+ },
+ "curve": [
+  {
+   "epoch": 1,
+   "loss": 0.16629,
+   "val": {
+    "quality": 0.6941,
+    "deadly": 0.1332,
+    "deadly_avoidable": 0.0804,
+    "agree": 0.3957
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 2,
+   "loss": 0.11747,
+   "val": {
+    "quality": 0.7251,
+    "deadly": 0.1232,
+    "deadly_avoidable": 0.0698,
+    "agree": 0.4179
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 3,
+   "loss": 0.09796,
+   "val": {
+    "quality": 0.7486,
+    "deadly": 0.1142,
+    "deadly_avoidable": 0.0602,
+    "agree": 0.4524
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 4,
+   "loss": 0.08787,
+   "val": {
+    "quality": 0.7517,
+    "deadly": 0.1125,
+    "deadly_avoidable": 0.0585,
+    "agree": 0.4241
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 5,
+   "loss": 0.08067,
+   "val": {
+    "quality": 0.7643,
+    "deadly": 0.1048,
+    "deadly_avoidable": 0.0503,
+    "agree": 0.4099
+   },
+   "heldout": {
+    "quality": 0.6207,
+    "deadly": 0.1175,
+    "deadly_avoidable": 0.108,
+    "agree": 0.4032
+   }
+  },
+  {
+   "epoch": 6,
+   "loss": 0.07467,
+   "val": {
+    "quality": 0.7784,
+    "deadly": 0.1032,
+    "deadly_avoidable": 0.0486,
+    "agree": 0.4982
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 7,
+   "loss": 0.06945,
+   "val": {
+    "quality": 0.78,
+    "deadly": 0.1093,
+    "deadly_avoidable": 0.0551,
+    "agree": 0.4569
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 8,
+   "loss": 0.06472,
+   "val": {
+    "quality": 0.7896,
+    "deadly": 0.1032,
+    "deadly_avoidable": 0.0486,
+    "agree": 0.5392
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 9,
+   "loss": 0.06025,
+   "val": {
+    "quality": 0.8001,
+    "deadly": 0.1009,
+    "deadly_avoidable": 0.0462,
+    "agree": 0.4908
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 10,
+   "loss": 0.05578,
+   "val": {
+    "quality": 0.8016,
+    "deadly": 0.1032,
+    "deadly_avoidable": 0.0486,
+    "agree": 0.4647
+   },
+   "heldout": {
+    "quality": 0.5944,
+    "deadly": 0.119,
+    "deadly_avoidable": 0.1096,
+    "agree": 0.3539
+   }
+  },
+  {
+   "epoch": 11,
+   "loss": 0.05184,
+   "val": {
+    "quality": 0.8111,
+    "deadly": 0.0987,
+    "deadly_avoidable": 0.0438,
+    "agree": 0.5034
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 12,
+   "loss": 0.04791,
+   "val": {
+    "quality": 0.811,
+    "deadly": 0.1,
+    "deadly_avoidable": 0.0452,
+    "agree": 0.4882
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 13,
+   "loss": 0.04417,
+   "val": {
+    "quality": 0.8186,
+    "deadly": 0.0974,
+    "deadly_avoidable": 0.0424,
+    "agree": 0.4744
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 14,
+   "loss": 0.04094,
+   "val": {
+    "quality": 0.8233,
+    "deadly": 0.0967,
+    "deadly_avoidable": 0.0417,
+    "agree": 0.4856
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 15,
+   "loss": 0.03834,
+   "val": {
+    "quality": 0.8225,
+    "deadly": 0.0964,
+    "deadly_avoidable": 0.0414,
+    "agree": 0.4753
+   },
+   "heldout": {
+    "quality": 0.5706,
+    "deadly": 0.1339,
+    "deadly_avoidable": 0.1246,
+    "agree": 0.3086
+   }
+  },
+  {
+   "epoch": 16,
+   "loss": 0.03631,
+   "val": {
+    "quality": 0.8245,
+    "deadly": 0.0948,
+    "deadly_avoidable": 0.0397,
+    "agree": 0.4869
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 17,
+   "loss": 0.03505,
+   "val": {
+    "quality": 0.8262,
+    "deadly": 0.0948,
+    "deadly_avoidable": 0.0397,
+    "agree": 0.4921
+   },
+   "heldout": null
+  },
+  {
+   "epoch": 18,
+   "loss": 0.03445,
+   "val": {
+    "quality": 0.8258,
+    "deadly": 0.0945,
+    "deadly_avoidable": 0.0393,
+    "agree": 0.4921
+   },
+   "heldout": {
+    "quality": 0.5677,
+    "deadly": 0.1347,
+    "deadly_avoidable": 0.1254,
+    "agree": 0.3063
+   }
+  }
+ ],
+ "seconds": 4809
+}

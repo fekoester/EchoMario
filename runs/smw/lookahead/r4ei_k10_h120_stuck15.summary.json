@@ -1,0 +1,20 @@
+{
+ "k": 10,
+ "horizon": 120,
+ "policy": "student",
+ "select": "stuck",
+ "stuck": 15,
+ "weights": "runs/smw/expert_f0/models/r4ei_fold0.npz",
+ "test": {
+  "progress": 0.585,
+  "goal": 0.125,
+  "died": 0.25,
+  "n": 32
+ },
+ "train": {
+  "progress": 0.725,
+  "goal": 0.125,
+  "died": 0.104,
+  "n": 48
+ }
+}

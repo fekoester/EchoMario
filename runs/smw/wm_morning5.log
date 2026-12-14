@@ -1,0 +1,7 @@
+月 07:03:47 training wmall3 (3 epochs)
+wmall3    test: dead@8 0.842 (brier 0.122)  dead@30 0.687 (brier 0.209)  gain@30 err 2.42 tiles  frame@1 0.839 (static 0.781)  frame@8 0.689 (static 0.587)  | plan: dead 0.328 gain 11.3 (random 0.564 / 5.8, best 0.143 / 13.6)
+Terminated
+07:55 wmall3.npz wide prior 0: 
+08:01 wmall3.npz wide prior 15: test: wm prog 0.163 goal 0.000 died 0.977 (n 256) train: wm prog 0.290 goal 0.000 died 0.802 (n 96) 
+月 08:01:26 MORNING5 wmall3 DONE
+08:17 wmall3.npz wide prior 0: test: wm prog 0.150 goal 0.000 died 0.863 (n 256) train: wm prog 0.245 goal 0.010 died 0.781 (n 96) 

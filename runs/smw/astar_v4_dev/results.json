@@ -1,0 +1,35 @@
+{
+ "config": {
+  "env": {
+   "name": "smw",
+   "grid": {
+    "rows": 22,
+    "cols": 28,
+    "rows_above": 12,
+    "cols_behind": 6
+   },
+   "obs": "v2"
+  },
+  "reservoir": {
+   "type": "sparse_esn",
+   "size": 3000,
+   "spectral_radius": 0.9,
+   "leak_rate": 0.5,
+   "input_scale": 1.0,
+   "sparsity": 0.01,
+   "seed": 0,
+   "state_norm": "none",
+   "input_structure": "local",
+   "leak_rate_min": 0.01,
+   "leak_rate_max": 1.0,
+   "patch_radius": 2
+  }
+ },
+ "source": [
+  "runs/smw/astar_eval/S_smoke.json",
+  "runs/smw/astar_eval/R_hard.json",
+  "runs/smw/astar_eval/R_wide.json"
+ ],
+ "teacher": "astar (K + stall_exits)",
+ "buttons": 10
+}

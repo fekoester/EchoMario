@@ -1,0 +1,12 @@
+144 student episodes + 0 bunny-hop episodes on 6 workers
+  20/144 episodes  cnn prog 0.058 goal 0.00 died 0.62 (n 8) | constant prog 0.060 goal 0.00 died 0.83 (n 6) | ridge prog 0.060 goal 0.00 died 0.83 (n 6)
+  40/144 episodes  cnn prog 0.150 goal 0.00 died 0.57 (n 14) | constant prog 0.073 goal 0.00 died 0.67 (n 12) | ridge prog 0.153 goal 0.00 died 0.64 (n 14)
+  60/144 episodes  cnn prog 0.145 goal 0.00 died 0.60 (n 20) | constant prog 0.143 goal 0.00 died 0.60 (n 20) | ridge prog 0.146 goal 0.00 died 0.70 (n 20)
+  80/144 episodes  cnn prog 0.128 goal 0.00 died 0.64 (n 28) | constant prog 0.135 goal 0.00 died 0.64 (n 25) | ridge prog 0.133 goal 0.00 died 0.74 (n 27)
+  100/144 episodes  cnn prog 0.181 goal 0.00 died 0.62 (n 34) | constant prog 0.157 goal 0.00 died 0.62 (n 32) | ridge prog 0.182 goal 0.00 died 0.71 (n 34)
+  120/144 episodes  cnn prog 0.203 goal 0.00 died 0.62 (n 40) | constant prog 0.202 goal 0.00 died 0.62 (n 40) | ridge prog 0.204 goal 0.00 died 0.70 (n 40)
+  140/144 episodes  cnn prog 0.205 goal 0.00 died 0.66 (n 47) | constant prog 0.203 goal 0.00 died 0.65 (n 46) | ridge prog 0.206 goal 0.00 died 0.72 (n 47)
+  144/144 episodes  cnn prog 0.204 goal 0.00 died 0.67 (n 48) | constant prog 0.203 goal 0.00 died 0.67 (n 48) | ridge prog 0.204 goal 0.00 died 0.73 (n 48)
+cnn prog 0.204 goal 0.00 died 0.67 (n 48)
+constant prog 0.203 goal 0.00 died 0.67 (n 48)
+ridge prog 0.204 goal 0.00 died 0.73 (n 48)

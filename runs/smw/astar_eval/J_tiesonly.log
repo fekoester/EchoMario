@@ -1,0 +1,201 @@
+  .. VanillaDome3       decision   25  x   475  steps   96/2400    2.8 s/decision  stall 0
+  .. ChocolateIsland1   decision   25  x   482  steps   96/2400    3.7 s/decision  stall 0
+  .. VanillaDome4       decision   25  x   302  steps   96/2400    3.7 s/decision  stall 0
+  .. ChocolateIsland1   decision   50  x  1039  steps  196/2400    3.1 s/decision  stall 0
+  .. Bridges1           decision   25  x   510  steps   96/2400    7.4 s/decision  stall 0
+  .. VanillaDome4       decision   50  x   450  steps  196/2400    4.1 s/decision  stall 3
+  .. ChocolateIsland1   decision   75  x  1598  steps  296/2400    2.7 s/decision  stall 0
+  .. VanillaDome3       decision   50  x  1043  steps  196/2400    4.4 s/decision  stall 0
+  .. Bridges1           decision   50  x   814  steps  196/2400    5.8 s/decision  stall 0
+  .. ChocolateIsland1   decision  100  x  1983  steps  396/2400    3.2 s/decision  stall 4
+  .. VanillaDome3       decision   75  x  1573  steps  296/2400    4.8 s/decision  stall 0
+  .. VanillaDome4       decision   75  x   720  steps  296/2400    5.1 s/decision  stall 3
+  .. Bridges1           decision   75  x   946  steps  296/2400    5.2 s/decision  stall 0
+  .. ChocolateIsland1   decision  125  x  2500  steps  496/2400    3.4 s/decision  stall 4
+{"level": "VanillaDome3", "rep": 0, "progress": 0.734, "goal": false, "died": true, "decisions": 95, "sec_per_decision": 4.86, "stall_decisions": 0, "rescued": 58, "final_x": 2031, "ahead_decisions": 52, "v3": 1.0}
+== 1/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ - VanillaDome3        0.734  1.000    4.9  0.73d
+   mean A* 0.734  v3 1.000  (1 levels)
+  .. VanillaDome4       decision  100  x  1118  steps  396/2400    4.7 s/decision  stall 3
+  .. Bridges1           decision  100  x  1072  steps  396/2400    4.9 s/decision  stall 0
+  .. ChocolateIsland1   decision   25  x   439  steps   99/2400    3.8 s/decision  stall 0
+  .. ChocolateIsland1   decision  150  x  2864  steps  596/2400    3.7 s/decision  stall 4
+  .. VanillaDome4       decision  125  x  1267  steps  496/2400    4.5 s/decision  stall 3
+  .. Bridges1           decision  125  x  1245  steps  496/2400    4.7 s/decision  stall 0
+  .. ChocolateIsland1   decision   50  x   909  steps  199/2400    3.3 s/decision  stall 0
+  .. ChocolateIsland1   decision  175  x  3311  steps  696/2400    3.7 s/decision  stall 4
+  .. Bridges1           decision  150  x  1411  steps  596/2400    4.6 s/decision  stall 0
+  .. VanillaDome4       decision  150  x  1418  steps  596/2400    4.6 s/decision  stall 3
+  .. ChocolateIsland1   decision   75  x  1305  steps  299/2400    3.1 s/decision  stall 0
+  .. ChocolateIsland1   decision  100  x  1682  steps  399/2400    3.1 s/decision  stall 1
+  .. Bridges1           decision  175  x  1549  steps  696/2400    4.5 s/decision  stall 0
+  .. ChocolateIsland1   decision  200  x  3698  steps  796/2400    4.0 s/decision  stall 6
+  .. VanillaDome4       decision  175  x  1512  steps  696/2400    5.0 s/decision  stall 3
+  .. ChocolateIsland1   decision  125  x  2040  steps  499/2400    3.3 s/decision  stall 6
+  .. ChocolateIsland1   decision  225  x  4039  steps  896/2400    4.2 s/decision  stall 12
+  .. Bridges1           decision  200  x  1739  steps  796/2400    4.8 s/decision  stall 0
+  .. VanillaDome4       decision  200  x  1717  steps  796/2400    4.8 s/decision  stall 3
+  .. ChocolateIsland1   decision  150  x  2553  steps  599/2400    3.6 s/decision  stall 6
+{"level": "Bridges1", "rep": 0, "progress": 0.317, "goal": false, "died": true, "decisions": 204, "sec_per_decision": 4.91, "stall_decisions": 1, "rescued": 40, "final_x": 1772, "ahead_decisions": 15, "v3": 0.229}
+== 2/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d
+ - VanillaDome3        0.734  1.000    4.9  0.73d
+   mean A* 0.525  v3 0.615  (2 levels)
+  .. VanillaDome3       decision   25  x   456  steps   99/2400    2.6 s/decision  stall 1
+  .. ChocolateIsland1   decision  250  x  4290  steps  996/2400    4.4 s/decision  stall 21
+  .. ChocolateIsland1   decision  175  x  2942  steps  699/2400    3.7 s/decision  stall 6
+  .. VanillaDome4       decision  225  x  1972  steps  896/2400    4.9 s/decision  stall 3
+  .. VanillaDome4       decision  250  x  2184  steps  996/2400    4.8 s/decision  stall 17
+  .. ChocolateIsland1   decision  275  x  4293  steps 1096/2400    4.4 s/decision  stall 46
+  .. VanillaDome3       decision   50  x  1035  steps  199/2400    4.3 s/decision  stall 1
+  .. ChocolateIsland1   decision  200  x  3463  steps  799/2400    3.8 s/decision  stall 6
+  .. VanillaDome4       decision  275  x  2481  steps 1096/2400    4.6 s/decision  stall 17
+  .. ChocolateIsland1   decision  300  x  4293  steps 1196/2400    4.3 s/decision  stall 71
+  .. VanillaDome4       decision  300  x  2684  steps 1196/2400    4.5 s/decision  stall 17
+  .. VanillaDome3       decision   75  x  1482  steps  299/2400    4.6 s/decision  stall 1
+  .. VanillaDome4       decision  325  x  3106  steps 1296/2400    4.2 s/decision  stall 17
+  .. ChocolateIsland1   decision  225  x  3782  steps  899/2400    4.1 s/decision  stall 11
+{"level": "ChocolateIsland1", "rep": 0, "progress": 0.849, "goal": false, "died": false, "decisions": 317, "sec_per_decision": 4.39, "stall_decisions": 87, "rescued": 138, "final_x": 4294, "ahead_decisions": 109, "v3": 0.839}
+== 3/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d
+ = ChocolateIsland1    0.849  0.839    4.4  0.85s
+ - VanillaDome3        0.734  1.000    4.9  0.73d
+   mean A* 0.633  v3 0.689  (3 levels)
+  .. VanillaDome4       decision  350  x  3504  steps 1396/2400    4.2 s/decision  stall 23
+  .. VanillaDome4       decision   25  x   302  steps   99/2400    3.8 s/decision  stall 0
+  .. ChocolateIsland1   decision  250  x  4057  steps  999/2400    4.1 s/decision  stall 21
+  .. VanillaDome4       decision  375  x  3543  steps 1496/2400    4.0 s/decision  stall 46
+  .. VanillaDome3       decision  100  x  1975  steps  399/2400    4.9 s/decision  stall 1
+{"level": "VanillaDome3", "rep": 1, "progress": 0.735, "goal": false, "died": true, "decisions": 102, "sec_per_decision": 4.83, "stall_decisions": 1, "rescued": 68, "final_x": 2035, "ahead_decisions": 58, "v3": 1.0}
+== 4/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d
+ = ChocolateIsland1    0.849  0.839    4.4  0.85s
+ - VanillaDome3        0.734  1.000    4.8  0.73d 0.73d
+   mean A* 0.633  v3 0.689  (3 levels)
+  .. VanillaDome4       decision   50  x   450  steps  199/2400    3.5 s/decision  stall 6
+  .. VanillaDome4       decision  400  x  3765  steps 1596/2400    3.9 s/decision  stall 46
+  .. ChocolateIsland1   decision  275  x  4286  steps 1099/2400    4.2 s/decision  stall 32
+  .. VanillaDome4       decision  425  x  4136  steps 1696/2400    3.8 s/decision  stall 46
+  .. Bridges1           decision   25  x   510  steps   99/2400    7.4 s/decision  stall 0
+{"level": "VanillaDome4", "rep": 1, "progress": 0.067, "goal": false, "died": true, "decisions": 65, "sec_per_decision": 5.01, "stall_decisions": 8, "rescued": 25, "final_x": 541, "ahead_decisions": 2, "v3": 0.252}
+== 5/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d
+ = ChocolateIsland1    0.849  0.839    4.4  0.85s
+ - VanillaDome3        0.734  1.000    4.8  0.73d 0.73d
+ - VanillaDome4        0.067  0.252    5.0  0.07d
+   mean A* 0.492  v3 0.580  (4 levels)
+  .. ChocolateIsland1   decision  300  x  4292  steps 1199/2400    4.2 s/decision  stall 57
+  .. VanillaDome4       decision  450  x  4670  steps 1796/2400    3.8 s/decision  stall 46
+  .. Bridges1           decision   50  x   814  steps  199/2400    5.8 s/decision  stall 0
+  .. ChocolateIsland1   decision   25  x   479  steps  102/2400    3.7 s/decision  stall 0
+  .. ChocolateIsland1   decision  325  x  4293  steps 1299/2400    4.2 s/decision  stall 82
+  .. VanillaDome4       decision  475  x  4805  steps 1896/2400    4.0 s/decision  stall 46
+  .. Bridges1           decision   75  x   946  steps  299/2400    5.2 s/decision  stall 0
+  .. ChocolateIsland1   decision   50  x   915  steps  202/2400    3.4 s/decision  stall 0
+{"level": "ChocolateIsland1", "rep": 1, "progress": 0.848, "goal": false, "died": false, "decisions": 344, "sec_per_decision": 4.17, "stall_decisions": 101, "rescued": 171, "final_x": 4283, "ahead_decisions": 127, "v3": 0.839}
+== 6/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d
+ = ChocolateIsland1    0.849  0.839    4.3  0.85s 0.85s
+ - VanillaDome3        0.734  1.000    4.8  0.73d 0.73d
+ - VanillaDome4        0.067  0.252    5.0  0.07d
+   mean A* 0.492  v3 0.580  (4 levels)
+  .. ChocolateIsland1   decision   75  x  1322  steps  302/2400    3.1 s/decision  stall 0
+  .. VanillaDome3       decision   25  x   475  steps  102/2400    2.8 s/decision  stall 0
+  .. Bridges1           decision  100  x  1072  steps  399/2400    4.9 s/decision  stall 0
+  .. ChocolateIsland1   decision  100  x  1682  steps  402/2400    2.9 s/decision  stall 3
+  .. VanillaDome4       decision  500  x  4969  steps 1996/2400    4.1 s/decision  stall 48
+  .. Bridges1           decision  125  x  1245  steps  499/2400    4.6 s/decision  stall 0
+  .. VanillaDome3       decision   50  x  1058  steps  202/2400    4.2 s/decision  stall 0
+  .. ChocolateIsland1   decision  125  x  2076  steps  502/2400    3.3 s/decision  stall 5
+  .. Bridges1           decision  150  x  1411  steps  599/2400    4.6 s/decision  stall 0
+  .. VanillaDome4       decision  525  x  5121  steps 2096/2400    4.2 s/decision  stall 48
+  .. VanillaDome3       decision   75  x  1488  steps  302/2400    4.6 s/decision  stall 0
+  .. ChocolateIsland1   decision  150  x  2617  steps  602/2400    3.5 s/decision  stall 5
+  .. Bridges1           decision  175  x  1549  steps  699/2400    4.5 s/decision  stall 0
+  .. ChocolateIsland1   decision  175  x  3109  steps  702/2400    3.5 s/decision  stall 5
+  .. VanillaDome4       decision  550  x  5268  steps 2196/2400    4.3 s/decision  stall 50
+  .. VanillaDome3       decision  100  x  1901  steps  402/2400    5.0 s/decision  stall 4
+  .. Bridges1           decision  200  x  1739  steps  799/2400    4.8 s/decision  stall 0
+  .. VanillaDome4       decision  575  x  5417  steps 2296/2400    4.3 s/decision  stall 50
+  .. VanillaDome3       decision  125  x  1920  steps  502/2400    4.7 s/decision  stall 29
+  .. ChocolateIsland1   decision  200  x  3650  steps  802/2400    3.9 s/decision  stall 5
+{"level": "Bridges1", "rep": 1, "progress": 0.317, "goal": false, "died": true, "decisions": 204, "sec_per_decision": 4.9, "stall_decisions": 1, "rescued": 40, "final_x": 1772, "ahead_decisions": 15, "v3": 0.229}
+== 7/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d 0.32d
+ = ChocolateIsland1    0.849  0.839    4.3  0.85s 0.85s
+ - VanillaDome3        0.734  1.000    4.8  0.73d 0.73d
+ - VanillaDome4        0.067  0.252    5.0  0.07d
+   mean A* 0.492  v3 0.580  (4 levels)
+  .. ChocolateIsland1   decision  225  x  3940  steps  902/2400    3.9 s/decision  stall 14
+  .. VanillaDome4       decision   25  x   302  steps  102/2400    4.6 s/decision  stall 0
+  .. VanillaDome3       decision  150  x  2066  steps  602/2400    5.0 s/decision  stall 29
+  .. VanillaDome4       decision  600  x  5570  steps 2396/2400    4.5 s/decision  stall 52
+{"level": "VanillaDome4", "rep": 0, "progress": 0.685, "goal": false, "died": false, "decisions": 600, "sec_per_decision": 4.51, "stall_decisions": 52, "rescued": 237, "final_x": 5577, "ahead_decisions": 46, "v3": 0.252}
+== 8/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d 0.32d
+ = ChocolateIsland1    0.849  0.839    4.3  0.85s 0.85s
+ - VanillaDome3        0.734  1.000    4.8  0.73d 0.73d
+ + VanillaDome4        0.376  0.252    4.8  0.69s 0.07d
+   mean A* 0.569  v3 0.580  (4 levels)
+  .. VanillaDome4       decision   50  x   452  steps  202/2400    4.5 s/decision  stall 0
+  .. ChocolateIsland1   decision  250  x  4296  steps 1002/2400    4.1 s/decision  stall 18
+  .. VanillaDome3       decision  175  x  2367  steps  702/2400    5.0 s/decision  stall 36
+  .. ChocolateIsland1   decision  275  x  4282  steps 1102/2400    4.1 s/decision  stall 43
+  .. VanillaDome3       decision  200  x  2603  steps  802/2400    4.8 s/decision  stall 47
+  .. Bridges1           decision   25  x   510  steps  102/2400    7.4 s/decision  stall 0
+  .. VanillaDome4       decision   75  x   571  steps  302/2400    5.8 s/decision  stall 0
+  .. ChocolateIsland1   decision  300  x  4282  steps 1202/2400    4.1 s/decision  stall 68
+  .. VanillaDome3       decision  225  x  2786  steps  902/2400    4.9 s/decision  stall 64
+  .. Bridges1           decision   50  x   814  steps  202/2400    5.8 s/decision  stall 0
+  .. VanillaDome4       decision  100  x   892  steps  402/2400    5.4 s/decision  stall 3
+{"level": "ChocolateIsland1", "rep": 2, "progress": 0.849, "goal": false, "died": false, "decisions": 322, "sec_per_decision": 4.18, "stall_decisions": 90, "rescued": 146, "final_x": 4278, "ahead_decisions": 120, "v3": 0.839}
+== 9/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d 0.32d
+ = ChocolateIsland1    0.849  0.839    4.2  0.85s 0.85s 0.85s
+ - VanillaDome3        0.734  1.000    4.8  0.73d 0.73d
+ + VanillaDome4        0.376  0.252    4.8  0.69s 0.07d
+   mean A* 0.569  v3 0.580  (4 levels)
+  .. VanillaDome3       decision  250  x  2786  steps 1002/2400    4.8 s/decision  stall 89
+  .. Bridges1           decision   75  x   946  steps  302/2400    5.2 s/decision  stall 0
+  .. VanillaDome4       decision  125  x  1185  steps  502/2400    5.1 s/decision  stall 3
+  .. Bridges1           decision  100  x  1072  steps  402/2400    4.8 s/decision  stall 0
+  .. VanillaDome3       decision  275  x  2786  steps 1102/2400    4.8 s/decision  stall 114
+  .. VanillaDome4       decision  150  x  1335  steps  602/2400    4.8 s/decision  stall 3
+{"level": "VanillaDome3", "rep": 2, "progress": 1.0, "goal": false, "died": false, "decisions": 283, "sec_per_decision": 4.76, "stall_decisions": 122, "rescued": 138, "final_x": 2755, "ahead_decisions": 98, "v3": 1.0}
+== 10/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d 0.32d
+ = ChocolateIsland1    0.849  0.839    4.2  0.85s 0.85s 0.85s
+ - VanillaDome3        0.823  1.000    4.8  0.73d 0.73d 1.00s
+ + VanillaDome4        0.376  0.252    4.8  0.69s 0.07d
+   mean A* 0.591  v3 0.580  (4 levels)
+  .. Bridges1           decision  125  x  1245  steps  502/2400    4.6 s/decision  stall 0
+  .. Bridges1           decision  150  x  1414  steps  602/2400    4.5 s/decision  stall 0
+  .. VanillaDome4       decision  175  x  1487  steps  702/2400    5.5 s/decision  stall 3
+  .. Bridges1           decision  175  x  1549  steps  702/2400    4.4 s/decision  stall 0
+{"level": "VanillaDome4", "rep": 2, "progress": 0.202, "goal": false, "died": true, "decisions": 189, "sec_per_decision": 5.69, "stall_decisions": 4, "rescued": 78, "final_x": 1642, "ahead_decisions": 20, "v3": 0.252}
+== 11/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d 0.32d
+ = ChocolateIsland1    0.849  0.839    4.2  0.85s 0.85s 0.85s
+ - VanillaDome3        0.823  1.000    4.8  0.73d 0.73d 1.00s
+ + VanillaDome4        0.318  0.252    5.1  0.69s 0.07d 0.20d
+   mean A* 0.577  v3 0.580  (4 levels)
+  .. Bridges1           decision  200  x  1732  steps  802/2400    4.8 s/decision  stall 0
+{"level": "Bridges1", "rep": 2, "progress": 0.318, "goal": false, "died": true, "decisions": 205, "sec_per_decision": 4.92, "stall_decisions": 1, "rescued": 41, "final_x": 1773, "ahead_decisions": 15, "v3": 0.229}
+== 12/12 runs done ==
+   level                  A*     v3  s/dec  runs
+ + Bridges1            0.317  0.229    4.9  0.32d 0.32d 0.32d
+ = ChocolateIsland1    0.849  0.839    4.2  0.85s 0.85s 0.85s
+ - VanillaDome3        0.823  1.000    4.8  0.73d 0.73d 1.00s
+ + VanillaDome4        0.318  0.252    5.1  0.69s 0.07d 0.20d
+   mean A* 0.577  v3 0.580  (4 levels)

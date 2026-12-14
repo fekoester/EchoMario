@@ -1,0 +1,25 @@
+train: 73694 branch points, 4274169 frames | val: 3237 branch points, 185904 frames | test: 10085 branch points, 559974 frames | 122 cell patterns | 3.9 GB on the GPU, 6.2 GB sprite speeds in pinned CPU memory | loaded in 13 s
+initialised from runs/smw/wm_f0/models/wm1.npz (119 -> 122 cell patterns)
+model: 6.57 M parameters
+5 epochs x 2303 batches of 32 branch points x 8 plans
+
+epoch 1/5 (240 s, total 4.0 min)  status 0.244 motion 0.523 cells 0.253 vel 0.059 scal 0.021                                        
+   val: dead@8 0.897 (brier 0.076)  dead@30 0.834 (brier 0.117)  gain@30 err 1.84 tiles  frame@1 0.890 (static 0.779)  frame@8 0.754 (static 0.579)  | plan: dead 0.299 gain 13.8 (random 0.520 / 6.8, best 0.160 / 14.8)
+   test: dead@8 0.843 (brier 0.128)  dead@30 0.691 (brier 0.208)  gain@30 err 2.49 tiles  frame@1 0.854 (static 0.781)  frame@8 0.670 (static 0.587)  | plan: dead 0.325 gain 11.3 (random 0.564 / 5.8, best 0.143 / 13.6)
+
+epoch 2/5 (237 s, total 7.9 min)  status 0.230 motion 0.488 cells 0.245 vel 0.057 scal 0.021                                        
+   val: dead@8 0.904 (brier 0.071)  dead@30 0.841 (brier 0.110)  gain@30 err 1.68 tiles  frame@1 0.889 (static 0.779)  frame@8 0.766 (static 0.579)  | plan: dead 0.284 gain 13.4 (random 0.520 / 6.8, best 0.160 / 14.8)
+   test: dead@8 0.840 (brier 0.127)  dead@30 0.690 (brier 0.219)  gain@30 err 2.44 tiles  frame@1 0.852 (static 0.781)  frame@8 0.677 (static 0.587)  | plan: dead 0.332 gain 10.7 (random 0.564 / 5.8, best 0.143 / 13.6)
+
+epoch 3/5 (236 s, total 11.9 min)  status 0.212 motion 0.436 cells 0.233 vel 0.055 scal 0.020                                        
+   val: dead@8 0.912 (brier 0.065)  dead@30 0.853 (brier 0.102)  gain@30 err 1.58 tiles  frame@1 0.898 (static 0.779)  frame@8 0.784 (static 0.579)  | plan: dead 0.279 gain 13.2 (random 0.520 / 6.8, best 0.160 / 14.8)
+   test: dead@8 0.838 (brier 0.129)  dead@30 0.676 (brier 0.225)  gain@30 err 2.44 tiles  frame@1 0.857 (static 0.781)  frame@8 0.691 (static 0.587)  | plan: dead 0.350 gain 10.0 (random 0.564 / 5.8, best 0.143 / 13.6)
+
+epoch 4/5 (235 s, total 15.8 min)  status 0.195 motion 0.390 cells 0.223 vel 0.054 scal 0.020                                        
+   val: dead@8 0.915 (brier 0.063)  dead@30 0.857 (brier 0.100)  gain@30 err 1.52 tiles  frame@1 0.902 (static 0.779)  frame@8 0.788 (static 0.579)  | plan: dead 0.269 gain 13.3 (random 0.520 / 6.8, best 0.160 / 14.8)
+   test: dead@8 0.834 (brier 0.135)  dead@30 0.672 (brier 0.234)  gain@30 err 2.47 tiles  frame@1 0.860 (static 0.781)  frame@8 0.691 (static 0.587)  | plan: dead 0.359 gain 9.7 (random 0.564 / 5.8, best 0.143 / 13.6)
+
+epoch 5/5 (235 s, total 19.7 min)  status 0.184 motion 0.363 cells 0.217 vel 0.052 scal 0.019                                        
+   val: dead@8 0.916 (brier 0.063)  dead@30 0.859 (brier 0.100)  gain@30 err 1.51 tiles  frame@1 0.903 (static 0.779)  frame@8 0.789 (static 0.579)  | plan: dead 0.269 gain 13.3 (random 0.520 / 6.8, best 0.160 / 14.8)
+   test: dead@8 0.831 (brier 0.137)  dead@30 0.671 (brier 0.238)  gain@30 err 2.49 tiles  frame@1 0.861 (static 0.781)  frame@8 0.691 (static 0.587)  | plan: dead 0.364 gain 9.6 (random 0.564 / 5.8, best 0.143 / 13.6)
+done (1197 s)

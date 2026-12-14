@@ -1,0 +1,19 @@
+{
+ "k": 10,
+ "horizon": 120,
+ "policy": "student",
+ "select": "stuck",
+ "weights": "runs/smw/dagger_tf_f0/models/r4_fold0.npz",
+ "test": {
+  "progress": 0.528,
+  "goal": 0.094,
+  "died": 0.219,
+  "n": 32
+ },
+ "train": {
+  "progress": 0.722,
+  "goal": 0.167,
+  "died": 0.125,
+  "n": 48
+ }
+}

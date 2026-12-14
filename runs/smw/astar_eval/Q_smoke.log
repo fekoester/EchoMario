@@ -1,0 +1,76 @@
+  .. L4B                decision   25  x   100  steps   96/2400    1.9 s/decision  stall 0
+  .. L4B                decision   50  x   196  steps  196/2400    1.9 s/decision  stall 0
+  .. L0F                decision   25  x   413  steps   96/2400    4.5 s/decision  stall 0
+  .. L4A                decision   25  x   401  steps   96/2400    4.9 s/decision  stall 0
+  .. ChocolateIsland1   decision   25  x   428  steps   96/2400    5.7 s/decision  stall 0
+  .. DonutPlains3       decision   25  x   471  steps   96/2400    5.9 s/decision  stall 0
+  .. L4B                decision   75  x   274  steps  296/2400    2.1 s/decision  stall 0
+  .. L4A                decision   50  x   939  steps  196/2400    3.9 s/decision  stall 0
+  .. L4B                decision  100  x   340  steps  396/2400    2.1 s/decision  stall 0
+  .. L0F                decision   50  x   757  steps  196/2400    5.1 s/decision  stall 0
+  .. DonutPlains3       decision   50  x   915  steps  196/2400    6.0 s/decision  stall 0
+  .. L4B                decision  125  x   422  steps  496/2400    2.4 s/decision  stall 5
+  .. L4A                decision   75  x  1359  steps  296/2400    4.1 s/decision  stall 3
+  .. ChocolateIsland1   decision   50  x   498  steps  196/2400    6.1 s/decision  stall 14
+  .. L4B                decision  150  x   509  steps  596/2400    2.3 s/decision  stall 5
+  .. L0F                decision   75  x  1170  steps  296/2400    4.8 s/decision  stall 0
+  .. ChocolateIsland1   decision   75  x   810  steps  296/2400    5.2 s/decision  stall 23
+  .. L4A                decision  100  x  1754  steps  396/2400    4.1 s/decision  stall 3
+  .. L4B                decision  175  x   607  steps  696/2400    2.5 s/decision  stall 5
+{"level": "DonutPlains3", "rep": 0, "progress": 0.726, "goal": false, "exit": true, "left_level": false, "died": false, "decisions": 74, "sec_per_decision": 6.03, "stall_decisions": 6, "rescued": 31, "final_x": 16, "ahead_decisions": 51, "exit_decisions": 6, "v3": 0.728}
+== 1/5 runs done ==
+   level                  A*     v3  s/dec  runs
+ = DonutPlains3        0.726  0.728    6.0  0.73x
+   mean A* 0.726  v3 0.728  (1 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+  .. ChocolateIsland1   decision  100  x  1286  steps  396/2400    5.1 s/decision  stall 23
+  .. L0F                decision  100  x  1507  steps  396/2400    5.3 s/decision  stall 6
+  .. L4A                decision  125  x  2198  steps  496/2400    4.5 s/decision  stall 3
+  .. L4B                decision  200  x   666  steps  796/2400    2.9 s/decision  stall 5
+  .. ChocolateIsland1   decision  125  x  1683  steps  496/2400    4.9 s/decision  stall 27
+  .. L4B                decision  225  x   690  steps  896/2400    3.1 s/decision  stall 24
+  .. L4A                decision  150  x  2258  steps  596/2400    4.8 s/decision  stall 24
+  .. ChocolateIsland1   decision  150  x  2095  steps  596/2400    4.9 s/decision  stall 27
+  .. L0F                decision  125  x  1459  steps  496/2400    5.9 s/decision  stall 31
+{"level": "L0F", "rep": 0, "progress": 0.289, "goal": false, "exit": true, "left_level": false, "died": false, "decisions": 132, "sec_per_decision": 5.88, "stall_decisions": 38, "rescued": 90, "final_x": 784, "ahead_decisions": 9, "exit_decisions": 3, "v3": 0.289}
+== 2/5 runs done ==
+   level                  A*     v3  s/dec  runs
+ = DonutPlains3        0.726  0.728    6.0  0.73x
+ = L0F                 0.289  0.289    5.9  0.29x
+   mean A* 0.507  v3 0.508  (2 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+  .. L4B                decision  250  x   854  steps  996/2400    3.3 s/decision  stall 35
+  .. ChocolateIsland1   decision  175  x  2557  steps  696/2400    4.9 s/decision  stall 27
+  .. L4A                decision  175  x  2258  steps  696/2400    5.0 s/decision  stall 49
+  .. ChocolateIsland1   decision  200  x  2977  steps  796/2400    4.8 s/decision  stall 27
+  .. L4B                decision  275  x  1276  steps 1096/2400    3.6 s/decision  stall 38
+  .. L4A                decision  200  x  2258  steps  796/2400    5.2 s/decision  stall 74
+{"level": "L4A", "rep": 0, "progress": 0.446, "goal": false, "exit": false, "left_level": false, "died": false, "decisions": 204, "sec_per_decision": 5.23, "stall_decisions": 78, "rescued": 84, "final_x": 2258, "ahead_decisions": 45, "exit_decisions": 0, "v3": 0.445}
+== 3/5 runs done ==
+   level                  A*     v3  s/dec  runs
+ = DonutPlains3        0.726  0.728    6.0  0.73x
+ = L0F                 0.289  0.289    5.9  0.29x
+ = L4A                 0.446  0.445    5.2  0.45s
+   mean A* 0.487  v3 0.487  (3 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+  .. ChocolateIsland1   decision  225  x  3528  steps  896/2400    4.9 s/decision  stall 27
+  .. L4B                decision  300  x  1400  steps 1196/2400    4.0 s/decision  stall 53
+  .. L4B                decision  325  x  1582  steps 1296/2400    4.0 s/decision  stall 53
+  .. L4B                decision  350  x  1678  steps 1396/2400    4.0 s/decision  stall 53
+  .. ChocolateIsland1   decision  250  x  3879  steps  996/2400    5.9 s/decision  stall 36
+  .. L4B                decision  375  x  1860  steps 1496/2400    4.2 s/decision  stall 53
+  .. ChocolateIsland1   decision  275  x  4108  steps 1096/2400    6.4 s/decision  stall 40
+{"level": "L4B", "rep": 0, "progress": 0.479, "goal": false, "exit": true, "left_level": false, "died": false, "decisions": 390, "sec_per_decision": 4.52, "stall_decisions": 56, "rescued": 297, "final_x": 24, "ahead_decisions": 59, "exit_decisions": 3, "v3": 0.325}
+== 4/5 runs done ==
+   level                  A*     v3  s/dec  runs
+ = DonutPlains3        0.726  0.728    6.0  0.73x
+ = L0F                 0.289  0.289    5.9  0.29x
+ = L4A                 0.446  0.445    5.2  0.45s
+ + L4B                 0.479  0.325    4.5  0.48x
+   mean A* 0.485  v3 0.447  (4 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
+{"level": "ChocolateIsland1", "rep": 0, "progress": 0.881, "goal": false, "exit": false, "left_level": false, "died": true, "decisions": 295, "sec_per_decision": 6.83, "stall_decisions": 40, "rescued": 166, "final_x": 4468, "ahead_decisions": 111, "exit_decisions": 4, "v3": 0.839}
+== 5/5 runs done ==
+   level                  A*     v3  s/dec  runs
+ + ChocolateIsland1    0.881  0.839    6.8  0.88d
+ = DonutPlains3        0.726  0.728    6.0  0.73x
+ = L0F                 0.289  0.289    5.9  0.29x
+ = L4A                 0.446  0.445    5.2  0.45s
+ + L4B                 0.479  0.325    4.5  0.48x
+   mean A* 0.564  v3 0.525  (5 levels)   g goal, x exit (door/pipe), l left the level otherwise, d died, s stopped
