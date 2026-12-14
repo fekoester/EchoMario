@@ -1,9 +1,12 @@
 # EchoMario
 
+**Can a fixed, random recurrent network control a platformer when only a linear readout is trained?**
+
 [![tests](https://github.com/fekoester/EchoMario/actions/workflows/tests.yml/badge.svg)](https://github.com/fekoester/EchoMario/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
-**Can a fixed, random recurrent network control a platformer when only a linear readout is trained?**
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Gymnasium](https://img.shields.io/badge/env-Gymnasium-0081a5.svg)](#quick-start)
+[![PyTorch](https://img.shields.io/badge/PyTorch-PPO-ee4c2c.svg)](docs/architecture.md)
 
 EchoMario is a research codebase for frozen-reservoir control. A fixed echo state network
 turns the screen into a rich dynamical state, and only a linear readout on top of it is trained. That
@@ -32,6 +35,14 @@ The full write-up is [docs/imitation.md](docs/imitation.md).
   PPO converges to that policy. Use `scripts/constant_baselines.py` before reading any success rate.
 - **Moving enemies are the open problem.** On stages with moving enemies, a linear readout of this reservoir
   does not yet beat the floor, even though the planner teacher finishes 85–95 % of those levels.
+
+<p align="center">
+  <img src="docs/media/imitation_dagger.png" width="760" alt="DAgger curves: finished test levels and mean progress per DAgger iteration">
+  <br>
+  <em>Imitation with DAgger: share of unseen test levels finished (left) and mean progress (right) per DAgger
+  iteration. Green: 3000-neuron reservoir on the gaps stage. Blue and red: linear readouts of the current frame.
+  Details in <a href="docs/imitation.md">docs/imitation.md</a>.</em>
+</p>
 
 ## Highlights
 
@@ -192,6 +203,13 @@ docs/                    architecture, visualization and asset policy
 - [Visualization](docs/visualization.md)
 - [Legal / Asset Policy](docs/legal.md)
 
-## License
+## Related projects
 
-MIT (see [LICENSE](LICENSE)).
+- [mario-reservoir](https://github.com/fekoester/mario-reservoir): reservoir agents that play Super Mario World (SNES) in the stable-retro emulator.
+- [AERes](https://github.com/fekoester/AERes): attention-enhanced reservoir computing library ([arXiv:2312.16503](https://arxiv.org/abs/2312.16503)).
+- [ASAERC](https://github.com/fekoester/ASAERC): adaptive-sensing readouts for a 2D PDE reservoir.
+- [MC_calc](https://github.com/fekoester/MC_calc): nonlinear memory capacity of a reservoir from its recorded states.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
