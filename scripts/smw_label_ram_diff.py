@@ -7,12 +7,18 @@ one episode) and their RAM is almost identical; no byte separates disagreeing fr
 
     PYTHONPATH=scripts .venv/bin/python scripts/smw_label_ram_diff.py
 """
-import json, hashlib, multiprocessing as mp, numpy as np
-from pathlib import Path
+import hashlib
+import json
+import multiprocessing as mp
 from collections import defaultdict
-from echomario.envs.smw_env import SMWEnv, grid_kwargs
+from pathlib import Path
+
+import numpy as np
 from smw_imitation import parse_spec
 from smw_readout_lab import attach_streams, load_episodes
+
+from echomario.envs.smw_env import SMWEnv, grid_kwargs
+
 data = Path('runs/smw/v3_all/data')
 cfg = json.loads((data.parent / 'results.json').read_text())['config']
 off = load_episodes(data); attach_streams(off, cfg, data.parent / 'streams', 1)
@@ -66,7 +72,6 @@ for i in order[:30]: print(f'${i:04X}   {rd[i]:.2f}   {ra[i]:.2f}')
 np.savez('runs/smw/dagger_v3_f0/ram_diff.npz', rd=rd, ra=ra)
 def rate(pairs):
     return np.mean([rams[a[0]][a[1]] != rams[b[0]][b[1]] for a, b in pairs], axis=0)
-import sys
 def mx(r): return int(r[0x94]) | (int(r[0x95]) << 8)
 for name, P in (('disagree', pairs_dis), ('agree', pairs_agr)):
     dx = np.array([mx(rams[a[0]][a[1]]) - mx(rams[b[0]][b[1]]) for a, b in P])

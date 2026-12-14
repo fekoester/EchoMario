@@ -1,10 +1,14 @@
 """Teacher v1 vs final v2 on identical episodes (level spec + start delay)."""
-import json, sys
-import numpy as np
+import json
+import sys
 from multiprocessing import get_context
 from pathlib import Path
+
+import numpy as np
+
 sys.path.insert(0, 'scripts')
 from smw_imitation import job, play, reservoir_config
+
 cfg = reservoir_config(3000, 0)
 jobs = []
 # 1. old 7 levels, start 0: final v2 (v1 known from runs/smw/tall_data round 0)

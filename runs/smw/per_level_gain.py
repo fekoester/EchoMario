@@ -1,11 +1,16 @@
 """Within-level learnability per level: reservoir + ridge fitted on other DAgger rounds of all levels,
 scored per level (gain in q_chosen over the constant action, deadly share)."""
-import json, sys
-import numpy as np
+import json
+import sys
 from pathlib import Path
+
+import numpy as np
+
 sys.path.insert(0, 'scripts')
-from smw_readout_lab import load_episodes, attach_streams, replay_features
+from smw_readout_lab import attach_streams, load_episodes, replay_features
+
 from echomario.imitation import make_targets
+
 data, alpha = Path(sys.argv[1]), float(sys.argv[2])
 cfg = json.loads((data.parent / 'results.json').read_text())['config']
 eps = load_episodes(data)

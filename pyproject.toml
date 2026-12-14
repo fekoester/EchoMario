@@ -56,5 +56,17 @@ extend-exclude = ["src/echomario.egg-info", "scripts/dev"]
 select = ["E4", "E7", "E9", "F", "B", "I", "UP"]
 ignore = ["B905"]
 
+# Exploratory lab scripts from the SMW work (one-line statements, loop variables bound late on purpose); new code
+# lives in the linted main scripts.
+[tool.ruff.lint.per-file-ignores]
+"scripts/smw_tile_probe.py" = ["E401", "E402", "E701", "E702", "B007"]
+"scripts/smw_label_*.py" = ["E401", "E402", "E701", "E702", "E731", "E741", "B007", "F841"]
+"scripts/smw_danger*.py" = ["E741", "E701", "E702", "E731", "B007", "B023"]
+"scripts/smw_readout_lab.py" = ["E701", "E702", "B007", "B023"]
+"scripts/smw_scaling.py" = ["E731", "E701", "E702", "B023", "F841"]
+"scripts/smw_dagger.py" = ["F821"]
+"scripts/gpu_stress.py" = ["B007"]
+"runs/smw/*.py" = ["E741", "E401", "E701", "E702", "E731", "B007", "B023", "F841"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,12 +1,16 @@
 """Does training only on 'clean' level parts (teacher competent, its choice rarely deadly) help the reservoir?
 Offline: within-level and across-level learnability, fitted on all data vs clean data only.
 Closed loop (--closed-loop): readouts fitted on all / clean data play groups A/B/C from 3 start delays."""
-import json, sys
-import numpy as np
+import json
+import sys
 from multiprocessing import get_context
 from pathlib import Path
+
+import numpy as np
+
 sys.path.insert(0, 'scripts')
-from smw_readout_lab import load_episodes, attach_streams, replay_features
+from smw_readout_lab import attach_streams, load_episodes, replay_features
+
 from echomario.imitation import make_targets
 
 CLEAN = ['YoshiIsland2', 'YoshiIsland4', 'Forest4', 'DonutPlains5', 'ChocolateIsland1@first', 'ChocolateIsland3@first',

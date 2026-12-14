@@ -6,11 +6,17 @@ compares with the recorded scores.
 
     PYTHONPATH=scripts .venv/bin/python scripts/smw_label_noise.py
 """
-import dataclasses, json, multiprocessing as mp, numpy as np
+import dataclasses
+import json
+import multiprocessing as mp
 from pathlib import Path
+
+import numpy as np
+from smw_imitation import parse_spec
+
 from echomario.envs.smw_env import SMWEnv
 from echomario.experts.smw_planner import SMWPlanner, teacher_config
-from smw_imitation import parse_spec
+
 run = Path('runs/smw/dagger_v3_f0')
 def verdict(s):
     s = np.asarray(s, np.float64); fin = np.isfinite(s); return fin & (s > -1000), fin & (s <= -1000)

@@ -8,10 +8,14 @@ much of that the teacher's own randomness explains.)
 
     PYTHONPATH=scripts .venv/bin/python scripts/smw_label_duplicates.py
 """
-import json, hashlib, numpy as np
-from pathlib import Path
+import hashlib
+import json
 from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
 from smw_readout_lab import attach_streams, load_episodes
+
 data = Path('runs/smw/v3_all/data'); run = Path('runs/smw/dagger_v3_f0')
 cfg = json.loads((data.parent / 'results.json').read_text())['config']
 off = load_episodes(data); attach_streams(off, cfg, data.parent / 'streams', 3)

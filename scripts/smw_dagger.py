@@ -33,12 +33,12 @@ import time
 from pathlib import Path
 
 import numpy as np
-
-from echomario.envs.smw_env import ACTION_NAMES
-from echomario.imitation import make_targets
 from smw_closed_loop import ridge
 from smw_imitation import job, play, summarize
 from smw_readout_lab import load_episodes
+
+from echomario.envs.smw_env import ACTION_NAMES
+from echomario.imitation import make_targets
 
 
 def main() -> None:

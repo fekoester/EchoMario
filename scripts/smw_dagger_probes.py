@@ -25,10 +25,10 @@ import multiprocessing as mp
 from pathlib import Path
 
 import numpy as np
-
-from echomario.imitation import make_targets
 from smw_imitation import job, play, summarize
 from smw_readout_lab import load_episodes
+
+from echomario.imitation import make_targets
 
 
 def load_run(data: Path, run: Path, fold: int, rounds: list[int]):

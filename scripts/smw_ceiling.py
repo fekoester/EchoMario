@@ -21,10 +21,10 @@ from pathlib import Path
 import numpy as np
 import torch
 from scipy import sparse
-
-from echomario.envs.smw_env import grid_kwargs, smw_screen_shape
-from echomario.imitation import make_targets
 from smw_readout_lab import attach_streams, load_episodes, replay_features
+
+from echomario.envs.smw_env import smw_screen_shape
+from echomario.imitation import make_targets
 
 
 def sample_matrix(eps) -> sparse.csr_matrix:

@@ -4,9 +4,13 @@
     python scripts/smw_tile_probe.py YoshiIsland2 tiles_YoshiIsland2.json
 
 The result for YoshiIsland2 is src/echomario/envs/smw_tiles.py (lava 0x005 and side-solid tiles merged there)."""
-import json, sys
+import json
+import sys
+
 import numpy as np
+
 from echomario.envs.smw_env import SMWEnv
+
 
 def probe_level(level, warmup):
     env = SMWEnv(level, max_steps=10**9, stagnation_steps=10**9); env.reset(); env.set_render(False)
@@ -64,4 +68,5 @@ res = probe_level(level, warm)
 json.dump({hex(t): {**{k: (bool(v) if isinstance(v, (bool, np.bool_)) else v) for k, v in r.items()}, 'class': classify(r)}
            for t, r in res.items()}, open(sys.argv[2], 'w'), indent=0)
 from collections import Counter
+
 print(level, Counter(classify(r) for r in res.values()))

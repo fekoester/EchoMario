@@ -2,6 +2,7 @@
 midpoint goes to 'half' (first half trained, second half tested), one to 'full', one to 'unseen'."""
 import json
 from pathlib import Path
+
 HOP = ['YoshiIsland2', 'DonutPlains3', 'YoshiIsland1', 'YoshiIsland4', 'DonutPlains1', 'Forest5', 'Forest4', 'DonutPlains2',
        'VanillaDome3', 'DonutPlains5', 'VanillaDome2', 'ChocolateIsland3', 'Forest3', 'ChocolateIsland2', 'VanillaDome5',
        'DonutPlains4', 'YoshiIsland3', 'ChocolateIsland1', 'Forest2', 'Forest1', 'Bridges1', 'VanillaDome1', 'VanillaDome4',

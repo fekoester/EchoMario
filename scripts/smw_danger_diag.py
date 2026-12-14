@@ -19,7 +19,6 @@ from pathlib import Path
 import numpy as np
 import torch
 from scipy import sparse
-
 from smw_danger import auc
 from smw_readout_lab import attach_streams, load_episodes
 

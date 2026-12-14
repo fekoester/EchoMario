@@ -28,9 +28,9 @@ from pathlib import Path
 import numpy as np
 import torch
 from scipy import sparse
+from smw_readout_lab import attach_streams, load_episodes, replay_features
 
 from echomario.imitation import make_targets
-from smw_readout_lab import attach_streams, load_episodes, replay_features
 
 
 def mlp(d: int, width: int) -> torch.nn.Module:

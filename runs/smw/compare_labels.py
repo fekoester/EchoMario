@@ -1,10 +1,13 @@
 """Same states, same reservoir features: how learnable are teacher v1's labels vs teacher v2's?
 Within-level (held-out DAgger rounds) and across-level (held-out level), reservoir + ridge and raw input + ridge."""
-import json, sys
-import numpy as np
+import sys
 from pathlib import Path
+
+import numpy as np
+
 sys.path.insert(0, 'scripts')
 from smw_readout_lab import load_episodes
+
 from echomario.imitation import make_targets
 
 data = Path('runs/smw/abc_v2/data')

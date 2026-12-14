@@ -8,12 +8,18 @@ disagreement is the teacher's random rescue search, not hidden game state.
 
     PYTHONPATH=scripts .venv/bin/python scripts/smw_label_rescore.py
 """
-import json, hashlib, multiprocessing as mp, numpy as np
-from pathlib import Path
+import hashlib
+import json
+import multiprocessing as mp
 from collections import defaultdict
-from echomario.envs.smw_env import SMWEnv, grid_kwargs
+from pathlib import Path
+
+import numpy as np
 from smw_imitation import parse_spec
 from smw_readout_lab import attach_streams, load_episodes
+
+from echomario.envs.smw_env import SMWEnv, grid_kwargs
+
 data = Path('runs/smw/v3_all/data')
 cfg = json.loads((data.parent / 'results.json').read_text())['config']
 off = load_episodes(data); attach_streams(off, cfg, data.parent / 'streams', 1)
@@ -41,7 +47,10 @@ rng = np.random.default_rng(0)
 pick = lambda L, n: [L[i] for i in rng.choice(len(L), min(n, len(L)), replace=False)]
 pairs_dis = pick(pairs_dis, 60)
 import dataclasses
+
 from echomario.experts.smw_planner import SMWPlanner, teacher_config
+
+
 def work(pair):
     out = []
     for f, pos in pair:

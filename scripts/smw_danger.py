@@ -19,9 +19,9 @@ from pathlib import Path
 import numpy as np
 import torch
 from scipy import sparse
+from smw_readout_lab import attach_streams, load_episodes
 
 from echomario.imitation import make_targets
-from smw_readout_lab import attach_streams, load_episodes
 
 
 def auc(score: np.ndarray, label: np.ndarray) -> float:

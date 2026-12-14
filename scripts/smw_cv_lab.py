@@ -25,9 +25,9 @@ import time
 from pathlib import Path
 
 import numpy as np
+from smw_readout_lab import attach_streams, load_episodes, other_obs, replay_features
 
 from echomario.imitation import make_targets
-from smw_readout_lab import attach_streams, load_episodes, other_obs, replay_features
 
 ALPHAS = (1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1e3, 1e4)
 
@@ -93,7 +93,7 @@ def cv_scores(F: np.ndarray, y: np.ndarray, scores: np.ndarray, w: np.ndarray, f
     for k in range(n_folds):
         m = fold == k
         Fw = F[m] * w[m, None]
-        G.append((Fw.T.astype(dt) @ F[m].astype(dt)))
+        G.append(Fw.T.astype(dt) @ F[m].astype(dt))
         C.append(Fw.T.astype(np.float64) @ y[m].astype(np.float64))
         N.append(float(w[m].sum()))
     Gt, Ct, Nt = sum(G), sum(C), sum(N)

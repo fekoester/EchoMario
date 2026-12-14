@@ -17,9 +17,9 @@ from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
+from smw_imitation import parse_spec
 
 from echomario.envs.smw_env import SMWEnv, grid_kwargs
-from smw_imitation import parse_spec
 
 FIRST_HOLD = 4
 HORIZON = 90  # steps after the first hold (FRAME_SKIP 2 -> 3 seconds)

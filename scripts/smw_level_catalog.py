@@ -24,7 +24,6 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from echomario.envs import smw_env  # noqa: E402  (sets the fast core before stable_retro is imported)
 from echomario.envs.smw_env import ALL_LEVELS, GAME, WRAM_OFFSET  # noqa: E402
 
 STATE_DIR = Path(os.path.expanduser('~/.cache/echomario/levelstates'))

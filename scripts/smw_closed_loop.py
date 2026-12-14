@@ -19,11 +19,11 @@ import multiprocessing as mp
 from pathlib import Path
 
 import numpy as np
+from smw_imitation import job, parse_spec, play
+from smw_readout_lab import load_episodes
 
 from echomario.envs.smw_env import ACTION_NAMES, SMWEnv
 from echomario.imitation import make_targets
-from smw_imitation import job, parse_spec, play
-from smw_readout_lab import load_episodes
 
 RUN, RUN_JUMP = ACTION_NAMES.index('right_run'), ACTION_NAMES.index('right_run_jump')
 

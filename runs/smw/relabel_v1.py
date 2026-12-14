@@ -1,11 +1,14 @@
 """Relabels saved v2 episodes with teacher v1 at exactly the same moments (replaying the logs), so the
 learnability of v1 and v2 labels can be compared on identical states."""
-import json, sys
-import numpy as np
+import sys
 from multiprocessing import get_context
 from pathlib import Path
+
+import numpy as np
+
 sys.path.insert(0, 'scripts')
 from smw_imitation import parse_spec
+
 from echomario.envs.smw_env import SMWEnv
 from echomario.experts.smw_planner import SMWPlanner, teacher_config
 
