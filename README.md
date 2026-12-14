@@ -19,14 +19,11 @@ model-predictive control inside a learned, object-centric world model. It:
 4. treats things it has (almost) never seen as dangerous;
 5. after each attempt at a level, fine-tunes the world model on its own play.
 
-<p align="center">
-<a href="https://github.com/fekoester/EchoMario/releases/download/v0.4.0/echomario_brain_view.mp4">
-  <img src="https://github.com/fekoester/EchoMario/releases/download/v0.4.0/echomario_brain_view.jpg" width="100%" alt="EchoMario brain view: the game with the imagined future, the model's input, neuron activity, imagined plans, controller and learning curve">
-</a>
-</p>
-<p align="center"><em>Click for the video (4 min, 1080p; <a href="https://github.com/fekoester/EchoMario/releases/download/v0.4.0/echomario_teaser.mp4">1-min teaser</a>).
-On two levels it never trained on, the player at attempt 1 and at attempt 6, after learning from its own attempts:
-YoshiIsland1 0.82 (died) -> goal, VanillaDome5 0.30 (stalled) -> goal. The dashboard shows the game with the
+https://github.com/user-attachments/assets/c0a76d96-6d95-4b99-b0b3-11b539a647dd
+
+<p align="center"><em>1-min teaser: YoshiIsland1, a level it never trained on, at attempt 6 after learning from its own
+attempts. <a href="https://github.com/fekoester/EchoMario/releases/download/v0.4.0/echomario_brain_view.mp4">Full video</a> (4 min, 1080p): attempt 1 vs attempt 6 on
+YoshiIsland1 (0.82, died -> goal) and VanillaDome5 (0.30, stalled -> goal). The dashboard shows the game with the
 imagined future (dots: green -> red with the predicted risk of death), the model's input, the transformer's neuron
 activity and attention, the 128 imagined plans, the buttons pressed and the learning curve.</em></p>
 
