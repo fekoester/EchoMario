@@ -247,6 +247,8 @@ docs/real_mario.md              SMW setup, RAM, teachers, reservoir and imitatio
 
 ## Related projects
 
+- [Project write-up](https://fekoester.github.io/projects/echomario/): the world model, the planner, the optimizer's
+  curse and the learning-from-attempts results in one article, with the math.
 - [mario-reservoir](https://github.com/fekoester/mario-reservoir): reservoir agents that play Super Mario World (SNES)
   in the stable-retro emulator.
 - [AERes](https://github.com/fekoester/AERes): attention-enhanced reservoir computing library
