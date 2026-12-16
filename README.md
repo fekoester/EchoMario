@@ -139,6 +139,10 @@ The 64 levels, their start points and the 4 level folds come from the A* teacher
 `scripts/smw_astar_collect.sh`, then `scripts/smw_astar_dataset.py`; see [docs/real_mario.md](docs/real_mario.md)).
 Every player and recorder below reads the environment config from `runs/smw/astar_v4_dev/results.json`.
 
+**Packed runs (on the author's machine).** To save disk space, each top-level folder of `runs/` is stored as
+`runs/<name>.tar.zst` (zstd level 6). Unpack one with `tar -I zstd -xf runs/smw.tar.zst -C runs`, or a single
+subfolder with `tar -I zstd -xf runs/smw.tar.zst -C runs smw/astar_v4_dev`.
+
 ### Play with the pretrained player
 
 The [v0.4.0 release](https://github.com/fekoester/EchoMario/releases/tag/v0.4.0) has the world models, the
