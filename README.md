@@ -139,9 +139,9 @@ The 64 levels, their start points and the 4 level folds come from the A* teacher
 `scripts/smw_astar_collect.sh`, then `scripts/smw_astar_dataset.py`; see [docs/real_mario.md](docs/real_mario.md)).
 Every player and recorder below reads the environment config from `runs/smw/astar_v4_dev/results.json`.
 
-**Packed runs (on the author's machine).** To save disk space, each top-level folder of `runs/` is stored as
-`runs/<name>.tar.zst` (zstd level 6). Unpack one with `tar -I zstd -xf runs/smw.tar.zst -C runs`, or a single
-subfolder with `tar -I zstd -xf runs/smw.tar.zst -C runs smw/astar_v4_dev`.
+**Packed runs (on the author's machine).** To save disk space, each run folder is stored as a zstd archive:
+`runs/smw/<name>.tar.zst` for the folders inside `runs/smw/`, `runs/<name>.tar.zst` for the other folders of `runs/`.
+Unpack one in place, e.g. `tar -I zstd -xf runs/smw/astar_v4_dev.tar.zst -C runs/smw`.
 
 ### Play with the pretrained player
 
